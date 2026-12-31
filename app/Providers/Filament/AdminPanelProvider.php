@@ -44,7 +44,21 @@ class AdminPanelProvider extends PanelProvider
                 fn (): HtmlString => new HtmlString(
                     '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=13" />'
                     .'<link rel="stylesheet" href="'.asset('css/tantricell-select.css').'?v=1" />'
+                    .'<link rel="stylesheet" href="'.asset('css/tantricell-auth.css').'?v=1" />'
                 ),
+            )
+            ->renderHook(
+                PanelsRenderHook::SIMPLE_LAYOUT_START,
+                fn (): string => view('filament.auth.login-brand-panel')->render(),
+                scopes: \Filament\Auth\Pages\Login::class,
+            )
+            ->renderHook(
+                PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE,
+                fn (): string => view('filament.auth.login-badge')->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
+                fn (): string => view('filament.auth.login-footer-links')->render(),
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,
