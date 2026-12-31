@@ -181,29 +181,36 @@
                 </div>
             </div>
 
-            {{-- Navigasi Tab (wrap rapi di desktop, geser di HP) --}}
+            {{-- Navigasi Tab Satu Baris Simetris (geser mulus di HP) --}}
+            @php
+                $alertCount = $this->alerts->count();
+                $backupCount = $this->backups->count();
+                $monTabs = [
+                    ['key' => 'interfaces', 'label' => 'Interfaces', 'title' => 'Interfaces & Grafik Trafik', 'count' => null, 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"/>'],
+                    ['key' => 'ppp', 'label' => 'PPP', 'title' => 'PPP Active & Secrets', 'count' => null, 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"/>'],
+                    ['key' => 'queues', 'label' => 'Queues', 'title' => 'Simple Queues / Bandwidth', 'count' => null, 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/>'],
+                    ['key' => 'hotspot', 'label' => 'Hotspot', 'title' => 'Hotspot Active', 'count' => null, 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M8.288 15.038a5.25 5.25 0 0 1 7.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 0 1 1.06 0Z"/>'],
+                    ['key' => 'dhcp', 'label' => 'DHCP', 'title' => 'DHCP Leases', 'count' => null, 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M5.25 14.25h13.5m-13.5 0a3 3 0 0 1-3-3m3 3a3 3 0 1 0 0 6h13.5a3 3 0 1 0 0-6m-16.5-3a3 3 0 0 1 3-3h13.5a3 3 0 0 1 3 3m-19.5 0a4.5 4.5 0 0 1 .9-2.7L5.737 5.1a3.375 3.375 0 0 1 2.7-1.35h7.126c1.062 0 2.062.5 2.7 1.35l2.587 3.45a4.5 4.5 0 0 1 .9 2.7"/>'],
+                    ['key' => 'netwatch', 'label' => 'Netwatch', 'title' => 'Netwatch AP/ODP', 'count' => null, 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9.348 14.652a3.75 3.75 0 0 1 0-5.304m5.304 0a3.75 3.75 0 0 1 0 5.304m-7.425 2.121a6.75 6.75 0 0 1 0-9.546m9.546 0a6.75 6.75 0 0 1 0 9.546M5.106 18.894c-3.808-3.807-3.808-9.98 0-13.788m13.788 0c3.808 3.807 3.808 9.98 0 13.788M12 12h.008v.008H12V12Z"/>'],
+                    ['key' => 'logs', 'label' => 'Log', 'title' => 'Log Router', 'count' => null, 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12"/>'],
+                    ['key' => 'ping', 'label' => 'Ping', 'title' => 'Ping dari Router', 'count' => null, 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918"/>'],
+                    ['key' => 'events', 'label' => 'Putus Sesi', 'title' => 'Riwayat Putus Sesi', 'count' => null, 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>'],
+                    ['key' => 'alerts', 'label' => 'Alert', 'title' => 'Peringatan Otomatis', 'count' => $alertCount, 'isAlert' => $alertCount > 0, 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/>'],
+                    ['key' => 'backups', 'label' => 'Backup', 'title' => 'Backup Konfigurasi Router', 'count' => $backupCount, 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0-3-3m3 3 3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z"/>'],
+                ];
+            @endphp
             <nav class="tc-mon-tabs" aria-label="Menu Monitoring Router">
-                @foreach ([
-                    ['key' => 'interfaces', 'label' => 'Interfaces & Grafik', 'count' => null],
-                    ['key' => 'ppp', 'label' => 'PPP Active & Secrets', 'count' => null],
-                    ['key' => 'queues', 'label' => 'Simple Queues', 'count' => null],
-                    ['key' => 'hotspot', 'label' => 'Hotspot Active', 'count' => null],
-                    ['key' => 'dhcp', 'label' => 'DHCP Leases', 'count' => null],
-                    ['key' => 'netwatch', 'label' => 'Netwatch AP/ODP', 'count' => null],
-                    ['key' => 'logs', 'label' => 'Log Router', 'count' => null],
-                    ['key' => 'ping', 'label' => 'Ping', 'count' => null],
-                    ['key' => 'events', 'label' => 'Riwayat Putus', 'count' => null],
-                    ['key' => 'alerts', 'label' => 'Peringatan', 'count' => $this->alerts->count()],
-                    ['key' => 'backups', 'label' => 'Backup', 'count' => $this->backups->count()],
-                ] as $tab)
+                @foreach ($monTabs as $tab)
                     <button
                         type="button"
+                        title="{{ $tab['title'] }}"
                         wire:click="$set('activeTab', '{{ $tab['key'] }}')"
                         class="tc-mon-tab {{ $activeTab === $tab['key'] ? 'is-active' : '' }}"
                     >
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">{!! $tab['icon'] !!}</svg>
                         <span>{{ $tab['label'] }}</span>
-                        @if ($tab['count'] !== null)
-                            <span class="tc-mon-tab-count">{{ $tab['count'] }}</span>
+                        @if ($tab['count'] !== null && $tab['count'] > 0)
+                            <span class="tc-mon-tab-count {{ !empty($tab['isAlert']) ? 'is-alert' : '' }}">{{ $tab['count'] }}</span>
                         @endif
                     </button>
                 @endforeach
