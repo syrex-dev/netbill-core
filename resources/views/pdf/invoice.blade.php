@@ -7,6 +7,12 @@
         'cancelled' => '#475569',
         default => '#991b1b',
     };
+    $statusBg = $invoice->is_overdue ? '#fef2f2' : match ($invoice->status->value) {
+        'paid' => '#f0fdf4',
+        'partial' => '#fffbeb',
+        'cancelled' => '#f1f5f9',
+        default => '#fef2f2',
+    };
     $statusBorder = $invoice->is_overdue ? '#dc2626' : match ($invoice->status->value) {
         'paid' => '#16a34a',
         'partial' => '#d97706',
@@ -24,369 +30,427 @@
     <style>
         @page {
             size: A4 portrait;
-            margin: 18mm 18mm 18mm 18mm;
+            margin: 16mm 18mm 20mm 18mm;
         }
-        * { box-sizing: border-box; }
+        * {
+            box-sizing: border-box;
+        }
         body {
             font-family: DejaVu Sans, sans-serif;
-            font-size: 10px;
+            font-size: 9.5px;
             color: #111827;
             margin: 0;
             padding: 0;
             line-height: 1.45;
         }
+        table {
+            border-collapse: collapse;
+            border-spacing: 0;
+        }
 
         /* Kop Surat Resmi */
         .letterhead {
-            display: table;
             width: 100%;
-            border-bottom: 2px solid #0f172a;
-            padding-bottom: 10px;
-            margin-bottom: 16px;
+            border-bottom: 1.8pt solid #0f172a;
+            margin-bottom: 18px;
         }
-        .lh-left {
-            display: table-cell;
+        .letterhead td {
+            padding: 0 0 12px 0;
             vertical-align: top;
-            width: 60%;
-        }
-        .lh-right {
-            display: table-cell;
-            vertical-align: top;
-            text-align: right;
-            width: 40%;
         }
         .company-name {
-            font-size: 18px;
+            font-size: 17px;
             font-weight: bold;
             color: #0f172a;
-            letter-spacing: 0.3px;
+            letter-spacing: 0.4px;
             margin: 0;
+            line-height: 1.2;
         }
         .company-tagline {
             font-size: 9px;
             color: #475569;
-            margin-top: 2px;
+            margin-top: 3px;
         }
         .company-contact {
-            font-size: 8.5px;
+            font-size: 8.3px;
             color: #64748b;
             margin-top: 3px;
         }
         .doc-title {
-            font-size: 18px;
+            font-size: 17px;
             font-weight: bold;
-            letter-spacing: 2px;
+            letter-spacing: 2.2px;
             color: #0f172a;
             margin: 0;
+            line-height: 1.2;
         }
         .doc-number {
-            font-size: 10px;
+            font-size: 9.5px;
             color: #334155;
             margin-top: 3px;
         }
-
-        /* Stempel Status Formal */
+        .stamp-wrap {
+            margin-top: 6px;
+        }
         .stamp {
             display: inline-block;
-            margin-top: 6px;
-            padding: 3px 10px;
-            border: 1.5px solid {{ $statusBorder }};
+            padding: 2.5px 9px;
+            border: 1pt solid {{ $statusBorder }};
+            background-color: {{ $statusBg }};
             color: {{ $statusColor }};
-            font-size: 9px;
+            font-size: 8.2px;
             font-weight: bold;
             letter-spacing: 1px;
         }
 
         /* Blok Info Pelanggan & Tagihan */
-        .meta-table {
+        .meta-outer {
             width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 16px;
+            margin-bottom: 20px;
         }
-        .meta-table td {
-            vertical-align: top;
+        .meta-outer > tbody > tr > td {
             width: 50%;
+            vertical-align: top;
             padding: 0;
         }
-        .meta-box {
-            padding-right: 14px;
+        .meta-col-left {
+            padding-right: 16px;
         }
-        .meta-box-right {
-            padding-left: 14px;
-            border-left: 1px solid #cbd5e1;
+        .meta-col-right {
+            padding-left: 16px;
+            border-left: 0.75pt solid #cbd5e1;
         }
         .section-kicker {
-            font-size: 8px;
+            font-size: 7.8px;
             font-weight: bold;
             text-transform: uppercase;
             letter-spacing: 0.8px;
             color: #64748b;
-            margin-bottom: 4px;
-        }
-        .meta-line {
-            width: 100%;
-            border-collapse: collapse;
-        }
-        .meta-line td {
-            padding: 1.5px 0;
-            font-size: 9.5px;
-            width: auto;
-        }
-        .meta-line td.key {
-            width: 96px;
-            color: #475569;
+            margin-bottom: 6px;
         }
         .cust-name {
             font-size: 11px;
             font-weight: bold;
             color: #0f172a;
-            margin-bottom: 2px;
+            margin: 0 0 4px 0;
+        }
+        .kv {
+            width: 100%;
+        }
+        .kv td {
+            padding: 1.8px 0;
+            font-size: 9px;
+            vertical-align: top;
+            line-height: 1.38;
+        }
+        .kv td.k {
+            width: 82px;
+            color: #475569;
+        }
+        .kv td.s {
+            width: 9px;
+            color: #64748b;
+            text-align: center;
+        }
+        .kv td.v {
+            color: #0f172a;
         }
 
-        /* Tabel Rincian Formal */
+        /* Tabel Rincian Item */
         .items-table {
             width: 100%;
-            border-collapse: collapse;
-            margin-top: 6px;
+            margin-bottom: 16px;
+        }
+        .items-table thead tr {
+            background-color: #f1f5f9;
         }
         .items-table thead th {
-            background: #f1f5f9;
             color: #0f172a;
-            font-size: 8.5px;
+            font-size: 8px;
             font-weight: bold;
             text-transform: uppercase;
             letter-spacing: 0.5px;
-            padding: 7px 9px;
-            border-top: 1px solid #0f172a;
-            border-bottom: 1px solid #0f172a;
+            padding: 8px 9px;
+            border-top: 1pt solid #0f172a;
+            border-bottom: 1pt solid #0f172a;
             text-align: left;
+            background-color: #f1f5f9;
         }
         .items-table tbody td {
-            padding: 8px 9px;
-            border-bottom: 1px solid #cbd5e1;
-            font-size: 9.5px;
+            padding: 9px 9px;
+            border-bottom: 0.75pt solid #cbd5e1;
+            font-size: 9.2px;
             vertical-align: top;
+            color: #111827;
         }
         .text-right { text-align: right !important; }
         .text-center { text-align: center !important; }
+        .nowrap { white-space: nowrap; }
 
-        /* Ringkasan Total */
-        .summary-layout {
-            display: table;
+        /* Ringkasan & Keterangan */
+        .summary-outer {
             width: 100%;
-            margin-top: 12px;
+            margin-bottom: 22px;
         }
-        .summary-left {
-            display: table-cell;
+        .summary-outer > tbody > tr > td {
+            vertical-align: top;
+            padding: 0;
+        }
+        .summary-left-cell {
             width: 52%;
-            vertical-align: top;
-            padding-right: 16px;
+            padding-right: 18px;
         }
-        .summary-right {
-            display: table-cell;
+        .summary-right-cell {
             width: 48%;
-            vertical-align: top;
         }
-        .summary-table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-        .summary-table td {
-            padding: 3.5px 6px;
-            font-size: 9.5px;
-        }
-        .summary-table tr.divider td {
-            border-top: 1px solid #94a3b8;
-            padding-top: 5px;
-        }
-        .summary-table tr.grand td {
-            border-top: 1.5px solid #0f172a;
-            border-bottom: 1.5px solid #0f172a;
-            background: #f1f5f9;
-            font-size: 11px;
-            font-weight: bold;
-            padding: 6px;
-        }
-
-        /* Kotak Instruksi Pembayaran */
         .info-panel {
-            border: 1px solid #cbd5e1;
-            background: #f8fafc;
-            padding: 9px 11px;
-            margin-top: 4px;
-            font-size: 8.8px;
+            border: 0.75pt solid #cbd5e1;
+            background-color: #f8fafc;
+            padding: 10px 12px;
+            font-size: 8.7px;
+            line-height: 1.5;
+            color: #334155;
         }
         .info-panel-title {
-            font-size: 8.5px;
+            font-size: 8px;
             font-weight: bold;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.6px;
             color: #0f172a;
             margin-bottom: 4px;
         }
         .bank-lines {
             font-family: DejaVu Sans Mono, monospace;
-            font-size: 8.5px;
+            font-size: 8.4px;
             white-space: pre-line;
-            margin-top: 4px;
+            margin-top: 5px;
             color: #0f172a;
+            line-height: 1.45;
+        }
+        .summary-table {
+            width: 100%;
+        }
+        .summary-table td {
+            padding: 4.5px 8px;
+            font-size: 9.2px;
+            color: #334155;
+        }
+        .summary-table td.val {
+            text-align: right;
+            color: #0f172a;
+            white-space: nowrap;
+        }
+        .summary-table tr.row-total td {
+            border-top: 0.75pt solid #94a3b8;
+            padding-top: 6px;
+            padding-bottom: 6px;
+            color: #0f172a;
+            font-weight: bold;
+        }
+        .summary-table tr.row-grand {
+            background-color: #f1f5f9;
+        }
+        .summary-table tr.row-grand td {
+            border-top: 1.2pt solid #0f172a;
+            border-bottom: 1.2pt solid #0f172a;
+            background-color: #f1f5f9;
+            font-size: 10.5px;
+            font-weight: bold;
+            color: #0f172a;
+            padding: 7px 8px;
         }
 
         /* Riwayat Pembayaran */
         .history-block {
-            margin-top: 18px;
+            margin-bottom: 30px;
         }
         .history-title {
-            font-size: 8.5px;
+            font-size: 8px;
             font-weight: bold;
             text-transform: uppercase;
-            letter-spacing: 0.6px;
+            letter-spacing: 0.7px;
             color: #334155;
-            margin-bottom: 5px;
+            margin-bottom: 6px;
         }
         .history-table {
             width: 100%;
-            border-collapse: collapse;
         }
-        .history-table th {
-            background: #f8fafc;
-            font-size: 8px;
+        .history-table thead tr {
+            background-color: #f8fafc;
+        }
+        .history-table thead th {
+            font-size: 7.8px;
             font-weight: bold;
             text-transform: uppercase;
+            letter-spacing: 0.4px;
             color: #475569;
-            padding: 5px 8px;
-            border-top: 1px solid #cbd5e1;
-            border-bottom: 1px solid #cbd5e1;
+            padding: 6px 9px;
+            border-top: 0.75pt solid #cbd5e1;
+            border-bottom: 0.75pt solid #cbd5e1;
             text-align: left;
+            background-color: #f8fafc;
         }
-        .history-table td {
-            padding: 5px 8px;
-            border-bottom: 1px solid #e2e8f0;
+        .history-table tbody td {
+            padding: 7px 9px;
+            border-bottom: 0.75pt solid #e2e8f0;
             font-size: 8.8px;
+            color: #111827;
         }
 
-        /* Tanda Tangan & Footer */
-        .sign-area {
-            display: table;
+        /* Tanda Tangan Sejajar Rapi */
+        .sign-outer {
             width: 100%;
-            margin-top: 28px;
+            margin-top: 10px;
         }
-        .sign-left {
-            display: table-cell;
-            width: 60%;
+        .sign-outer > tbody > tr > td {
             vertical-align: bottom;
-            font-size: 8.5px;
+            padding: 0;
+        }
+        .sign-note {
+            width: 58%;
+            font-size: 8.2px;
             color: #64748b;
             line-height: 1.5;
+            padding-right: 16px;
         }
-        .sign-right {
-            display: table-cell;
-            width: 40%;
+        .sign-cell {
+            width: 42%;
+            text-align: right;
+        }
+        .sign-box {
+            width: 190px;
+            margin-left: auto;
+            margin-right: 0;
+        }
+        .sign-box td {
             text-align: center;
-            vertical-align: bottom;
-            font-size: 9px;
+            padding: 0;
+            font-size: 8.8px;
+            color: #111827;
         }
-        .sign-space {
-            height: 44px;
+        .sign-box td.gap {
+            height: 46px;
         }
-        .sign-line {
-            border-top: 1px solid #334155;
-            width: 150px;
-            margin: 0 auto 3px;
+        .sign-box td.role {
+            border-top: 0.75pt solid #334155;
+            padding-top: 4px;
+            font-size: 8.5px;
+            color: #334155;
         }
+
+        /* Footer fixed rapi di bawah halaman A4 */
         .doc-footer {
-            margin-top: 20px;
-            border-top: 1px solid #cbd5e1;
-            padding-top: 6px;
-            font-size: 8px;
+            position: fixed;
+            bottom: -10mm;
+            left: 0;
+            right: 0;
+            border-top: 0.6pt solid #cbd5e1;
+            padding-top: 5px;
+            font-size: 7.8px;
             color: #64748b;
             text-align: center;
         }
     </style>
 </head>
 <body>
-    {{-- Kop Surat Resmi --}}
-    <div class="letterhead">
-        <div class="lh-left">
-            <p class="company-name">{{ strtoupper($businessName) }}</p>
-            <div class="company-tagline">Layanan Internet RT/RW Net</div>
-            @if ($businessAddress !== '' || $businessPhone !== '')
-                <div class="company-contact">
-                    {{ implode(' · ', array_filter([$businessAddress, $businessPhone !== '' ? "Telp/WA: {$businessPhone}" : null])) }}
-                </div>
-            @endif
-        </div>
-        <div class="lh-right">
-            <p class="doc-title">INVOICE</p>
-            <div class="doc-number">No. <strong>{{ $invoice->number }}</strong></div>
-            <div class="stamp">{{ $statusLabel }}</div>
-        </div>
+    <div class="doc-footer">
+        Invoice {{ $invoice->number }} &middot; {{ $businessName }} &middot; Dicetak pada {{ now()->format('d/m/Y H:i') }} WIB
     </div>
 
-    {{-- Metadata Pelanggan & Tagihan --}}
-    <table class="meta-table">
+    {{-- Kop Surat Resmi --}}
+    <table class="letterhead">
         <tr>
-            <td>
-                <div class="meta-box">
-                    <div class="section-kicker">Ditagihkan Kepada</div>
-                    <div class="cust-name">{{ $invoice->customer?->name ?? '-' }}</div>
-                    <table class="meta-line">
-                        <tr>
-                            <td class="key">ID Pelanggan</td>
-                            <td>: {{ $invoice->customer?->code ?? '-' }}</td>
-                        </tr>
-                        <tr>
-                            <td class="key">Telepon / WA</td>
-                            <td>: {{ $maskedPhone }}</td>
-                        </tr>
-                        @if ($invoice->customer?->area?->display_name)
-                            <tr>
-                                <td class="key">Wilayah</td>
-                                <td>: {{ $invoice->customer->area->display_name }}</td>
-                            </tr>
-                        @endif
-                    </table>
-                </div>
+            <td style="width: 60%;">
+                <p class="company-name">{{ strtoupper($businessName) }}</p>
+                <div class="company-tagline">Layanan Internet RT/RW Net</div>
+                @if ($businessAddress !== '' || $businessPhone !== '')
+                    <div class="company-contact">
+                        {{ implode(' · ', array_filter([$businessAddress, $businessPhone !== '' ? "Telp/WA: {$businessPhone}" : null])) }}
+                    </div>
+                @endif
             </td>
-            <td>
-                <div class="meta-box-right">
-                    <div class="section-kicker">Rincian Tagihan</div>
-                    <table class="meta-line">
-                        <tr>
-                            <td class="key">Jenis Tagihan</td>
-                            <td>: {{ $invoice->type?->label() ?? 'Bulanan' }}</td>
-                        </tr>
-                        <tr>
-                            <td class="key">Paket Layanan</td>
-                            <td>: {{ $invoice->customer?->package?->name ?? '-' }}</td>
-                        </tr>
-                        <tr>
-                            <td class="key">Periode</td>
-                            <td>: {{ $invoice->period ?? '-' }}</td>
-                        </tr>
-                        <tr>
-                            <td class="key">Tanggal Terbit</td>
-                            <td>: {{ $invoice->issued_at?->translatedFormat('d F Y') ?? '-' }}</td>
-                        </tr>
-                        <tr>
-                            <td class="key">Jatuh Tempo</td>
-                            <td>: <strong>{{ $invoice->due_date?->translatedFormat('d F Y') ?? '-' }}</strong></td>
-                        </tr>
-                    </table>
-                </div>
+            <td style="width: 40%; text-align: right;">
+                <p class="doc-title">INVOICE</p>
+                <div class="doc-number">No. <strong>{{ $invoice->number }}</strong></div>
+                <div class="stamp-wrap"><span class="stamp">{{ $statusLabel }}</span></div>
             </td>
         </tr>
+    </table>
+
+    {{-- Metadata Pelanggan & Tagihan --}}
+    <table class="meta-outer">
+        <tbody>
+            <tr>
+                <td>
+                    <div class="meta-col-left">
+                        <div class="section-kicker">Ditagihkan Kepada</div>
+                        <div class="cust-name">{{ $invoice->customer?->name ?? '-' }}</div>
+                        <table class="kv">
+                            <tr>
+                                <td class="k">ID Pelanggan</td>
+                                <td class="s">:</td>
+                                <td class="v">{{ $invoice->customer?->code ?? '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="k">Telepon / WA</td>
+                                <td class="s">:</td>
+                                <td class="v">{{ $maskedPhone }}</td>
+                            </tr>
+                            @if ($invoice->customer?->area?->display_name)
+                                <tr>
+                                    <td class="k">Wilayah</td>
+                                    <td class="s">:</td>
+                                    <td class="v">{{ $invoice->customer->area->display_name }}</td>
+                                </tr>
+                            @endif
+                        </table>
+                    </div>
+                </td>
+                <td>
+                    <div class="meta-col-right">
+                        <div class="section-kicker">Rincian Tagihan</div>
+                        <table class="kv">
+                            <tr>
+                                <td class="k">Jenis Tagihan</td>
+                                <td class="s">:</td>
+                                <td class="v">{{ $invoice->type?->label() ?? 'Bulanan' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="k">Paket Layanan</td>
+                                <td class="s">:</td>
+                                <td class="v">{{ $invoice->customer?->package?->name ?? '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="k">Periode</td>
+                                <td class="s">:</td>
+                                <td class="v">{{ $invoice->period ?? '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="k">Tanggal Terbit</td>
+                                <td class="s">:</td>
+                                <td class="v">{{ $invoice->issued_at?->translatedFormat('d F Y') ?? '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="k">Jatuh Tempo</td>
+                                <td class="s">:</td>
+                                <td class="v"><strong>{{ $invoice->due_date?->translatedFormat('d F Y') ?? '-' }}</strong></td>
+                            </tr>
+                        </table>
+                    </div>
+                </td>
+            </tr>
+        </tbody>
     </table>
 
     {{-- Tabel Rincian Item --}}
     <table class="items-table">
         <thead>
             <tr>
-                <th class="text-center" style="width: 30px;">No</th>
+                <th class="text-center" style="width: 34px;">No</th>
                 <th>Uraian / Keterangan Layanan</th>
-                <th class="text-center" style="width: 48px;">Qty</th>
-                <th class="text-right" style="width: 105px;">Harga Satuan</th>
-                <th class="text-right" style="width: 110px;">Jumlah</th>
+                <th class="text-center" style="width: 52px;">Qty</th>
+                <th class="text-right nowrap" style="width: 112px;">Harga Satuan</th>
+                <th class="text-right nowrap" style="width: 112px;">Jumlah</th>
             </tr>
         </thead>
         <tbody>
@@ -395,74 +459,78 @@
                     <td class="text-center">{{ $idx + 1 }}</td>
                     <td>{{ $item->description }}</td>
                     <td class="text-center">{{ $item->qty }}</td>
-                    <td class="text-right">{{ \App\Support\Money::formatRupiah($item->unit_price) }}</td>
-                    <td class="text-right">{{ \App\Support\Money::formatRupiah($item->amount) }}</td>
+                    <td class="text-right nowrap">{{ \App\Support\Money::formatRupiah($item->unit_price) }}</td>
+                    <td class="text-right nowrap">{{ \App\Support\Money::formatRupiah($item->amount) }}</td>
                 </tr>
             @endforeach
         </tbody>
     </table>
 
-    {{-- Ringkasan & Instruksi Pembayaran --}}
-    <div class="summary-layout">
-        <div class="summary-left">
-            @if ($invoice->notes)
-                <div class="info-panel" style="margin-bottom: 8px;">
-                    <div class="info-panel-title">Catatan</div>
-                    <div>{{ $invoice->notes }}</div>
-                </div>
-            @endif
-
-            @if ($invoice->remaining_amount > 0 && ($doorToDoorNote !== '' || $bankAccounts !== ''))
-                <div class="info-panel">
-                    <div class="info-panel-title">Metode Pembayaran</div>
-                    @if ($doorToDoorNote !== '')
-                        <div>{{ $doorToDoorNote }}</div>
+    {{-- Ringkasan & Keterangan --}}
+    <table class="summary-outer">
+        <tbody>
+            <tr>
+                <td class="summary-left-cell">
+                    @if ($invoice->notes)
+                        <div class="info-panel" style="margin-bottom: 8px;">
+                            <div class="info-panel-title">Catatan</div>
+                            <div>{{ $invoice->notes }}</div>
+                        </div>
                     @endif
-                    @if ($bankAccounts !== '')
-                        <div class="bank-lines">{{ $bankAccounts }}</div>
-                    @endif
-                </div>
-            @elseif ($invoice->remaining_amount === 0 && $invoice->status->value === 'paid')
-                <div class="info-panel">
-                    <div class="info-panel-title">Keterangan</div>
-                    <div>Tagihan ini telah dilunasi sepenuhnya. Terima kasih atas kepercayaan Anda menggunakan layanan {{ $businessName }}.</div>
-                </div>
-            @endif
-        </div>
 
-        <div class="summary-right">
-            <table class="summary-table">
-                <tr>
-                    <td>Subtotal</td>
-                    <td class="text-right">{{ \App\Support\Money::formatRupiah($invoice->subtotal) }}</td>
-                </tr>
-                @if ($invoice->discount_amount > 0)
-                    <tr>
-                        <td>Diskon</td>
-                        <td class="text-right">- {{ \App\Support\Money::formatRupiah($invoice->discount_amount) }}</td>
-                    </tr>
-                @endif
-                <tr class="divider">
-                    <td><strong>Total Tagihan</strong></td>
-                    <td class="text-right"><strong>{{ \App\Support\Money::formatRupiah($invoice->total) }}</strong></td>
-                </tr>
-                @if ($invoice->credit_applied_amount > 0)
-                    <tr>
-                        <td>Potong Saldo Pelanggan</td>
-                        <td class="text-right">{{ \App\Support\Money::formatRupiah($invoice->credit_applied_amount) }}</td>
-                    </tr>
-                @endif
-                <tr>
-                    <td>Sudah Dibayar</td>
-                    <td class="text-right">{{ \App\Support\Money::formatRupiah($invoice->paid_amount) }}</td>
-                </tr>
-                <tr class="grand">
-                    <td>SISA TAGIHAN</td>
-                    <td class="text-right">{{ \App\Support\Money::formatRupiah($invoice->remaining_amount) }}</td>
-                </tr>
-            </table>
-        </div>
-    </div>
+                    @if ($invoice->remaining_amount > 0 && ($doorToDoorNote !== '' || $bankAccounts !== ''))
+                        <div class="info-panel">
+                            <div class="info-panel-title">Metode Pembayaran</div>
+                            @if ($doorToDoorNote !== '')
+                                <div>{{ $doorToDoorNote }}</div>
+                            @endif
+                            @if ($bankAccounts !== '')
+                                <div class="bank-lines">{{ $bankAccounts }}</div>
+                            @endif
+                        </div>
+                    @elseif ($invoice->remaining_amount === 0 && $invoice->status->value === 'paid')
+                        <div class="info-panel">
+                            <div class="info-panel-title">Keterangan</div>
+                            <div>Tagihan ini telah dilunasi sepenuhnya. Terima kasih atas kepercayaan Anda menggunakan layanan {{ $businessName }}.</div>
+                        </div>
+                    @endif
+                </td>
+
+                <td class="summary-right-cell">
+                    <table class="summary-table">
+                        <tr>
+                            <td>Subtotal</td>
+                            <td class="val">{{ \App\Support\Money::formatRupiah($invoice->subtotal) }}</td>
+                        </tr>
+                        @if ($invoice->discount_amount > 0)
+                            <tr>
+                                <td>Diskon</td>
+                                <td class="val">- {{ \App\Support\Money::formatRupiah($invoice->discount_amount) }}</td>
+                            </tr>
+                        @endif
+                        <tr class="row-total">
+                            <td>Total Tagihan</td>
+                            <td class="val">{{ \App\Support\Money::formatRupiah($invoice->total) }}</td>
+                        </tr>
+                        @if ($invoice->credit_applied_amount > 0)
+                            <tr>
+                                <td>Potong Saldo</td>
+                                <td class="val">{{ \App\Support\Money::formatRupiah($invoice->credit_applied_amount) }}</td>
+                            </tr>
+                        @endif
+                        <tr>
+                            <td>Sudah Dibayar</td>
+                            <td class="val">{{ \App\Support\Money::formatRupiah($invoice->paid_amount) }}</td>
+                        </tr>
+                        <tr class="row-grand">
+                            <td>SISA TAGIHAN</td>
+                            <td class="val">{{ \App\Support\Money::formatRupiah($invoice->remaining_amount) }}</td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </tbody>
+    </table>
 
     {{-- Riwayat Pembayaran Tercatat --}}
     @if ($activeAllocations->isNotEmpty())
@@ -471,10 +539,10 @@
             <table class="history-table">
                 <thead>
                     <tr>
-                        <th style="width: 135px;">No. Kwitansi</th>
-                        <th style="width: 135px;">Tanggal Bayar</th>
+                        <th style="width: 140px;">No. Kwitansi</th>
+                        <th style="width: 140px;">Tanggal Bayar</th>
                         <th>Metode</th>
-                        <th class="text-right" style="width: 110px;">Nominal</th>
+                        <th class="text-right nowrap" style="width: 112px;">Nominal</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -483,7 +551,7 @@
                             <td><strong>{{ $alloc->payment->receipt_number }}</strong></td>
                             <td>{{ $alloc->payment->paid_at?->format('d/m/Y H:i') }} WIB</td>
                             <td>{{ $alloc->payment->method?->label() ?? '-' }}</td>
-                            <td class="text-right">{{ \App\Support\Money::formatRupiah($alloc->amount) }}</td>
+                            <td class="text-right nowrap">{{ \App\Support\Money::formatRupiah($alloc->amount) }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -492,22 +560,31 @@
     @endif
 
     {{-- Tanda Tangan --}}
-    <div class="sign-area">
-        <div class="sign-left">
-            Dokumen ini diterbitkan secara elektronik oleh sistem penagihan {{ $businessName }}.<br>
-            Sah sebagai informasi tagihan resmi tanpa tanda tangan basah.
-        </div>
-        <div class="sign-right">
-            Hormat kami,<br>
-            <strong>{{ $businessName }}</strong>
-            <div class="sign-space"></div>
-            <div class="sign-line"></div>
-            <span>Bagian Administrasi &amp; Keuangan</span>
-        </div>
-    </div>
-
-    <div class="doc-footer">
-        Invoice {{ $invoice->number }} · Dicetak pada {{ now()->format('d/m/Y H:i') }} WIB
-    </div>
+    <table class="sign-outer">
+        <tbody>
+            <tr>
+                <td class="sign-note">
+                    Dokumen ini diterbitkan secara elektronik oleh sistem penagihan {{ $businessName }}.<br>
+                    Sah sebagai informasi tagihan resmi tanpa tanda tangan basah.
+                </td>
+                <td class="sign-cell">
+                    <table class="sign-box">
+                        <tr>
+                            <td>Hormat kami,</td>
+                        </tr>
+                        <tr>
+                            <td style="padding-top: 2px;"><strong>{{ $businessName }}</strong></td>
+                        </tr>
+                        <tr>
+                            <td class="gap"></td>
+                        </tr>
+                        <tr>
+                            <td class="role">Bagian Administrasi &amp; Keuangan</td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </tbody>
+    </table>
 </body>
 </html>
