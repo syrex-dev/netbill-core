@@ -176,6 +176,16 @@ class RouterMonitoringPage extends Page
         $this->pingResult = $gateway->pingFromRouter($router, trim($this->pingTarget), max(1, min(5, $this->pingCount)));
     }
 
+    public function quickPing(string $target, RouterGateway $gateway): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $this->pingTarget = trim($target);
+        $this->pingCount = 4;
+        $this->activeTab = 'ping';
+        $this->runPing($gateway);
+    }
+
     #[Computed]
     public function routers(): Collection
     {
@@ -474,12 +484,22 @@ class RouterMonitoringPage extends Page
     }
 
     /**
-     * @return array{points: list<array{label: string, rx_mbps: float, tx_mbps: float}>, max_mbps: float, rx_path: string, tx_path: string}
+     * @return array{points: list<array{label: string, rx_mbps: float, tx_mbps: float}>, max_mbps: float, peak_mbps: float, latest_rx: float, latest_tx: float, rx_path: string, tx_path: string, rx_area: string, tx_area: string}
      */
     #[Computed]
     public function trafficChart(): array
     {
-        $empty = ['points' => [], 'max_mbps' => 1.0, 'rx_path' => '', 'tx_path' => ''];
+        $empty = [
+            'points' => [],
+            'max_mbps' => 1.0,
+            'peak_mbps' => 0.0,
+            'latest_rx' => 0.0,
+            'latest_tx' => 0.0,
+            'rx_path' => '',
+            'tx_path' => '',
+            'rx_area' => '',
+            'tx_area' => '',
+        ];
         if (! $this->currentRouter || $this->selectedInterface === '') {
             return $empty;
         }
@@ -519,9 +539,13 @@ class RouterMonitoringPage extends Page
         $padY = 16;
         $plotW = $width - ($padX * 2);
         $plotH = $height - ($padY * 2);
+        $baseY = $padY + $plotH;
 
         $rxCoords = [];
         $txCoords = [];
+        $firstX = $count > 1 ? $padX : $width / 2;
+        $lastX = $count > 1 ? $padX + $plotW : $width / 2;
+
         foreach ($points as $i => $pt) {
             $x = $count > 1 ? $padX + ($i / ($count - 1)) * $plotW : $width / 2;
             $ry = $padY + $plotH - (($pt['rx_mbps'] / $scaleMax) * $plotH);
@@ -530,11 +554,18 @@ class RouterMonitoringPage extends Page
             $txCoords[] = round($x, 1).','.round($ty, 1);
         }
 
+        $last = $points[$count - 1];
+
         return [
             'points' => $points,
             'max_mbps' => round($scaleMax, 2),
+            'peak_mbps' => round($maxMbps, 2),
+            'latest_rx' => $last['rx_mbps'],
+            'latest_tx' => $last['tx_mbps'],
             'rx_path' => implode(' ', $rxCoords),
             'tx_path' => implode(' ', $txCoords),
+            'rx_area' => round($firstX, 1).",{$baseY} ".implode(' ', $rxCoords).' '.round($lastX, 1).",{$baseY}",
+            'tx_area' => round($firstX, 1).",{$baseY} ".implode(' ', $txCoords).' '.round($lastX, 1).",{$baseY}",
         ];
     }
 

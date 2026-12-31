@@ -619,6 +619,240 @@
     z-index: 1;
 }
 
+/* ---------- Router Monitoring NOC Dashboard ---------- */
+.tc-mon-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+@media (min-width: 1024px) {
+    .tc-mon-toolbar {
+        flex-direction: row;
+        align-items: flex-end;
+        justify-content: space-between;
+    }
+}
+
+.tc-mon-selectors {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    width: 100%;
+}
+
+@media (min-width: 640px) {
+    .tc-mon-selectors {
+        grid-template-columns: minmax(220px, 1.3fr) minmax(190px, 1fr);
+        max-width: 34rem;
+    }
+}
+
+.tc-mon-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.tc-mon-statusbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.85rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--tc-border);
+    font-size: 0.76rem;
+    color: var(--tc-text-soft);
+}
+
+.tc-mon-live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-weight: 600;
+    color: var(--tc-text-muted);
+}
+
+.tc-mon-dot {
+    width: 0.52rem;
+    height: 0.52rem;
+    border-radius: 9999px;
+    background-color: #10b981;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.tc-mon-dot.is-pulse {
+    animation: tc-pulse 1.8s ease-in-out infinite;
+}
+
+.tc-mon-dot.is-offline {
+    background-color: #ef4444;
+    animation: none;
+}
+
+.tc-mon-dot.is-sim {
+    background-color: #0ea5e9;
+}
+
+@keyframes tc-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); opacity: 1; }
+    50% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); opacity: 0.82; }
+}
+
+.tc-mon-kpi {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.35rem;
+    border: 1px solid var(--tc-border);
+    background-color: var(--tc-bg);
+    border-radius: 0.875rem;
+    padding: 0.85rem 0.95rem;
+    box-shadow: var(--tc-shadow-sm);
+    min-height: 6.2rem;
+}
+
+.tc-mon-kpi-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--tc-text-soft);
+}
+
+.tc-mon-kpi-value {
+    font-size: 1.35rem;
+    line-height: 1.2;
+    font-weight: 800;
+    color: var(--tc-text);
+}
+
+.tc-mon-kpi-sub {
+    font-size: 0.72rem;
+    color: var(--tc-text-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tc-mon-meter {
+    width: 100%;
+    height: 0.35rem;
+    background-color: var(--tc-bg-subtle);
+    border-radius: 9999px;
+    overflow: hidden;
+    margin-top: 0.15rem;
+}
+
+.tc-mon-meter-bar {
+    height: 100%;
+    border-radius: 9999px;
+    transition: width 0.3s ease;
+}
+
+.tc-mon-tabs {
+    display: flex;
+    gap: 0.4rem;
+    overflow-x: auto;
+    padding: 0.3rem;
+    background-color: var(--tc-bg);
+    border: 1px solid var(--tc-border);
+    border-radius: 0.85rem;
+    box-shadow: var(--tc-shadow-sm);
+}
+
+@media (min-width: 1024px) {
+    .tc-mon-tabs {
+        flex-wrap: wrap;
+        overflow-x: visible;
+    }
+}
+
+.tc-mon-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    padding: 0.45rem 0.78rem;
+    border-radius: 0.6rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--tc-text-muted);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.tc-mon-tab:hover {
+    background-color: var(--tc-bg-muted);
+    color: var(--tc-text);
+}
+
+.tc-mon-tab.is-active {
+    background-color: var(--tc-primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(2, 132, 199, 0.28);
+}
+
+.tc-mon-tab-count {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 0.08rem 0.38rem;
+    border-radius: 9999px;
+    background-color: var(--tc-bg-subtle);
+    color: var(--tc-text-soft);
+}
+
+.tc-mon-tab.is-active .tc-mon-tab-count {
+    background-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+
+.tc-mon-stat-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.85rem;
+}
+
+.tc-mon-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.28rem 0.65rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background-color: var(--tc-bg-muted);
+    border: 1px solid var(--tc-border);
+    color: var(--tc-text-muted);
+}
+
+.tc-mon-quick-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.55rem;
+    border-radius: 0.45rem;
+    border: 1px solid var(--tc-border);
+    background-color: var(--tc-bg);
+    color: var(--tc-primary);
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.tc-mon-quick-btn:hover {
+    background-color: var(--tc-primary-bg);
+    border-color: var(--tc-primary-border);
+}
+
 /* Touch-friendly scrollbar on mobile tab strip */
 .fi-page .overflow-x-auto::-webkit-scrollbar {
     height: 6px;
