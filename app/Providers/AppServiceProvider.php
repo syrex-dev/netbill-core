@@ -4,10 +4,12 @@ namespace App\Providers;
 
 use App\Contracts\RouterGateway;
 use App\Contracts\WhatsAppGateway;
+use App\Http\Responses\LoginResponse;
 use App\Policies\RolePolicy;
 use App\Services\MikroTik\MikroTikRouterGateway;
 use App\Services\WhatsApp\FakeWhatsAppGateway;
 use App\Services\WhatsApp\WahaWhatsAppGateway;
+use Filament\Auth\Http\Responses\Contracts\LoginResponse as LoginResponseContract;
 use Filament\Forms\Components\Select;
 use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Support\Facades\Gate;
@@ -27,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton(RouterGateway::class, fn (): RouterGateway => new MikroTikRouterGateway);
+        $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
     }
 
     public function boot(): void

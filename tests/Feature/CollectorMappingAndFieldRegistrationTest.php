@@ -137,7 +137,7 @@ test('collector can assist new customer registration directly from /lapangan and
             'longitude' => 106.812345,
             'notes' => 'Minta dipasang sore',
         ])
-        ->assertRedirect(route('field.pwa').'#daftar-baru');
+        ->assertRedirect(route('field.pwa').'#daftar');
 
     $lead = InstallationLead::query()->where('name', 'Bu Rina Tetangga')->first();
     expect($lead)->not->toBeNull()
@@ -151,6 +151,59 @@ test('collector can assist new customer registration directly from /lapangan and
         ->assertSuccessful()
         ->assertSee('Bu Rina Tetangga')
         ->assertSee('Pendaftaran Saya');
+});
+
+test('collector can record cash payment directly inside /lapangan and is blocked for unassigned customer', function () {
+    $area = Area::factory()->create(['name' => 'Griya Asri']);
+    $pkg = Package::factory()->create(['price' => 150000]);
+    $collectorA = cmUser(UserRole::Collector);
+    $collectorA->assignedAreas()->attach($area);
+    $collectorB = cmUser(UserRole::Collector);
+
+    $custA = Customer::factory()->create([
+        'name' => 'Pelanggan Bayar Cepat',
+        'area_id' => $area->id,
+        'collector_id' => $collectorA->id,
+        'package_id' => $pkg->id,
+    ]);
+    $inv = Invoice::query()->create([
+        'number' => 'INV/2027/01/0099',
+        'customer_id' => $custA->id,
+        'type' => 'monthly',
+        'period' => '2027-01',
+        'due_date' => now()->toDateString(),
+        'subtotal' => 150000,
+        'discount_amount' => 0,
+        'total' => 150000,
+        'paid_amount' => 0,
+        'status' => InvoiceStatus::Unpaid,
+        'public_token' => 'tok_pwa_pay_99',
+        'issued_at' => now(),
+    ]);
+
+    // Collector B ditolak membayar pelanggan milik Collector A
+    $this->actingAs($collectorB)
+        ->post(route('field.pwa.payments'), [
+            'customer_id' => $custA->id,
+            'amount' => 150000,
+        ])
+        ->assertRedirect(route('field.pwa').'#tagihan')
+        ->assertSessionHasErrors('amount');
+
+    expect($inv->fresh()->paid_amount)->toBe(0);
+
+    // Collector A berhasil mencatat pembayaran tunai langsung dari /lapangan
+    $this->actingAs($collectorA)
+        ->post(route('field.pwa.payments'), [
+            'customer_id' => $custA->id,
+            'amount' => 150000,
+            'notes' => 'Tunai di depan rumah',
+        ])
+        ->assertRedirect(route('field.pwa').'#tagihan')
+        ->assertSessionHas('status');
+
+    expect($inv->fresh()->status)->toBe(InvoiceStatus::Paid)
+        ->and($inv->fresh()->paid_amount)->toBe(150000);
 });
 
 test('logged-in collector submitting /daftar records registered_by and collector_id', function () {

@@ -34,6 +34,11 @@ class DevQuickLoginController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
+        if (! $user->hasAnyRole([UserRole::Owner->value, UserRole::Admin->value])
+            && $user->hasAnyRole([UserRole::Collector->value, UserRole::Technician->value])) {
+            return redirect()->to(route('field.pwa'));
+        }
+
         return redirect()->intended('/admin');
     }
 }

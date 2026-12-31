@@ -3,259 +3,422 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#0f172a">
+    <meta name="theme-color" content="#16325b">
     <link rel="manifest" href="/manifest.webmanifest">
-    <title>Mode Lapangan - {{ $businessName }}</title>
+    <title>{{ $businessName }}</title>
     <script>
         (function () {
             try {
                 const saved = localStorage.getItem('tc_pwa_theme');
-                if (saved === 'light' || saved === 'dark') {
-                    document.documentElement.setAttribute('data-theme', saved);
-                } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
-                    document.documentElement.setAttribute('data-theme', 'light');
-                } else {
-                    document.documentElement.setAttribute('data-theme', 'dark');
-                }
-            } catch (e) {}
+                document.documentElement.setAttribute('data-theme', (saved === 'dark' || saved === 'light') ? saved : 'light');
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
         })();
     </script>
     <style>
         :root,
         [data-theme="light"] {
-            --bg: #f1f5f9;
+            --bg: #f6f8fb;
             --surface: #ffffff;
-            --subtle: #f8fafc;
-            --border: #e2e8f0;
+            --tile: #eef3f9;
+            --border: #e5eaf1;
             --border-strong: #cbd5e1;
             --text: #0f172a;
             --muted: #64748b;
+            --navy: #16325b;
+            --navy-deep: #0f2444;
+            --accent: #f5b700;
             --primary: #0369a1;
-            --primary-soft: #e0f2fe;
-            --primary-text: #075985;
+            --primary-soft: #e6f2fa;
             --ok: #15803d;
             --ok-soft: #dcfce7;
             --warn: #b45309;
             --warn-soft: #fef3c7;
             --danger: #b91c1c;
             --danger-soft: #fee2e2;
-            --nav-bg: rgba(255, 255, 255, 0.96);
-            --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+            --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.04);
+            --nav-bg: rgba(255, 255, 255, 0.98);
         }
         [data-theme="dark"] {
             --bg: #0b0f17;
             --surface: #131926;
-            --subtle: #1a2233;
-            --border: #253046;
+            --tile: #1b2436;
+            --border: #232f45;
             --border-strong: #334155;
             --text: #f1f5f9;
             --muted: #94a3b8;
+            --navy: #16325b;
+            --navy-deep: #0f2444;
+            --accent: #fbbf24;
             --primary: #0284c7;
-            --primary-soft: rgba(2, 132, 199, 0.18);
-            --primary-text: #7dd3fc;
+            --primary-soft: rgba(2, 132, 199, 0.2);
             --ok: #16a34a;
             --ok-soft: rgba(22, 163, 74, 0.2);
             --warn: #f59e0b;
-            --warn-soft: rgba(245, 158, 11, 0.18);
+            --warn-soft: rgba(245, 158, 11, 0.2);
             --danger: #ef4444;
-            --danger-soft: rgba(239, 68, 68, 0.2);
-            --nav-bg: rgba(19, 25, 38, 0.96);
-            --shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+            --danger-soft: rgba(239, 68, 68, 0.22);
+            --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.28);
+            --nav-bg: rgba(19, 25, 38, 0.98);
         }
 
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body { margin: 0; padding: 0; }
         body {
-            margin: 0;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background: var(--bg);
             color: var(--text);
             font-size: 14px;
             line-height: 1.45;
-            padding-bottom: calc(78px + env(safe-area-inset-bottom));
-        }
-        @media (min-width: 900px) {
-            body { padding-bottom: 32px; }
+            padding-bottom: calc(82px + env(safe-area-inset-bottom));
         }
         a { color: inherit; text-decoration: none; }
+        button { font-family: inherit; }
 
-        /* Sticky Top App Bar */
-        header.topbar {
-            position: sticky;
-            top: 0;
-            z-index: 20;
-            background: var(--surface);
-            border-bottom: 1px solid var(--border);
-        }
-        .topbar-inner {
-            max-width: 1120px;
+        .app-shell {
+            width: 100%;
+            max-width: 560px;
             margin: 0 auto;
-            padding: 12px 16px;
+            padding: 12px 16px 24px;
+            display: grid;
+            gap: 18px;
+        }
+        @media (min-width: 780px) {
+            .app-shell { max-width: 820px; padding: 18px 24px 32px; }
+        }
+
+        /* Top Search + Bell + Avatar Bar */
+        .top-bar {
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-        }
-        .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-        .mark {
-            width: 34px;
-            height: 34px;
-            border-radius: 9px;
-            background: var(--text);
-            color: var(--surface);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 13px;
-            font-weight: 800;
-            letter-spacing: -0.04em;
-            flex-shrink: 0;
-        }
-        .brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; }
-        .brand-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .top-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-        .icon-btn {
-            height: 36px;
-            min-width: 36px;
-            padding: 0 10px;
-            border-radius: 9px;
-            border: 1px solid var(--border-strong);
-            background: var(--surface);
-            color: var(--text);
-            font-size: 12.5px;
-            font-weight: 600;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            cursor: pointer;
-        }
-        .icon-btn:hover { background: var(--subtle); }
-        .icon-btn svg { width: 16px; height: 16px; }
-        .desktop-nav { display: none; gap: 6px; }
-        @media (min-width: 900px) {
-            .desktop-nav { display: inline-flex; }
-            .mobile-only { display: none !important; }
-        }
-        .nav-pill {
-            padding: 7px 12px;
-            border-radius: 8px;
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--muted);
-        }
-        .nav-pill:hover { background: var(--subtle); color: var(--text); }
-
-        /* Main Container */
-        main.container {
-            max-width: 1120px;
-            margin: 0 auto;
-            padding: 16px 14px 20px;
-            display: grid;
-            gap: 16px;
-        }
-        @media (min-width: 640px) {
-            main.container { padding: 20px 18px 28px; gap: 20px; }
-        }
-
-        /* Summary KPI Strip */
-        .kpi-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 10px;
         }
-        @media (min-width: 760px) {
-            .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-        }
-        .kpi {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 13px 14px;
-            box-shadow: var(--shadow);
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-        .kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-        .kpi-label { font-size: 11.5px; font-weight: 600; color: var(--muted); }
-        .kpi-value { font-size: 19px; font-weight: 800; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
-        .kpi-sub { font-size: 11.5px; color: var(--muted); }
-        .kpi.is-primary { background: var(--primary-soft); border-color: transparent; }
-        .kpi.is-primary .kpi-label, .kpi.is-primary .kpi-value { color: var(--primary-text); }
-        .kpi-dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
-
-        /* Search + Filter Toolbar */
-        .section-head {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            margin-bottom: 12px;
-        }
-        @media (min-width: 720px) {
-            .section-head {
-                flex-direction: row;
-                align-items: center;
-                justify-content: space-between;
-            }
-        }
-        .section-title {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin: 0;
-            font-size: 16px;
-            font-weight: 700;
-            letter-spacing: -0.02em;
-        }
-        .count-pill {
-            font-size: 11.5px;
-            font-weight: 700;
-            padding: 2px 8px;
-            border-radius: 999px;
-            background: var(--subtle);
-            border: 1px solid var(--border);
-            color: var(--muted);
-        }
-        .controls {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 8px;
-        }
-        .search-box {
+        .top-search {
+            flex: 1 1 auto;
             position: relative;
-            flex: 1 1 200px;
-            min-width: 190px;
         }
-        .search-box svg {
+        .top-search svg {
             position: absolute;
-            left: 11px;
+            left: 13px;
             top: 50%;
             transform: translateY(-50%);
-            width: 15px;
-            height: 15px;
+            width: 16px;
+            height: 16px;
             color: var(--muted);
             pointer-events: none;
         }
-        .search-input {
+        .top-search input {
             width: 100%;
-            height: 38px;
-            padding: 0 12px 0 34px;
-            border-radius: 10px;
-            border: 1px solid var(--border-strong);
+            height: 40px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
             background: var(--surface);
             color: var(--text);
+            padding: 0 14px 0 38px;
             font-size: 13.5px;
-            font-family: inherit;
+            box-shadow: var(--shadow-card);
         }
-        .search-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }
+        .top-search input:focus { outline: none; border-color: var(--primary); }
+        .bell-btn {
+            position: relative;
+            width: 40px;
+            height: 40px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            box-shadow: var(--shadow-card);
+        }
+        .bell-btn svg { width: 18px; height: 18px; }
+        .bell-badge {
+            position: absolute;
+            top: -3px;
+            right: -3px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: #dc2626;
+            color: #ffffff;
+            font-size: 10.5px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid var(--bg);
+        }
+        .avatar-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 999px;
+            border: 2px solid var(--surface);
+            background: var(--navy);
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            box-shadow: var(--shadow-card);
+        }
+
+        /* Views */
+        .view { display: none; gap: 18px; }
+        .view.is-active { display: grid; }
+
+        /* Greeting Row */
+        .greeting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .greeting-row h1 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+        }
+        .role-pill {
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 600;
+            box-shadow: var(--shadow-card);
+            white-space: nowrap;
+        }
+
+        /* Deep Navy Hero Summary Card */
+        .hero-card {
+            position: relative;
+            background: var(--navy);
+            color: #ffffff;
+            border-radius: 22px;
+            padding: 18px 20px 18px;
+            overflow: hidden;
+            box-shadow: 0 10px 26px -14px rgba(15, 36, 68, 0.55);
+        }
+        .hero-arc {
+            position: absolute;
+            right: -54px;
+            top: -54px;
+            width: 190px;
+            height: 190px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            pointer-events: none;
+        }
+        .hero-arc::after {
+            content: "";
+            position: absolute;
+            inset: 24px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.07);
+        }
+        .hero-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            position: relative;
+            z-index: 1;
+        }
+        .hero-kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.78);
+        }
+        .hero-kicker::before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background: var(--accent);
+        }
+        .hero-detail-btn {
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .hero-main {
+            margin: 12px 0 8px;
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            position: relative;
+            z-index: 1;
+        }
+        .hero-percent {
+            font-size: 34px;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+        .hero-percent-label {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.78);
+            font-weight: 500;
+        }
+        .hero-bar {
+            width: 100%;
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.16);
+            overflow: hidden;
+            margin-bottom: 16px;
+            position: relative;
+            z-index: 1;
+        }
+        .hero-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: var(--accent);
+            transition: width 0.35s ease;
+        }
+        .hero-stats {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            position: relative;
+            z-index: 1;
+        }
+        .hero-stat {
+            padding: 2px 10px 0 0;
+        }
+        .hero-stat + .hero-stat {
+            padding-left: 12px;
+            border-left: 1px solid rgba(255, 255, 255, 0.16);
+        }
+        .hero-stat-val {
+            font-size: 17px;
+            font-weight: 800;
+            line-height: 1.2;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .hero-stat-lbl {
+            font-size: 11.5px;
+            color: rgba(255, 255, 255, 0.74);
+            margin-top: 2px;
+        }
+
+        /* 3x2 Quick Menu Grid */
+        .quick-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px 10px;
+            padding: 4px 0;
+        }
+        .quick-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 7px;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            cursor: pointer;
+            padding: 4px 2px;
+            text-align: center;
+        }
+        .quick-tile {
+            width: 58px;
+            height: 58px;
+            border-radius: 18px;
+            background: var(--tile);
+            border: 1px solid var(--border);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-card);
+            transition: transform 0.12s ease;
+        }
+        .quick-item:active .quick-tile { transform: scale(0.95); }
+        .quick-tile svg { width: 24px; height: 24px; }
+        .quick-lbl { font-size: 12.5px; font-weight: 600; color: var(--text); line-height: 1.2; }
+        .ic-blue { color: #0369a1; }
+        .ic-amber { color: #d97706; }
+        .ic-green { color: #15803d; }
+        .ic-red { color: #dc2626; }
+        .ic-indigo { color: #4338ca; }
+        .ic-navy { color: #1e3a5f; }
+        [data-theme="dark"] .ic-navy { color: #93c5fd; }
+
+        /* Section headers */
+        .sec-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .sec-head h2 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+        .sec-pill {
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: var(--primary-soft);
+            color: var(--primary);
+            border: none;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .back-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .back-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .back-row h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+
+        /* Filter chips */
         .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
         .chips::-webkit-scrollbar { display: none; }
         .chip {
             height: 34px;
-            padding: 0 12px;
+            padding: 0 13px;
             border-radius: 999px;
-            border: 1px solid var(--border-strong);
+            border: 1px solid var(--border);
             background: var(--surface);
             color: var(--muted);
             font-size: 12.5px;
@@ -264,161 +427,98 @@
             cursor: pointer;
         }
         .chip.is-active {
-            background: var(--text);
-            color: var(--surface);
-            border-color: var(--text);
+            background: var(--navy);
+            border-color: var(--navy);
+            color: #ffffff;
         }
 
-        /* Responsive Card Grid (1 col mobile, 2 col tablet, 3 col desktop) */
-        .cards-grid {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 12px;
+        /* Item Cards */
+        .stack { display: grid; gap: 11px; }
+        @media (min-width: 760px) {
+            .stack.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
-        @media (min-width: 680px) {
-            .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        }
-        @media (min-width: 1040px) {
-            .cards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-        }
-
-        .item-card {
+        .card {
             background: var(--surface);
             border: 1px solid var(--border);
-            border-left-width: 4px;
-            border-radius: 12px;
-            padding: 14px;
-            box-shadow: var(--shadow);
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-        .item-card.accent-danger { border-left-color: var(--danger); }
-        .item-card.accent-warn { border-left-color: var(--warn); }
-        .item-card.accent-ok { border-left-color: var(--ok); }
-        .item-card.accent-primary { border-left-color: var(--primary); }
-
-        .card-top { display: flex; align-items: flex-start; gap: 10px; }
-        .avatar {
-            width: 38px;
-            height: 38px;
-            border-radius: 10px;
-            background: var(--subtle);
-            border: 1px solid var(--border);
-            color: var(--text);
-            font-size: 13px;
-            font-weight: 800;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-        .card-title-wrap { flex: 1 1 auto; min-width: 0; }
-        .card-name { font-size: 14.5px; font-weight: 700; line-height: 1.25; }
-        .card-code { font-size: 11.5px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 2px; }
-
-        .badge {
-            display: inline-flex;
-            align-items: center;
-            padding: 3px 8px;
-            border-radius: 999px;
-            font-size: 10.5px;
-            font-weight: 700;
-            white-space: nowrap;
-            flex-shrink: 0;
-        }
-        .badge-danger { background: var(--danger-soft); color: var(--danger); }
-        .badge-warn { background: var(--warn-soft); color: var(--warn); }
-        .badge-ok { background: var(--ok-soft); color: var(--ok); }
-        .badge-primary { background: var(--primary-soft); color: var(--primary-text); }
-
-        .card-meta {
+            border-radius: 16px;
+            padding: 14px 15px;
+            box-shadow: var(--shadow-card);
             display: grid;
-            gap: 4px;
-            font-size: 12.5px;
-            color: var(--muted);
+            gap: 9px;
         }
-        .meta-line { display: flex; align-items: flex-start; gap: 6px; }
-        .meta-line svg { width: 14px; height: 14px; flex-shrink: 0; margin-top: 2px; opacity: 0.78; }
-
-        .amount-strip {
-            background: var(--subtle);
-            border: 1px solid var(--border);
-            border-radius: 9px;
-            padding: 9px 11px;
+        .card-top {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 8px;
         }
-        .amount-label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
-        .amount-value { font-size: 16px; font-weight: 800; color: var(--warn); font-variant-numeric: tabular-nums; }
-        .amount-value.is-danger { color: var(--danger); }
-
-        /* Touch-friendly Action Bar (40px height) */
-        .action-row {
-            margin-top: auto;
+        .code-pill {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: var(--tile);
+            color: var(--navy);
+        }
+        [data-theme="dark"] .code-pill { color: #93c5fd; }
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .status-pill::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+        .st-warn { background: var(--warn-soft); color: var(--warn); }
+        .st-danger { background: var(--danger-soft); color: var(--danger); }
+        .st-ok { background: var(--ok-soft); color: var(--ok); }
+        .st-info { background: var(--primary-soft); color: var(--primary); }
+        .card-title { font-size: 15px; font-weight: 700; line-height: 1.25; }
+        .card-sub { font-size: 12.5px; color: var(--muted); }
+        .card-amount {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
+        }
+        .card-actions {
             display: grid;
             grid-auto-flow: column;
             grid-auto-columns: 1fr;
             gap: 8px;
+            margin-top: 2px;
         }
         .btn {
-            height: 40px;
+            height: 38px;
             padding: 0 10px;
-            border-radius: 9px;
+            border-radius: 10px;
             font-size: 12.5px;
             font-weight: 700;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 6px;
-            white-space: nowrap;
+            gap: 5px;
             border: 1px solid transparent;
+            cursor: pointer;
+            white-space: nowrap;
         }
-        .btn svg { width: 15px; height: 15px; flex-shrink: 0; }
         .btn-wa { background: var(--ok); color: #ffffff; }
-        .btn-pay { background: var(--primary); color: #ffffff; }
-        .btn-map { background: var(--subtle); color: var(--text); border-color: var(--border-strong); }
-        .btn:active { transform: scale(0.98); }
+        .btn-pay { background: var(--navy); color: #ffffff; }
+        .btn-soft { background: var(--tile); color: var(--text); border-color: var(--border); }
+        .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
 
-        .empty-card {
-            background: var(--surface);
-            border: 1px dashed var(--border-strong);
-            border-radius: 12px;
-            padding: 28px 18px;
-            text-align: center;
-            color: var(--muted);
-            font-size: 13.5px;
-        }
-        .empty-card strong { display: block; color: var(--text); margin-bottom: 4px; }
-
-        /* Form pendaftaran lapangan (mobile-first) */
-        .form-card {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 16px;
-            box-shadow: var(--shadow);
-        }
-        .form-grid {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 12px;
-        }
-        @media (min-width: 680px) {
-            .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .span-full { grid-column: 1 / -1; }
-        }
-        .field { display: flex; flex-direction: column; gap: 5px; }
+        /* Forms */
+        .field { display: grid; gap: 5px; }
         .field label { font-size: 12px; font-weight: 600; color: var(--text); }
-        .field input,
-        .field select,
-        .field textarea {
+        .field input, .field select, .field textarea {
             width: 100%;
             min-height: 42px;
             padding: 9px 12px;
-            border-radius: 9px;
+            border-radius: 10px;
             border: 1px solid var(--border-strong);
             background: var(--bg);
             color: var(--text);
@@ -426,59 +526,44 @@
             font-family: inherit;
         }
         .field textarea { min-height: 76px; resize: vertical; }
-        .field input:focus,
-        .field select:focus,
-        .field textarea:focus {
+        .field input:focus, .field select:focus, .field textarea:focus {
             outline: none;
             border-color: var(--primary);
-            box-shadow: 0 0 0 2px var(--primary-soft);
+        }
+        .form-grid { display: grid; gap: 12px; }
+        @media (min-width: 680px) {
+            .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .span-full { grid-column: 1 / -1; }
         }
         .gps-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .form-footer {
-            margin-top: 14px;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-        .btn-submit {
-            flex: 1 1 200px;
-            height: 44px;
-            border: none;
-            border-radius: 10px;
-            background: var(--primary);
-            color: #ffffff;
-            font-size: 14px;
-            font-weight: 700;
-            cursor: pointer;
-        }
-        .btn-gps {
-            height: 44px;
-            padding: 0 14px;
-            border: 1px solid var(--border-strong);
-            border-radius: 10px;
-            background: var(--subtle);
-            color: var(--text);
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .map-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            padding: 2px 7px;
-            border-radius: 999px;
-            font-size: 10.5px;
-            font-weight: 600;
-            background: var(--subtle);
-            border: 1px solid var(--border);
-            color: var(--muted);
-        }
 
-        /* Bottom Mobile Nav */
+        /* Summary rows (Setoran / Profil) */
+        .kv-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 13.5px;
+        }
+        .kv-row:last-child { border-bottom: none; }
+        .kv-row .k { color: var(--muted); }
+        .kv-row .v { font-weight: 700; text-align: right; }
+
+        /* Empty box */
+        .empty {
+            background: var(--surface);
+            border: 1px dashed var(--border-strong);
+            border-radius: 16px;
+            padding: 26px 16px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 13px;
+        }
+        .empty strong { display: block; color: var(--text); margin-bottom: 3px; font-size: 14px; }
+
+        /* Fixed Bottom Navigation (4 tabs, matches reference screenshot) */
         nav.bottom-nav {
             position: fixed;
             bottom: 0;
@@ -487,376 +572,497 @@
             z-index: 30;
             background: var(--nav-bg);
             border-top: 1px solid var(--border);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
+            padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+        }
+        .bottom-nav-inner {
+            max-width: 560px;
+            margin: 0 auto;
             display: grid;
             grid-auto-flow: column;
             grid-auto-columns: 1fr;
-            padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+            gap: 4px;
         }
-        nav.bottom-nav a {
+        .nav-tab {
+            background: transparent;
+            border: none;
+            color: var(--muted);
             display: flex;
             flex-direction: column;
             align-items: center;
             gap: 3px;
-            padding: 4px 6px;
+            padding: 3px 4px;
             font-size: 11px;
             font-weight: 600;
-            color: var(--muted);
-            border-radius: 8px;
+            cursor: pointer;
         }
-        nav.bottom-nav a svg { width: 20px; height: 20px; }
-        nav.bottom-nav a.is-active { color: var(--primary-text); }
+        .nav-icon-wrap {
+            width: 48px;
+            height: 28px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.15s ease;
+        }
+        .nav-icon-wrap svg { width: 20px; height: 20px; }
+        .nav-tab.is-active { color: var(--navy); }
+        [data-theme="dark"] .nav-tab.is-active { color: #7dd3fc; }
+        .nav-tab.is-active .nav-icon-wrap { background: var(--tile); }
+
+        /* Slide-up Bottom Sheet Modal (Quick Cash Payment) */
+        .sheet-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            z-index: 60;
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        .sheet-backdrop.is-open { display: flex; }
+        .sheet {
+            width: 100%;
+            max-width: 520px;
+            background: var(--surface);
+            border-radius: 20px 20px 0 0;
+            padding: 18px 18px calc(22px + env(safe-area-inset-bottom));
+            display: grid;
+            gap: 14px;
+            box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.2);
+        }
+        @media (min-width: 640px) {
+            .sheet-backdrop { align-items: center; padding: 16px; }
+            .sheet { border-radius: 18px; padding: 20px; }
+        }
+        .sheet-handle { width: 38px; height: 4px; border-radius: 999px; background: var(--border-strong); margin: 0 auto -4px; }
+        .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .sheet-head h3 { margin: 0; font-size: 16px; font-weight: 800; }
+        .sheet-close {
+            width: 30px; height: 30px; border-radius: 999px; border: none;
+            background: var(--tile); color: var(--text); font-size: 18px; cursor: pointer;
+        }
         [hidden] { display: none !important; }
     </style>
 </head>
 <body>
-    <header class="topbar">
-        <div class="topbar-inner">
-            <div class="brand">
-                <span class="mark" aria-hidden="true">TC</span>
-                <div style="min-width: 0;">
-                    <div class="brand-title">{{ $businessName }} · Lapangan</div>
-                    <div class="brand-sub">{{ $user->name }} ({{ $roleLabel }}) · {{ now()->translatedFormat('d M Y') }}</div>
-                </div>
+    <div class="app-shell">
+        {{-- Top Search + Notification + Avatar --}}
+        <header class="top-bar">
+            <div class="top-search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="search" id="globalSearch" placeholder="Cari pelanggan, alamat, tiket...">
+            </div>
+            <button type="button" class="bell-btn" data-go="{{ $canSeeBilling ? 'tagihan' : 'tiket' }}" aria-label="Notifikasi">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                @if ($notifCount > 0)
+                    <span class="bell-badge">{{ $notifCount > 99 ? '99+' : $notifCount }}</span>
+                @endif
+            </button>
+            <button type="button" class="avatar-btn" data-go="profil" aria-label="Profil">{{ $initials }}</button>
+        </header>
+
+        {{-- ==================== VIEW: BERANDA ==================== --}}
+        <section class="view is-active" data-view="beranda">
+            <div class="greeting-row">
+                <h1>Halo, {{ $firstName }}</h1>
+                <span class="role-pill">{{ $roleLabel }}</span>
             </div>
 
-            <div class="top-actions">
-                <nav class="desktop-nav" aria-label="Navigasi lapangan">
-                    @if ($canSeeBilling)
-                        <a class="nav-pill" href="#tagihan">Tagihan</a>
-                    @endif
-                    <a class="nav-pill" href="#daftar-baru">Pasang Baru</a>
-                    @if ($canSeeTickets)
-                        <a class="nav-pill" href="#tiket">Tiket</a>
-                        <a class="nav-pill" href="#pasang">Pemasangan</a>
-                    @endif
-                </nav>
-                <button type="button" class="icon-btn" id="themeToggle" title="Ganti tema terang/gelap" aria-label="Ganti tema">
-                    <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="4"></circle>
-                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-                    </svg>
-                </button>
-                <a class="icon-btn" href="/admin">Admin</a>
-            </div>
-        </div>
-    </header>
-
-    <main class="container">
-        {{-- Ringkasan KPI Lapangan --}}
-        <section class="kpi-grid" aria-label="Ringkasan tugas hari ini">
+            {{-- Hero Navy Card --}}
             @if ($canSeeBilling)
-                <div class="kpi is-primary">
-                    <div class="kpi-top">
-                        <span class="kpi-label">Total Tunggakan</span>
+                <div class="hero-card">
+                    <div class="hero-arc" aria-hidden="true"></div>
+                    <div class="hero-top">
+                        <span class="hero-kicker">Ringkasan Penagihan</span>
+                        <button type="button" class="hero-detail-btn" data-go="setoran">Detail &rsaquo;</button>
                     </div>
-                    <div class="kpi-value">{{ \App\Support\Money::formatRupiah($totalDue) }}</div>
-                    <div class="kpi-sub">{{ $unpaidCustomers->count() }} pelanggan belum lunas</div>
+                    <div class="hero-main">
+                        <span class="hero-percent">{{ $collectionPercent }}%</span>
+                        <span class="hero-percent-label">Terkumpul bulan ini</span>
+                    </div>
+                    <div class="hero-bar">
+                        <div class="hero-bar-fill" style="width: {{ $collectionPercent }}%;"></div>
+                    </div>
+                    <div class="hero-stats">
+                        <div class="hero-stat">
+                            <div class="hero-stat-val">{{ $allMyCustomers->count() }}</div>
+                            <div class="hero-stat-lbl">Pelanggan</div>
+                        </div>
+                        <div class="hero-stat">
+                            <div class="hero-stat-val">{{ $overdueCount }}</div>
+                            <div class="hero-stat-lbl">Menunggak</div>
+                        </div>
+                        <div class="hero-stat">
+                            <div class="hero-stat-val">{{ $todayCashCount }}</div>
+                            <div class="hero-stat-lbl">Bayar Hari Ini</div>
+                        </div>
+                    </div>
                 </div>
-                <div class="kpi">
-                    <div class="kpi-top">
-                        <span class="kpi-label">Tunai Hari Ini</span>
-                        <span class="kpi-dot" style="background: var(--ok);"></span>
+            @else
+                <div class="hero-card">
+                    <div class="hero-arc" aria-hidden="true"></div>
+                    <div class="hero-top">
+                        <span class="hero-kicker">Ringkasan Lapangan</span>
+                        <button type="button" class="hero-detail-btn" data-go="tiket">Detail &rsaquo;</button>
                     </div>
-                    <div class="kpi-value">{{ \App\Support\Money::formatRupiah($todayCashCollected) }}</div>
-                    <div class="kpi-sub">{{ $todayCashCount }} pembayaran tercatat</div>
-                </div>
-                <div class="kpi">
-                    <div class="kpi-top">
-                        <span class="kpi-label">Menunggak</span>
-                        <span class="kpi-dot" style="background: var(--warn);"></span>
+                    <div class="hero-main">
+                        <span class="hero-percent">{{ $ticketProgressPercent }}%</span>
+                        <span class="hero-percent-label">Tiket selesai bulan ini</span>
                     </div>
-                    <div class="kpi-value">{{ $overdueCount }}</div>
-                    <div class="kpi-sub">Melewati jatuh tempo</div>
-                </div>
-                <div class="kpi">
-                    <div class="kpi-top">
-                        <span class="kpi-label">Isolir Aktif</span>
-                        <span class="kpi-dot" style="background: var(--danger);"></span>
+                    <div class="hero-bar">
+                        <div class="hero-bar-fill" style="width: {{ $ticketProgressPercent }}%;"></div>
                     </div>
-                    <div class="kpi-value">{{ $isolatedCount }}</div>
-                    <div class="kpi-sub">Butuh penagihan segera</div>
+                    <div class="hero-stats">
+                        <div class="hero-stat">
+                            <div class="hero-stat-val">{{ $tickets->count() }}</div>
+                            <div class="hero-stat-lbl">Tiket Aktif</div>
+                        </div>
+                        <div class="hero-stat">
+                            <div class="hero-stat-val">{{ $urgentTicketCount }}</div>
+                            <div class="hero-stat-lbl">Darurat/Tinggi</div>
+                        </div>
+                        <div class="hero-stat">
+                            <div class="hero-stat-val">{{ $installs->count() }}</div>
+                            <div class="hero-stat-lbl">Jadwal Pasang</div>
+                        </div>
+                    </div>
                 </div>
             @endif
 
-            @if ($canSeeTickets && ! $canSeeBilling)
-                <div class="kpi is-primary">
-                    <span class="kpi-label">Tiket Aktif</span>
-                    <div class="kpi-value">{{ $tickets->count() }}</div>
-                    <div class="kpi-sub">Perlu penanganan</div>
+            {{-- 3x2 Quick Action Grid --}}
+            <div class="quick-grid">
+                @if ($canSeeBilling)
+                    <button type="button" class="quick-item" data-go="tagihan">
+                        <span class="quick-tile ic-blue">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
+                        </span>
+                        <span class="quick-lbl">Tagihan</span>
+                    </button>
+                    <button type="button" class="quick-item" id="quickPayTile">
+                        <span class="quick-tile ic-green">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                        </span>
+                        <span class="quick-lbl">Catat Bayar</span>
+                    </button>
+                    <button type="button" class="quick-item" data-go="daftar">
+                        <span class="quick-tile ic-amber">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                        </span>
+                        <span class="quick-lbl">Pasang Baru</span>
+                    </button>
+                    <button type="button" class="quick-item" data-go="setoran">
+                        <span class="quick-tile ic-indigo">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+                        </span>
+                        <span class="quick-lbl">Setoran</span>
+                    </button>
+                    <button type="button" class="quick-item" data-go="pelanggan">
+                        <span class="quick-tile ic-navy">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        </span>
+                        <span class="quick-lbl">Pelanggan</span>
+                    </button>
+                    @if ($isAdminOrOwner)
+                        <a href="/admin" class="quick-item">
+                            <span class="quick-tile ic-red">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                            </span>
+                            <span class="quick-lbl">Panel Admin</span>
+                        </a>
+                    @else
+                        <button type="button" class="quick-item" data-go="profil">
+                            <span class="quick-tile ic-navy">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                            </span>
+                            <span class="quick-lbl">Akun</span>
+                        </button>
+                    @endif
+                @else
+                    <button type="button" class="quick-item" data-go="tiket">
+                        <span class="quick-tile ic-red">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                        </span>
+                        <span class="quick-lbl">Tiket</span>
+                    </button>
+                    <button type="button" class="quick-item" data-go="pasang">
+                        <span class="quick-tile ic-green">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                        </span>
+                        <span class="quick-lbl">Jadwal Pasang</span>
+                    </button>
+                    <button type="button" class="quick-item" data-go="daftar">
+                        <span class="quick-tile ic-amber">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                        </span>
+                        <span class="quick-lbl">Pasang Baru</span>
+                    </button>
+                    <a href="/admin/network-map" class="quick-item">
+                        <span class="quick-tile ic-blue">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                        </span>
+                        <span class="quick-lbl">Peta ODP</span>
+                    </a>
+                    <a href="/admin/devices" class="quick-item">
+                        <span class="quick-tile ic-indigo">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h.01M10 12h.01"/></svg>
+                        </span>
+                        <span class="quick-lbl">Perangkat</span>
+                    </a>
+                    <button type="button" class="quick-item" data-go="profil">
+                        <span class="quick-tile ic-navy">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
+                        </span>
+                        <span class="quick-lbl">Akun</span>
+                    </button>
+                @endif
+            </div>
+
+            {{-- Sorotan Prioritas --}}
+            @if ($canSeeBilling)
+                <div class="sec-head">
+                    <h2>Sorotan Tagihan</h2>
+                    <button type="button" class="sec-pill" data-go="tagihan">Semua ({{ $unpaidCustomers->count() }}) &rsaquo;</button>
                 </div>
-                <div class="kpi">
-                    <div class="kpi-top">
-                        <span class="kpi-label">Prioritas Tinggi</span>
-                        <span class="kpi-dot" style="background: var(--danger);"></span>
-                    </div>
-                    <div class="kpi-value">{{ $urgentTicketCount }}</div>
-                    <div class="kpi-sub">Darurat &amp; Tinggi</div>
+                <div class="stack">
+                    @forelse ($highlightBills as $cust)
+                        @php
+                            $due = (int) $cust->invoices->sum(fn ($i) => $i->remaining_amount);
+                            $isIso = $cust->status === \App\Enums\CustomerStatus::Isolated;
+                            $isOvd = $cust->invoices->contains(fn ($i) => $i->is_overdue);
+                        @endphp
+                        <article class="card">
+                            <div class="card-top">
+                                <span class="code-pill">{{ $cust->code }}</span>
+                                <span class="status-pill {{ $isIso ? 'st-danger' : ($isOvd ? 'st-warn' : 'st-info') }}">
+                                    {{ $isIso ? 'Isolir' : ($isOvd ? 'Ada tunggakan' : 'Belum lunas') }}
+                                </span>
+                            </div>
+                            <div>
+                                <div class="card-title">{{ $cust->name }}</div>
+                                <div class="card-sub">{{ $cust->area?->name ?? '-' }} · {{ $cust->address }}</div>
+                            </div>
+                            <div class="card-top">
+                                <span class="card-amount">{{ \App\Support\Money::formatRupiah($due) }}</span>
+                                <div style="display: flex; gap: 6px;">
+                                    <a class="btn btn-wa" style="height: 34px; padding: 0 12px;" href="https://wa.me/{{ $cust->phone }}" target="_blank" rel="noopener">WA</a>
+                                    <button type="button" class="btn btn-pay" style="height: 34px; padding: 0 14px;"
+                                        data-pay-btn
+                                        data-customer-id="{{ $cust->id }}"
+                                        data-customer-name="{{ $cust->name }}"
+                                        data-amount="{{ $due }}">
+                                        Bayar
+                                    </button>
+                                </div>
+                            </div>
+                        </article>
+                    @empty
+                        <div class="empty">
+                            <strong>Semua tagihan lunas.</strong>
+                            Tidak ada tunggakan aktif pada pelanggan Anda saat ini.
+                        </div>
+                    @endforelse
                 </div>
-                <div class="kpi">
-                    <div class="kpi-top">
-                        <span class="kpi-label">Jadwal Pasang</span>
-                        <span class="kpi-dot" style="background: var(--primary);"></span>
-                    </div>
-                    <div class="kpi-value">{{ $installs->count() }}</div>
-                    <div class="kpi-sub">Total terjadwal</div>
+            @else
+                <div class="sec-head">
+                    <h2>Sorotan Tiket</h2>
+                    <button type="button" class="sec-pill" data-go="tiket">Semua ({{ $tickets->count() }}) &rsaquo;</button>
                 </div>
-                <div class="kpi">
-                    <div class="kpi-top">
-                        <span class="kpi-label">Pasang Hari Ini</span>
-                        <span class="kpi-dot" style="background: var(--ok);"></span>
-                    </div>
-                    <div class="kpi-value">{{ $todayInstallCount }}</div>
-                    <div class="kpi-sub">{{ now()->translatedFormat('d M Y') }}</div>
+                <div class="stack">
+                    @forelse ($tickets->take(3) as $t)
+                        @php $prio = $t->priority?->value ?? 'medium'; @endphp
+                        <article class="card">
+                            <div class="card-top">
+                                <span class="code-pill">{{ $t->code }}</span>
+                                <span class="status-pill {{ in_array($prio, ['urgent', 'high'], true) ? 'st-danger' : 'st-info' }}">
+                                    {{ $t->priority?->label() ?? 'Sedang' }}
+                                </span>
+                            </div>
+                            <div>
+                                <div class="card-title">{{ $t->customer?->name ?? '-' }}</div>
+                                <div class="card-sub">{{ $t->category }} — {{ $t->description }}</div>
+                            </div>
+                            <div class="card-actions">
+                                @if ($t->customer?->phone)
+                                    <a class="btn btn-wa" href="https://wa.me/{{ $t->customer->phone }}" target="_blank" rel="noopener">WhatsApp</a>
+                                @endif
+                                <a class="btn btn-pay" href="/admin/tickets/{{ $t->id }}/edit">Tindak Lanjut</a>
+                            </div>
+                        </article>
+                    @empty
+                        <div class="empty">
+                            <strong>Tidak ada tiket gangguan.</strong>
+                            Semua layanan terpantau normal.
+                        </div>
+                    @endforelse
                 </div>
             @endif
         </section>
 
-        {{-- Section 1: Tagihan Door-to-Door --}}
+        {{-- ==================== VIEW: TAGIHAN ==================== --}}
         @if ($canSeeBilling)
-            <section id="tagihan">
-                <div class="section-head">
-                    <h2 class="section-title">
-                        Tagihan Door-to-Door
-                        <span class="count-pill" id="billingCount">{{ $unpaidCustomers->count() }}</span>
-                    </h2>
-
-                    @if ($unpaidCustomers->isNotEmpty())
-                        <div class="controls">
-                            <div class="search-box">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                                <input type="search" id="billingSearch" class="search-input" placeholder="Cari nama, kode, alamat...">
-                            </div>
-                            <div class="chips" role="group" aria-label="Filter tagihan">
-                                <button type="button" class="chip is-active" data-bill-filter="all">Semua</button>
-                                <button type="button" class="chip" data-bill-filter="overdue">Menunggak</button>
-                                <button type="button" class="chip" data-bill-filter="isolated">Isolir</button>
-                            </div>
-                        </div>
-                    @endif
+            <section class="view" data-view="tagihan">
+                <div class="back-row">
+                    <button type="button" class="back-btn" data-go="beranda" aria-label="Kembali">&larr;</button>
+                    <h2>Tagihan ({{ $unpaidCustomers->count() }})</h2>
                 </div>
 
-                @if ($unpaidCustomers->isEmpty())
-                    <div class="empty-card">
-                        <strong>Semua tagihan sudah beres.</strong>
-                        Tidak ada tagihan belum lunas pada wilayah tugas Anda saat ini.
-                    </div>
-                @else
-                    <div class="cards-grid" id="billingGrid">
-                        @foreach ($unpaidCustomers as $cust)
-                            @php
-                                $due = (int) $cust->invoices->sum(fn ($i) => $i->remaining_amount);
-                                $isOverdue = $cust->invoices->contains(fn ($i) => $i->is_overdue);
-                                $isIsolated = $cust->status === \App\Enums\CustomerStatus::Isolated;
-                                $accent = $isIsolated ? 'accent-danger' : ($isOverdue ? 'accent-warn' : 'accent-primary');
-                                $initials = collect(explode(' ', trim($cust->name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
-                                $searchKey = mb_strtolower($cust->name.' '.$cust->code.' '.$cust->address.' '.($cust->area?->name ?? ''));
-                            @endphp
-                            <article class="item-card {{ $accent }}"
-                                data-bill-card
-                                data-search="{{ $searchKey }}"
-                                data-overdue="{{ $isOverdue ? '1' : '0' }}"
-                                data-isolated="{{ $isIsolated ? '1' : '0' }}">
-                                <div class="card-top">
-                                    <span class="avatar" aria-hidden="true">{{ $initials ?: 'P' }}</span>
-                                    <div class="card-title-wrap">
-                                        <div class="card-name">{{ $cust->name }}</div>
-                                        <div class="card-code">{{ $cust->code }} · {{ $cust->package?->name ?? '-' }}</div>
-                                    </div>
-                                    @if ($isIsolated)
-                                        <span class="badge badge-danger">Isolir</span>
-                                    @elseif ($isOverdue)
-                                        <span class="badge badge-warn">Menunggak</span>
-                                    @else
-                                        <span class="badge badge-primary">Belum Lunas</span>
-                                    @endif
-                                </div>
+                <div class="chips" role="group">
+                    <button type="button" class="chip is-active" data-bill-filter="all">Semua</button>
+                    <button type="button" class="chip" data-bill-filter="overdue">Menunggak</button>
+                    <button type="button" class="chip" data-bill-filter="isolated">Isolir</button>
+                </div>
 
-                                <div class="card-meta">
-                                    <div class="meta-line">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                                        <span>{{ $cust->area?->name ?? '-' }} · {{ $cust->address }}</span>
-                                    </div>
-                                    <div class="meta-line">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                                        <span>{{ $cust->invoices->count() }} tagihan terbuka · JT tgl {{ $cust->due_day }}</span>
-                                        <span class="map-chip">{{ $cust->collector_id !== null ? 'Penugasan Langsung' : 'Wilayah' }}</span>
-                                    </div>
-                                </div>
+                <div class="stack grid-2" id="billingGrid">
+                    @forelse ($unpaidCustomers as $cust)
+                        @php
+                            $due = (int) $cust->invoices->sum(fn ($i) => $i->remaining_amount);
+                            $isIso = $cust->status === \App\Enums\CustomerStatus::Isolated;
+                            $isOvd = $cust->invoices->contains(fn ($i) => $i->is_overdue);
+                            $key = mb_strtolower($cust->name.' '.$cust->code.' '.$cust->address.' '.($cust->area?->name ?? ''));
+                        @endphp
+                        <article class="card" data-search-item data-search="{{ $key }}" data-bill-card data-overdue="{{ $isOvd ? '1' : '0' }}" data-isolated="{{ $isIso ? '1' : '0' }}">
+                            <div class="card-top">
+                                <span class="code-pill">{{ $cust->code }}</span>
+                                <span class="status-pill {{ $isIso ? 'st-danger' : ($isOvd ? 'st-warn' : 'st-info') }}">
+                                    {{ $isIso ? 'Isolir' : ($isOvd ? 'Menunggak' : 'Belum lunas') }}
+                                </span>
+                            </div>
+                            <div>
+                                <div class="card-title">{{ $cust->name }}</div>
+                                <div class="card-sub">{{ $cust->area?->name ?? '-' }} · {{ $cust->address }}</div>
+                                <div class="card-sub" style="margin-top: 2px;">{{ $cust->package?->name ?? '-' }} · {{ $cust->collector_id ? 'Penugasan langsung' : 'Sesuai wilayah' }}</div>
+                            </div>
+                            <div class="card-amount">{{ \App\Support\Money::formatRupiah($due) }}</div>
+                            <div class="card-actions">
+                                <a class="btn btn-wa" href="https://wa.me/{{ $cust->phone }}" target="_blank" rel="noopener">WA</a>
+                                @if ($cust->latitude && $cust->longitude)
+                                    <a class="btn btn-soft" href="https://maps.google.com/?q={{ $cust->latitude }},{{ $cust->longitude }}" target="_blank" rel="noopener">Peta</a>
+                                @endif
+                                <button type="button" class="btn btn-pay"
+                                    data-pay-btn
+                                    data-customer-id="{{ $cust->id }}"
+                                    data-customer-name="{{ $cust->name }}"
+                                    data-amount="{{ $due }}">
+                                    Bayar
+                                </button>
+                            </div>
+                        </article>
+                    @empty
+                        <div class="empty">
+                            <strong>Semua tagihan lunas.</strong>
+                            Tidak ada tagihan terbuka di daftar Anda.
+                        </div>
+                    @endforelse
+                </div>
+            </section>
 
-                                <div class="amount-strip">
-                                    <span class="amount-label">Total Tunggakan</span>
-                                    <span class="amount-value {{ $isIsolated ? 'is-danger' : '' }}">{{ \App\Support\Money::formatRupiah($due) }}</span>
-                                </div>
+            {{-- ==================== VIEW: SETORAN ==================== --}}
+            <section class="view" data-view="setoran">
+                <div class="back-row">
+                    <button type="button" class="back-btn" data-go="beranda" aria-label="Kembali">&larr;</button>
+                    <h2>Ringkasan Setoran</h2>
+                </div>
 
-                                <div class="action-row">
-                                    <a class="btn btn-wa" href="https://wa.me/{{ $cust->phone }}" target="_blank" rel="noopener">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                                        WhatsApp
-                                    </a>
-                                    @if ($cust->latitude && $cust->longitude)
-                                        <a class="btn btn-map" href="https://maps.google.com/?q={{ $cust->latitude }},{{ $cust->longitude }}" target="_blank" rel="noopener">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                                            Peta
-                                        </a>
-                                    @endif
-                                    <a class="btn btn-pay" href="/admin/payments/create?customer_id={{ $cust->id }}">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
-                                        Catat Bayar
-                                    </a>
-                                </div>
-                            </article>
-                        @endforeach
+                <div class="card">
+                    <div class="kv-row">
+                        <span class="k">Tunai Hari Ini ({{ $todayCashCount }} transaksi)</span>
+                        <span class="v">{{ \App\Support\Money::formatRupiah($todayCashCollected) }}</span>
                     </div>
-                    <div class="empty-card" id="billingEmpty" hidden>
-                        <strong>Tidak ada hasil pencarian.</strong>
-                        Coba kata kunci atau filter lain.
+                    <div class="kv-row">
+                        <span class="k">Tunai Bulan Ini ({{ $monthCashCount }} transaksi)</span>
+                        <span class="v">{{ \App\Support\Money::formatRupiah($monthCashCollected) }}</span>
                     </div>
-                @endif
+                    <div class="kv-row">
+                        <span class="k">Sisa Belum Tertagih</span>
+                        <span class="v">{{ \App\Support\Money::formatRupiah($totalDue) }}</span>
+                    </div>
+                    <div class="kv-row">
+                        <span class="k">Komisi ({{ (int) $user->commission_percent }}%)</span>
+                        <span class="v">{{ \App\Support\Money::formatRupiah((int) round($monthCashCollected * ((int) $user->commission_percent) / 100)) }}</span>
+                    </div>
+                </div>
+
+                <div class="sec-head">
+                    <h2>Transaksi Tunai Terakhir</h2>
+                </div>
+                <div class="stack">
+                    @forelse ($recentPayments as $pay)
+                        <div class="card">
+                            <div class="card-top">
+                                <span class="code-pill">{{ $pay->receipt_number }}</span>
+                                <span class="card-sub">{{ $pay->paid_at?->format('d M, H:i') }}</span>
+                            </div>
+                            <div class="card-top">
+                                <span class="card-title">{{ $pay->customer?->name ?? '-' }}</span>
+                                <span class="card-amount">{{ \App\Support\Money::formatRupiah($pay->amount) }}</span>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="empty">Belum ada transaksi tunai yang tercatat.</div>
+                    @endforelse
+                </div>
+            </section>
+
+            {{-- ==================== VIEW: PELANGGAN ==================== --}}
+            <section class="view" data-view="pelanggan">
+                <div class="back-row">
+                    <button type="button" class="back-btn" data-go="beranda" aria-label="Kembali">&larr;</button>
+                    <h2>Pelanggan Saya ({{ $allMyCustomers->count() }})</h2>
+                </div>
+
+                <div class="stack grid-2">
+                    @forelse ($allMyCustomers as $cust)
+                        @php $key = mb_strtolower($cust->name.' '.$cust->code.' '.$cust->address.' '.($cust->area?->name ?? '')); @endphp
+                        <article class="card" data-search-item data-search="{{ $key }}">
+                            <div class="card-top">
+                                <span class="code-pill">{{ $cust->code }}</span>
+                                <span class="status-pill {{ $cust->status === \App\Enums\CustomerStatus::Isolated ? 'st-danger' : 'st-ok' }}">
+                                    {{ $cust->status->label() }}
+                                </span>
+                            </div>
+                            <div>
+                                <div class="card-title">{{ $cust->name }}</div>
+                                <div class="card-sub">{{ $cust->package?->name ?? '-' }} · JT tgl {{ $cust->due_day }}</div>
+                                <div class="card-sub">{{ $cust->area?->name ?? '-' }} · {{ $cust->address }}</div>
+                            </div>
+                            <div class="card-actions">
+                                <a class="btn btn-wa" href="https://wa.me/{{ $cust->phone }}" target="_blank" rel="noopener">WA</a>
+                                @if ($cust->latitude && $cust->longitude)
+                                    <a class="btn btn-soft" href="https://maps.google.com/?q={{ $cust->latitude }},{{ $cust->longitude }}" target="_blank" rel="noopener">Peta</a>
+                                @endif
+                                <button type="button" class="btn btn-pay"
+                                    data-pay-btn
+                                    data-customer-id="{{ $cust->id }}"
+                                    data-customer-name="{{ $cust->name }}"
+                                    data-amount="{{ (int) ($cust->package?->price ?? 0) }}">
+                                    Bayar
+                                </button>
+                            </div>
+                        </article>
+                    @empty
+                        <div class="empty">Belum ada pelanggan yang dipetakan ke akun Anda.</div>
+                    @endforelse
+                </div>
             </section>
         @endif
 
-        {{-- Section 2: Tiket Gangguan Aktif --}}
-        @if ($canSeeTickets)
-            <section id="tiket">
-                <div class="section-head">
-                    <h2 class="section-title">
-                        Tiket Gangguan Aktif
-                        <span class="count-pill">{{ $tickets->count() }}</span>
-                    </h2>
-                    @if ($tickets->isNotEmpty())
-                        <div class="controls">
-                            <div class="chips" role="group" aria-label="Filter prioritas tiket">
-                                <button type="button" class="chip is-active" data-ticket-filter="all">Semua</button>
-                                <button type="button" class="chip" data-ticket-filter="urgent">Darurat &amp; Tinggi</button>
-                            </div>
-                        </div>
-                    @endif
-                </div>
-
-                @if ($tickets->isEmpty())
-                    <div class="empty-card">
-                        <strong>Tidak ada tiket gangguan aktif.</strong>
-                        Semua jaringan pelanggan sedang terpantau aman.
-                    </div>
-                @else
-                    <div class="cards-grid" id="ticketGrid">
-                        @foreach ($tickets as $t)
-                            @php
-                                $prio = $t->priority?->value ?? 'medium';
-                                $isUrgent = in_array($prio, ['urgent', 'high'], true);
-                                $accent = match ($prio) {
-                                    'urgent' => 'accent-danger',
-                                    'high' => 'accent-warn',
-                                    default => 'accent-primary',
-                                };
-                                $badgeClass = match ($prio) {
-                                    'urgent' => 'badge-danger',
-                                    'high' => 'badge-warn',
-                                    default => 'badge-primary',
-                                };
-                            @endphp
-                            <article class="item-card {{ $accent }}" data-ticket-card data-urgent="{{ $isUrgent ? '1' : '0' }}">
-                                <div class="card-top">
-                                    <div class="card-title-wrap">
-                                        <div class="card-name">{{ $t->customer?->name ?? '-' }}</div>
-                                        <div class="card-code">{{ $t->code }} · {{ $t->category }}</div>
-                                    </div>
-                                    <span class="badge {{ $badgeClass }}">{{ $t->priority?->label() ?? 'Sedang' }}</span>
-                                </div>
-
-                                <div class="card-meta">
-                                    <div>{{ $t->description }}</div>
-                                    @if ($t->customer?->area?->name)
-                                        <div class="meta-line">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                                            <span>{{ $t->customer->area->name }}</span>
-                                        </div>
-                                    @endif
-                                </div>
-
-                                <div class="action-row">
-                                    @if ($t->customer?->phone)
-                                        <a class="btn btn-wa" href="https://wa.me/{{ $t->customer->phone }}" target="_blank" rel="noopener">WhatsApp</a>
-                                    @endif
-                                    <a class="btn btn-pay" href="/admin/tickets/{{ $t->id }}/edit">Tindak Lanjut</a>
-                                </div>
-                            </article>
-                        @endforeach
-                    </div>
-                @endif
-            </section>
-
-            {{-- Section 3: Jadwal Pemasangan Baru --}}
-            <section id="pasang">
-                <div class="section-head">
-                    <h2 class="section-title">
-                        Jadwal Pemasangan Baru
-                        <span class="count-pill">{{ $installs->count() }}</span>
-                    </h2>
-                </div>
-
-                @if ($installs->isEmpty())
-                    <div class="empty-card">
-                        <strong>Tidak ada jadwal pemasangan.</strong>
-                        Jadwal pemasangan baru yang ditugaskan akan muncul di sini.
-                    </div>
-                @else
-                    <div class="cards-grid">
-                        @foreach ($installs as $lead)
-                            <article class="item-card accent-ok">
-                                <div class="card-top">
-                                    <div class="card-title-wrap">
-                                        <div class="card-name">{{ $lead->name }}</div>
-                                        <div class="card-code">{{ $lead->package?->name ?? '-' }}</div>
-                                    </div>
-                                    <span class="badge badge-ok">{{ $lead->scheduled_at?->isToday() ? 'Hari Ini' : 'Terjadwal' }}</span>
-                                </div>
-
-                                <div class="card-meta">
-                                    <div class="meta-line">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                                        <span>{{ $lead->scheduled_at?->translatedFormat('d M Y, H:i') ?? 'Belum ditentukan' }}</span>
-                                    </div>
-                                    <div class="meta-line">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                                        <span>{{ $lead->area?->name ?? '-' }} · {{ $lead->address }}</span>
-                                    </div>
-                                </div>
-
-                                <div class="action-row">
-                                    <a class="btn btn-wa" href="https://wa.me/{{ $lead->phone }}" target="_blank" rel="noopener">WhatsApp</a>
-                                    @if ($lead->latitude && $lead->longitude)
-                                        <a class="btn btn-map" href="https://maps.google.com/?q={{ $lead->latitude }},{{ $lead->longitude }}" target="_blank" rel="noopener">Peta</a>
-                                    @endif
-                                </div>
-                            </article>
-                        @endforeach
-                    </div>
-                @endif
-            </section>
-        @endif
-
-        {{-- Section: Form Bantu Daftar Pasang Baru (Kolektor / Petugas) --}}
-        <section id="daftar-baru">
-            <div class="section-head">
-                <h2 class="section-title">
-                    Daftar Pasang Baru
-                    <span class="count-pill">Bantu Pelanggan</span>
-                </h2>
+        {{-- ==================== VIEW: DAFTAR PASANG BARU ==================== --}}
+        <section class="view" data-view="daftar">
+            <div class="back-row">
+                <button type="button" class="back-btn" data-go="beranda" aria-label="Kembali">&larr;</button>
+                <h2>Daftar Pasang Baru</h2>
             </div>
 
-            <div class="form-card">
-                <form method="POST" action="{{ route('field.pwa.register') }}">
+            <div class="card">
+                <form method="POST" action="{{ route('field.pwa.register') }}" style="display: grid; gap: 12px;">
                     @csrf
                     <div class="form-grid">
                         <div class="field">
-                            <label for="lead_name">Nama Lengkap Calon Pelanggan</label>
+                            <label for="lead_name">Nama Lengkap</label>
                             <input id="lead_name" name="name" type="text" value="{{ old('name') }}" placeholder="Contoh: Budi Santoso" required>
                         </div>
                         <div class="field">
-                            <label for="lead_phone">Nomor WhatsApp Aktif</label>
+                            <label for="lead_phone">Nomor WhatsApp</label>
                             <input id="lead_phone" name="phone" type="tel" value="{{ old('phone') }}" placeholder="081234567890" required>
                         </div>
                         <div class="field">
@@ -864,9 +1070,7 @@
                             <select id="lead_area_id" name="area_id">
                                 <option value="">-- Pilih wilayah --</option>
                                 @foreach ($areas as $area)
-                                    <option value="{{ $area->id }}" @selected(old('area_id', $defaultAreaId) == $area->id)>
-                                        {{ $area->display_name }}
-                                    </option>
+                                    <option value="{{ $area->id }}" @selected(old('area_id', $defaultAreaId) == $area->id)>{{ $area->display_name }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -876,14 +1080,14 @@
                                 <option value="">-- Pilih paket --</option>
                                 @foreach ($packages as $pkg)
                                     <option value="{{ $pkg->id }}" @selected(old('package_id') == $pkg->id)>
-                                        {{ $pkg->name }} ({{ $pkg->speed_mbps }} Mbps · {{ \App\Support\Money::formatRupiah($pkg->price) }}/bln)
+                                        {{ $pkg->name }} ({{ \App\Support\Money::formatRupiah($pkg->price) }}/bln)
                                     </option>
                                 @endforeach
                             </select>
                         </div>
                         <div class="field span-full">
-                            <label for="lead_address">Alamat Pemasangan Lengkap</label>
-                            <textarea id="lead_address" name="address" placeholder="Nama jalan, nomor rumah, RT/RW, patokan..." required>{{ old('address') }}</textarea>
+                            <label for="lead_address">Alamat Pemasangan</label>
+                            <textarea id="lead_address" name="address" placeholder="Nama jalan, no. rumah, RT/RW, patokan..." required>{{ old('address') }}</textarea>
                         </div>
                         <div class="field">
                             <label>Koordinat GPS (opsional)</label>
@@ -897,147 +1101,334 @@
                             <input id="lead_notes" name="notes" type="text" value="{{ old('notes') }}" placeholder="Patokan / waktu survei">
                         </div>
                     </div>
-
-                    <div class="form-footer">
-                        <button type="button" class="btn-gps" id="grabGpsBtn">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                            Ambil GPS
-                        </button>
-                        <button type="submit" class="btn-submit">Simpan Pendaftaran Pasang Baru</button>
+                    <div class="card-actions">
+                        <button type="button" class="btn btn-soft" id="grabGpsBtn" style="height: 42px;">Ambil GPS</button>
+                        <button type="submit" class="btn btn-pay" style="height: 42px;">Simpan Pendaftaran</button>
                     </div>
                 </form>
             </div>
 
             @if ($myLeads->isNotEmpty())
-                <div style="margin-top: 16px;">
-                    <div class="section-head">
-                        <h3 class="section-title" style="font-size: 14.5px;">
-                            Pendaftaran Saya
-                            <span class="count-pill">{{ $myLeads->count() }}</span>
-                        </h3>
-                    </div>
-                    <div class="cards-grid">
-                        @foreach ($myLeads as $lead)
-                            @php
-                                $leadBadge = match ($lead->status) {
-                                    'installed' => 'badge-ok',
-                                    'scheduled' => 'badge-warn',
-                                    'cancelled' => 'badge-danger',
-                                    default => 'badge-primary',
-                                };
-                            @endphp
-                            <article class="item-card {{ $lead->status === 'installed' ? 'accent-ok' : 'accent-primary' }}">
-                                <div class="card-top">
-                                    <div class="card-title-wrap">
-                                        <div class="card-name">{{ $lead->name }}</div>
-                                        <div class="card-code">{{ $lead->phone }} · {{ $lead->package?->name ?? 'Paket belum dipilih' }}</div>
-                                    </div>
-                                    <span class="badge {{ $leadBadge }}">{{ $lead->status_label }}</span>
-                                </div>
-                                <div class="card-meta">
-                                    <div>{{ $lead->area?->name ?? '-' }} · {{ $lead->address }}</div>
-                                    <div>Didaftarkan {{ $lead->created_at?->diffForHumans() }}</div>
-                                </div>
-                            </article>
-                        @endforeach
-                    </div>
+                <div class="sec-head">
+                    <h2>Pendaftaran Saya ({{ $myLeads->count() }})</h2>
+                </div>
+                <div class="stack">
+                    @foreach ($myLeads as $lead)
+                        @php
+                            $st = match ($lead->status) {
+                                'installed' => 'st-ok',
+                                'scheduled' => 'st-warn',
+                                'cancelled' => 'st-danger',
+                                default => 'st-info',
+                            };
+                        @endphp
+                        <div class="card">
+                            <div class="card-top">
+                                <span class="card-title">{{ $lead->name }}</span>
+                                <span class="status-pill {{ $st }}">{{ $lead->status_label }}</span>
+                            </div>
+                            <div class="card-sub">{{ $lead->phone }} · {{ $lead->package?->name ?? 'Paket belum dipilih' }}</div>
+                            <div class="card-sub">{{ $lead->area?->name ?? '-' }} · {{ $lead->address }}</div>
+                        </div>
+                    @endforeach
                 </div>
             @endif
         </section>
-    </main>
 
-    {{-- Bottom Navigation khusus HP/Tablet --}}
-    <nav class="bottom-nav mobile-only" aria-label="Navigasi bawah">
-        @if ($canSeeBilling)
-            <a href="#tagihan" class="is-active">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
-                <span>Tagihan</span>
-            </a>
-        @endif
-        <a href="#daftar-baru">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
-            <span>Daftar</span>
-        </a>
+        {{-- ==================== VIEW: TIKET & PASANG (TEKNISI/ADMIN) ==================== --}}
         @if ($canSeeTickets)
-            <a href="#tiket" class="{{ ! $canSeeBilling ? 'is-active' : '' }}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-                <span>Tiket</span>
-            </a>
-            <a href="#pasang">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                <span>Pasang</span>
-            </a>
+            <section class="view" data-view="tiket">
+                <div class="back-row">
+                    <button type="button" class="back-btn" data-go="beranda" aria-label="Kembali">&larr;</button>
+                    <h2>Tiket Gangguan ({{ $tickets->count() }})</h2>
+                </div>
+                <div class="stack grid-2">
+                    @forelse ($tickets as $t)
+                        @php
+                            $prio = $t->priority?->value ?? 'medium';
+                            $key = mb_strtolower(($t->customer?->name ?? '').' '.$t->code.' '.$t->category.' '.$t->description);
+                        @endphp
+                        <article class="card" data-search-item data-search="{{ $key }}">
+                            <div class="card-top">
+                                <span class="code-pill">{{ $t->code }}</span>
+                                <span class="status-pill {{ in_array($prio, ['urgent', 'high'], true) ? 'st-danger' : 'st-info' }}">{{ $t->priority?->label() ?? 'Sedang' }}</span>
+                            </div>
+                            <div>
+                                <div class="card-title">{{ $t->customer?->name ?? '-' }}</div>
+                                <div class="card-sub">{{ $t->category }} — {{ $t->description }}</div>
+                            </div>
+                            <div class="card-actions">
+                                @if ($t->customer?->phone)
+                                    <a class="btn btn-wa" href="https://wa.me/{{ $t->customer->phone }}" target="_blank" rel="noopener">WA</a>
+                                @endif
+                                <a class="btn btn-pay" href="/admin/tickets/{{ $t->id }}/edit">Tindak Lanjut</a>
+                            </div>
+                        </article>
+                    @empty
+                        <div class="empty">Tidak ada tiket gangguan aktif.</div>
+                    @endforelse
+                </div>
+            </section>
+
+            <section class="view" data-view="pasang">
+                <div class="back-row">
+                    <button type="button" class="back-btn" data-go="beranda" aria-label="Kembali">&larr;</button>
+                    <h2>Jadwal Pemasangan ({{ $installs->count() }})</h2>
+                </div>
+                <div class="stack grid-2">
+                    @forelse ($installs as $lead)
+                        <article class="card">
+                            <div class="card-top">
+                                <span class="card-title">{{ $lead->name }}</span>
+                                <span class="status-pill {{ $lead->scheduled_at?->isToday() ? 'st-ok' : 'st-info' }}">
+                                    {{ $lead->scheduled_at?->isToday() ? 'Hari ini' : 'Terjadwal' }}
+                                </span>
+                            </div>
+                            <div class="card-sub">{{ $lead->package?->name ?? '-' }} · {{ $lead->scheduled_at?->translatedFormat('d M Y, H:i') ?? 'Belum ditentukan' }}</div>
+                            <div class="card-sub">{{ $lead->area?->name ?? '-' }} · {{ $lead->address }}</div>
+                            <div class="card-actions">
+                                <a class="btn btn-wa" href="https://wa.me/{{ $lead->phone }}" target="_blank" rel="noopener">WA</a>
+                                @if ($lead->latitude && $lead->longitude)
+                                    <a class="btn btn-soft" href="https://maps.google.com/?q={{ $lead->latitude }},{{ $lead->longitude }}" target="_blank" rel="noopener">Peta</a>
+                                @endif
+                            </div>
+                        </article>
+                    @empty
+                        <div class="empty">Tidak ada jadwal pemasangan saat ini.</div>
+                    @endforelse
+                </div>
+            </section>
         @endif
-        <a href="/admin">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-            <span>Admin</span>
-        </a>
+
+        {{-- ==================== VIEW: PROFIL ==================== --}}
+        <section class="view" data-view="profil">
+            <div class="back-row">
+                <button type="button" class="back-btn" data-go="beranda" aria-label="Kembali">&larr;</button>
+                <h2>Profil Saya</h2>
+            </div>
+
+            <div class="card">
+                <div class="card-top" style="justify-content: flex-start; gap: 12px;">
+                    <span class="avatar-btn" style="width: 48px; height: 48px; font-size: 16px;">{{ $initials }}</span>
+                    <div>
+                        <div class="card-title">{{ $user->name }}</div>
+                        <div class="card-sub">{{ $user->email }} · {{ $roleLabel }}</div>
+                    </div>
+                </div>
+                <div>
+                    <div class="kv-row">
+                        <span class="k">Wilayah Tugas</span>
+                        <span class="v">{{ $assignedAreas->isNotEmpty() ? $assignedAreas->pluck('name')->implode(', ') : 'Sesuai penugasan' }}</span>
+                    </div>
+                    @if ($canSeeBilling)
+                        <div class="kv-row">
+                            <span class="k">Komisi Penagihan</span>
+                            <span class="v">{{ (int) $user->commission_percent }}%</span>
+                        </div>
+                        <div class="kv-row">
+                            <span class="k">Tunai Bulan Ini</span>
+                            <span class="v">{{ \App\Support\Money::formatRupiah($monthCashCollected) }}</span>
+                        </div>
+                    @endif
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="kv-row" style="border-bottom: none; padding: 2px 0;">
+                    <span class="k" style="color: var(--text); font-weight: 600;">Tema Tampilan</span>
+                    <button type="button" class="btn btn-soft" id="themeToggle" style="height: 36px; padding: 0 14px;">Terang / Gelap</button>
+                </div>
+            </div>
+
+            @if ($isAdminOrOwner)
+                <a href="/admin" class="btn btn-pay" style="height: 44px; width: 100%;">Buka Panel Desktop (Admin/Owner)</a>
+            @endif
+
+            <form method="POST" action="{{ route('field.pwa.logout') }}">
+                @csrf
+                <button type="submit" class="btn btn-danger" style="height: 44px; width: 100%;">Keluar dari Akun</button>
+            </form>
+        </section>
+    </div>
+
+    {{-- Bottom Navigation (4 tab bersih seperti referensi screenshot) --}}
+    <nav class="bottom-nav" aria-label="Navigasi utama">
+        <div class="bottom-nav-inner">
+            <button type="button" class="nav-tab is-active" data-go="beranda">
+                <span class="nav-icon-wrap">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                </span>
+                <span>Beranda</span>
+            </button>
+
+            @if ($canSeeBilling)
+                <button type="button" class="nav-tab" data-go="tagihan">
+                    <span class="nav-icon-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8"/></svg>
+                    </span>
+                    <span>Tagihan</span>
+                </button>
+                <button type="button" class="nav-tab" data-go="daftar">
+                    <span class="nav-icon-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                    </span>
+                    <span>Daftar</span>
+                </button>
+            @else
+                <button type="button" class="nav-tab" data-go="tiket">
+                    <span class="nav-icon-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                    </span>
+                    <span>Tiket</span>
+                </button>
+                <button type="button" class="nav-tab" data-go="pasang">
+                    <span class="nav-icon-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                    </span>
+                    <span>Pasang</span>
+                </button>
+            @endif
+
+            <button type="button" class="nav-tab" data-go="profil">
+                <span class="nav-icon-wrap">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
+                </span>
+                <span>Profil</span>
+            </button>
+        </div>
     </nav>
+
+    {{-- Bottom Sheet Modal: Catat Pembayaran Tunai Langsung di Aplikasi --}}
+    @if ($canSeeBilling)
+        <div class="sheet-backdrop" id="paySheet" role="dialog" aria-modal="true" aria-labelledby="paySheetTitle">
+            <div class="sheet">
+                <div class="sheet-handle" aria-hidden="true"></div>
+                <div class="sheet-head">
+                    <h3 id="paySheetTitle">Catat Pembayaran Tunai</h3>
+                    <button type="button" class="sheet-close" id="paySheetClose" aria-label="Tutup">&times;</button>
+                </div>
+                <form method="POST" action="{{ route('field.pwa.payments') }}" style="display: grid; gap: 12px;">
+                    @csrf
+                    <div class="field">
+                        <label for="pay_customer_id">Pelanggan</label>
+                        <select id="pay_customer_id" name="customer_id" required>
+                            <option value="">-- Pilih pelanggan --</option>
+                            @foreach ($allMyCustomers as $cust)
+                                <option value="{{ $cust->id }}">{{ $cust->name }} ({{ $cust->code }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="pay_amount">Nominal Tunai (Rp)</label>
+                        <input id="pay_amount" name="amount" type="number" min="1" inputmode="numeric" placeholder="Contoh: 150000" required>
+                    </div>
+                    <div class="field">
+                        <label for="pay_notes">Catatan (opsional)</label>
+                        <input id="pay_notes" name="notes" type="text" placeholder="Contoh: titip bayar di rumah">
+                    </div>
+                    <button type="submit" class="btn btn-pay" style="height: 44px; width: 100%; font-size: 14px;">Simpan Pembayaran Tunai</button>
+                </form>
+            </div>
+        </div>
+    @endif
 
     <x-tc-toast />
 
     <script>
         (function () {
-            const toggle = document.getElementById('themeToggle');
-            if (toggle) {
-                toggle.addEventListener('click', function () {
-                    const current = document.documentElement.getAttribute('data-theme') || 'dark';
-                    const next = current === 'dark' ? 'light' : 'dark';
-                    document.documentElement.setAttribute('data-theme', next);
-                    try { localStorage.setItem('tc_pwa_theme', next); } catch (e) {}
+            const views = document.querySelectorAll('.view');
+            const navTabs = document.querySelectorAll('.nav-tab');
+
+            function showView(name) {
+                if (!document.querySelector('.view[data-view="' + name + '"]')) {
+                    name = 'beranda';
+                }
+                views.forEach((v) => v.classList.toggle('is-active', v.dataset.view === name));
+                navTabs.forEach((t) => {
+                    const active = t.dataset.go === name
+                        || (name === 'setoran' && t.dataset.go === 'beranda')
+                        || (name === 'pelanggan' && t.dataset.go === 'beranda');
+                    t.classList.toggle('is-active', active);
                 });
+                if (history.replaceState) {
+                    history.replaceState(null, '', '#' + name);
+                }
+                window.scrollTo({ top: 0, behavior: 'auto' });
             }
 
-            // Pencarian & filter tagihan instan (client-side)
-            const billSearch = document.getElementById('billingSearch');
-            const billChips = document.querySelectorAll('[data-bill-filter]');
-            const billCards = document.querySelectorAll('[data-bill-card]');
-            const billCount = document.getElementById('billingCount');
-            const billEmpty = document.getElementById('billingEmpty');
-            let billFilter = 'all';
-
-            function applyBillingFilter() {
-                const q = (billSearch ? billSearch.value : '').trim().toLowerCase();
-                let visible = 0;
-                billCards.forEach((card) => {
-                    const hay = card.getAttribute('data-search') || '';
-                    const isOverdue = card.getAttribute('data-overdue') === '1';
-                    const isIsolated = card.getAttribute('data-isolated') === '1';
-                    const matchQuery = !q || hay.includes(q);
-                    const matchStatus = billFilter === 'all'
-                        || (billFilter === 'overdue' && isOverdue)
-                        || (billFilter === 'isolated' && isIsolated);
-                    const show = matchQuery && matchStatus;
-                    card.hidden = !show;
-                    if (show) visible++;
-                });
-                if (billCount) billCount.textContent = String(visible);
-                if (billEmpty) billEmpty.hidden = visible > 0 || billCards.length === 0;
-            }
-
-            if (billSearch) billSearch.addEventListener('input', applyBillingFilter);
-            billChips.forEach((chip) => {
-                chip.addEventListener('click', function () {
-                    billFilter = this.getAttribute('data-bill-filter') || 'all';
-                    billChips.forEach((c) => c.classList.toggle('is-active', c === this));
-                    applyBillingFilter();
-                });
+            document.querySelectorAll('[data-go]').forEach((el) => {
+                el.addEventListener('click', () => showView(el.dataset.go));
             });
 
-            // Filter prioritas tiket
-            const ticketChips = document.querySelectorAll('[data-ticket-filter]');
-            const ticketCards = document.querySelectorAll('[data-ticket-card]');
-            ticketChips.forEach((chip) => {
+            const initialHash = (window.location.hash || '').replace('#', '');
+            if (initialHash) showView(initialHash);
+
+            // Global Search langsung mengarahkan ke daftar Tagihan/Pelanggan/Tiket
+            const globalSearch = document.getElementById('globalSearch');
+            if (globalSearch) {
+                globalSearch.addEventListener('input', function () {
+                    const q = this.value.trim().toLowerCase();
+                    if (q.length >= 1) {
+                        const cur = document.querySelector('.view.is-active');
+                        if (!cur || ['beranda', 'profil', 'setoran', 'daftar'].includes(cur.dataset.view)) {
+                            showView(@json($canSeeBilling ? 'tagihan' : 'tiket'));
+                        }
+                    }
+                    document.querySelectorAll('[data-search-item]').forEach((card) => {
+                        const hay = card.getAttribute('data-search') || '';
+                        card.hidden = q !== '' && !hay.includes(q);
+                    });
+                });
+            }
+
+            // Filter chip tagihan
+            const billChips = document.querySelectorAll('[data-bill-filter]');
+            const billCards = document.querySelectorAll('[data-bill-card]');
+            billChips.forEach((chip) => {
                 chip.addEventListener('click', function () {
-                    const filter = this.getAttribute('data-ticket-filter') || 'all';
-                    ticketChips.forEach((c) => c.classList.toggle('is-active', c === this));
-                    ticketCards.forEach((card) => {
-                        const isUrgent = card.getAttribute('data-urgent') === '1';
-                        card.hidden = filter === 'urgent' && !isUrgent;
+                    const mode = this.dataset.billFilter || 'all';
+                    billChips.forEach((c) => c.classList.toggle('is-active', c === this));
+                    billCards.forEach((card) => {
+                        const ovd = card.dataset.overdue === '1';
+                        const iso = card.dataset.isolated === '1';
+                        card.hidden = (mode === 'overdue' && !ovd) || (mode === 'isolated' && !iso);
                     });
                 });
             });
 
+            // Quick Cash Payment Modal
+            const paySheet = document.getElementById('paySheet');
+            const paySheetClose = document.getElementById('paySheetClose');
+            const payCust = document.getElementById('pay_customer_id');
+            const payAmt = document.getElementById('pay_amount');
+            const payTitle = document.getElementById('paySheetTitle');
+
+            function openPaySheet(custId, custName, amount) {
+                if (!paySheet) return;
+                if (payCust && custId) payCust.value = String(custId);
+                if (payAmt) payAmt.value = amount ? String(amount) : '';
+                if (payTitle) payTitle.textContent = custName ? ('Bayar: ' + custName) : 'Catat Pembayaran Tunai';
+                paySheet.classList.add('is-open');
+            }
+            document.querySelectorAll('[data-pay-btn]').forEach((btn) => {
+                btn.addEventListener('click', function () {
+                    openPaySheet(this.dataset.customerId, this.dataset.customerName, this.dataset.amount);
+                });
+            });
+            const quickPayTile = document.getElementById('quickPayTile');
+            if (quickPayTile) {
+                quickPayTile.addEventListener('click', () => openPaySheet('', '', ''));
+            }
+            if (paySheetClose) {
+                paySheetClose.addEventListener('click', () => paySheet.classList.remove('is-open'));
+            }
+            if (paySheet) {
+                paySheet.addEventListener('click', (e) => {
+                    if (e.target === paySheet) paySheet.classList.remove('is-open');
+                });
+            }
+
+            // GPS button
             const grabGpsBtn = document.getElementById('grabGpsBtn');
             if (grabGpsBtn) {
                 grabGpsBtn.addEventListener('click', function () {
@@ -1045,7 +1436,6 @@
                         alert('Browser tidak mendukung GPS.');
                         return;
                     }
-                    const oldText = grabGpsBtn.textContent;
                     grabGpsBtn.disabled = true;
                     navigator.geolocation.getCurrentPosition(function (pos) {
                         const lat = document.getElementById('lead_lat');
@@ -1054,9 +1444,20 @@
                         if (lng) lng.value = pos.coords.longitude.toFixed(7);
                         grabGpsBtn.disabled = false;
                     }, function () {
-                        alert('Gagal membaca lokasi GPS. Pastikan izin lokasi aktif.');
+                        alert('Gagal membaca lokasi GPS.');
                         grabGpsBtn.disabled = false;
                     }, { enableHighAccuracy: true, timeout: 10000 });
+                });
+            }
+
+            // Theme toggle
+            const toggle = document.getElementById('themeToggle');
+            if (toggle) {
+                toggle.addEventListener('click', function () {
+                    const cur = document.documentElement.getAttribute('data-theme') || 'light';
+                    const next = cur === 'dark' ? 'light' : 'dark';
+                    document.documentElement.setAttribute('data-theme', next);
+                    try { localStorage.setItem('tc_pwa_theme', next); } catch (e) {}
                 });
             }
 

@@ -15,9 +15,14 @@ use App\Models\Package;
 use App\Models\Payment;
 use App\Models\Setting;
 use App\Models\Ticket;
+use App\Services\Billing\PaymentService;
+use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use InvalidArgumentException;
+use Throwable;
 
 class FieldPwaController extends Controller
 {
@@ -26,8 +31,10 @@ class FieldPwaController extends Controller
         $user = $request->user();
         abort_unless($user && $user->is_active, 403);
 
-        $canSeeTickets = $user->hasAnyRole(['owner', 'admin', 'technician', 'teknisi']) || $user->can('tickets.manage');
-        $canSeeBilling = $user->hasAnyRole(['owner', 'admin', 'collector', 'kolektor'])
+        $isAdminOrOwner = $user->hasAnyRole([UserRole::Owner->value, UserRole::Admin->value]);
+        $canSeeTickets = $isAdminOrOwner || $user->hasAnyRole(['technician', UserRole::Technician->value]) || $user->can('tickets.manage');
+        $canSeeBilling = $isAdminOrOwner
+            || $user->hasAnyRole(['collector', UserRole::Collector->value])
             || $user->can('invoices.view')
             || $user->can('payments.record_cash');
         $isCollectorRole = $user->hasRole(UserRole::Collector->value);
@@ -37,7 +44,7 @@ class FieldPwaController extends Controller
                 ->with('customer.area')
                 ->whereIn('status', [TicketStatus::Open->value, TicketStatus::InProgress->value])
                 ->when(
-                    ! $user->hasAnyRole(['owner', 'admin']),
+                    ! $isAdminOrOwner,
                     fn ($q) => $q->where(fn ($qq) => $qq->where('technician_id', $user->id)->orWhereNull('technician_id'))
                 )
                 ->orderByRaw("CASE priority WHEN 'urgent' THEN 4 WHEN 'high' THEN 3 WHEN 'medium' THEN 2 ELSE 1 END DESC")
@@ -51,11 +58,21 @@ class FieldPwaController extends Controller
                 ->with(['area', 'package'])
                 ->where('status', 'scheduled')
                 ->when(
-                    ! $user->hasAnyRole(['owner', 'admin']),
+                    ! $isAdminOrOwner,
                     fn ($q) => $q->where(fn ($qq) => $qq->where('technician_id', $user->id)->orWhereNull('technician_id'))
                 )
                 ->orderBy('scheduled_at')
                 ->limit(40)
+                ->get()
+            : collect();
+
+        $allMyCustomers = $canSeeBilling
+            ? Customer::query()
+                ->with(['area', 'package'])
+                ->visibleTo($user)
+                ->where('status', '!=', CustomerStatus::Stopped->value)
+                ->orderBy('name')
+                ->limit(120)
                 ->get()
             : collect();
 
@@ -81,16 +98,36 @@ class FieldPwaController extends Controller
 
         $todayCashCollected = 0;
         $todayCashCount = 0;
+        $monthCashCollected = 0;
+        $monthCashCount = 0;
+        $recentPayments = collect();
+
         if ($canSeeBilling) {
-            $cashQuery = Payment::query()
+            $cashBase = Payment::query()
                 ->whereNull('voided_at')
                 ->where('method', PaymentMethod::Cash->value)
-                ->whereDate('paid_at', today())
-                ->when(! $user->hasAnyRole(['owner', 'admin']), fn ($q) => $q->where('received_by', $user->id));
+                ->when(! $isAdminOrOwner, fn ($q) => $q->where('received_by', $user->id));
 
-            $todayCashCollected = (int) (clone $cashQuery)->sum('amount');
-            $todayCashCount = (int) (clone $cashQuery)->count();
+            $todayQuery = (clone $cashBase)->whereDate('paid_at', today());
+            $todayCashCollected = (int) (clone $todayQuery)->sum('amount');
+            $todayCashCount = (int) (clone $todayQuery)->count();
+
+            $monthQuery = (clone $cashBase)->whereBetween('paid_at', [now()->startOfMonth(), now()->endOfMonth()]);
+            $monthCashCollected = (int) (clone $monthQuery)->sum('amount');
+            $monthCashCount = (int) (clone $monthQuery)->count();
+
+            $recentPayments = (clone $cashBase)
+                ->with('customer')
+                ->orderByDesc('paid_at')
+                ->limit(15)
+                ->get();
         }
+
+        // Persentase progres penagihan bulan ini (nyata dari DB)
+        $billingTarget = $monthCashCollected + $totalDue;
+        $collectionPercent = $billingTarget > 0
+            ? (int) min(100, round(($monthCashCollected / $billingTarget) * 100))
+            : ($unpaidCustomers->isEmpty() ? 100 : 0);
 
         $urgentTicketCount = $tickets->filter(
             fn (Ticket $t): bool => in_array($t->priority, [TicketPriority::Urgent, TicketPriority::High], true)
@@ -100,6 +137,19 @@ class FieldPwaController extends Controller
             fn (InstallationLead $l): bool => $l->scheduled_at !== null && $l->scheduled_at->isToday()
         )->count();
 
+        $resolvedMonthCount = $canSeeTickets
+            ? Ticket::query()
+                ->whereIn('status', [TicketStatus::Resolved->value, TicketStatus::Closed->value])
+                ->where('updated_at', '>=', now()->startOfMonth())
+                ->when(! $isAdminOrOwner, fn ($q) => $q->where('technician_id', $user->id))
+                ->count()
+            : 0;
+
+        $ticketTotal = $tickets->count() + $resolvedMonthCount;
+        $ticketProgressPercent = $ticketTotal > 0
+            ? (int) min(100, round(($resolvedMonthCount / $ticketTotal) * 100))
+            : 100;
+
         $myLeads = InstallationLead::query()
             ->with(['area', 'package'])
             ->where(function ($q) use ($user): void {
@@ -107,39 +157,116 @@ class FieldPwaController extends Controller
                     ->orWhere('collector_id', $user->id);
             })
             ->orderByDesc('id')
-            ->limit(20)
+            ->limit(25)
             ->get();
 
+        $assignedAreas = $user->assignedAreas()->orderBy('areas.name')->get();
         $areas = Area::query()->orderBy('name')->get();
-        $defaultAreaId = $user->assignedAreas()->orderBy('areas.id')->value('areas.id');
+        $defaultAreaId = $assignedAreas->first()?->id;
         $packages = Package::query()->where('is_active', true)->orderBy('speed_mbps')->get();
 
         $roleLabel = $user->roles->first()?->name
             ? (UserRole::tryFrom((string) $user->roles->first()->name)?->label() ?? ucfirst((string) $user->roles->first()->name))
             : 'Petugas';
 
+        $firstName = trim(explode(' ', trim($user->name))[0] ?: $user->name);
+        $initials = collect(explode(' ', trim($user->name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('') ?: 'TC';
+        $notifCount = $canSeeBilling ? $overdueCount : $urgentTicketCount;
+
+        // Sorotan 3 tagihan teratas (isolir/menunggak duluan, nominal terbesar)
+        $highlightBills = $unpaidCustomers
+            ->sortByDesc(function (Customer $c): int {
+                $score = ($c->status === CustomerStatus::Isolated ? 1_000_000_000 : 0)
+                    + ($c->invoices->contains(fn ($i) => $i->is_overdue) ? 100_000_000 : 0);
+
+                return $score + (int) $c->invoices->sum(fn ($i) => $i->remaining_amount);
+            })
+            ->take(3)
+            ->values();
+
         return view('field.pwa', [
             'businessName' => (string) Setting::getValue('business.name', 'TantriCell'),
             'user' => $user,
+            'firstName' => $firstName,
+            'initials' => $initials,
             'roleLabel' => $roleLabel,
+            'isAdminOrOwner' => $isAdminOrOwner,
             'isCollectorRole' => $isCollectorRole,
             'canSeeTickets' => $canSeeTickets,
             'canSeeBilling' => $canSeeBilling,
+            'notifCount' => $notifCount,
             'tickets' => $tickets,
             'installs' => $installs,
+            'allMyCustomers' => $allMyCustomers,
             'unpaidCustomers' => $unpaidCustomers,
+            'highlightBills' => $highlightBills,
             'totalDue' => $totalDue,
             'overdueCount' => $overdueCount,
             'isolatedCount' => $isolatedCount,
             'todayCashCollected' => $todayCashCollected,
             'todayCashCount' => $todayCashCount,
+            'monthCashCollected' => $monthCashCollected,
+            'monthCashCount' => $monthCashCount,
+            'collectionPercent' => $collectionPercent,
+            'recentPayments' => $recentPayments,
             'urgentTicketCount' => $urgentTicketCount,
             'todayInstallCount' => $todayInstallCount,
+            'resolvedMonthCount' => $resolvedMonthCount,
+            'ticketProgressPercent' => $ticketProgressPercent,
             'myLeads' => $myLeads,
+            'assignedAreas' => $assignedAreas,
             'areas' => $areas,
             'defaultAreaId' => $defaultAreaId,
             'packages' => $packages,
         ]);
+    }
+
+    public function recordCashPayment(Request $request, PaymentService $payments): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $user && $user->is_active && ($user->can('payments.record') || $user->can('payments.record_cash')),
+            403
+        );
+
+        $validated = $request->validate([
+            'customer_id' => ['required', 'integer', 'exists:customers,id'],
+            'amount' => ['required', 'integer', 'min:1'],
+            'notes' => ['nullable', 'string', 'max:300'],
+        ], [
+            'customer_id.required' => 'Pelanggan wajib dipilih.',
+            'amount.required' => 'Nominal pembayaran wajib diisi.',
+            'amount.min' => 'Nominal pembayaran harus lebih dari Rp 0.',
+        ]);
+
+        $customer = Customer::query()->findOrFail((int) $validated['customer_id']);
+
+        try {
+            $payment = $payments->recordPayment(
+                customer: $customer,
+                amount: (int) $validated['amount'],
+                method: PaymentMethod::Cash,
+                receiver: $user,
+                paidAt: now(),
+                notes: isset($validated['notes']) ? trim($validated['notes']) : null,
+            );
+
+            $extra = $payment->unallocated_amount > 0
+                ? ' Kelebihan '.Money::formatRupiah($payment->unallocated_amount).' masuk saldo.'
+                : '';
+
+            return redirect()
+                ->to(route('field.pwa').'#tagihan')
+                ->with('status', "Pembayaran {$customer->name} tercatat ({$payment->receipt_number}).{$extra}");
+        } catch (InvalidArgumentException $e) {
+            return redirect()
+                ->to(route('field.pwa').'#tagihan')
+                ->withErrors(['amount' => $e->getMessage()]);
+        } catch (Throwable) {
+            return redirect()
+                ->to(route('field.pwa').'#tagihan')
+                ->withErrors(['amount' => 'Gagal mencatat pembayaran. Silakan coba lagi.']);
+        }
     }
 
     public function registerLead(Request $request): RedirectResponse
@@ -179,7 +306,16 @@ class FieldPwaController extends Controller
         ]);
 
         return redirect()
-            ->to(route('field.pwa').'#daftar-baru')
-            ->with('status', "Pendaftaran {$lead->name} berhasil disimpan & diteruskan ke admin untuk jadwal pemasangan.");
+            ->to(route('field.pwa').'#daftar')
+            ->with('status', "Pendaftaran {$lead->name} berhasil disimpan & diteruskan ke admin.");
+    }
+
+    public function logout(Request $request): RedirectResponse
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('filament.admin.auth.login');
     }
 }

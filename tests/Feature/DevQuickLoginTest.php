@@ -59,8 +59,12 @@ test('quick login authenticates active user per role in local environment and re
                 ->orderBy('id')
                 ->firstOrFail();
 
+            $expectedRedirect = in_array($role, [UserRole::Collector, UserRole::Technician], true)
+                ? route('field.pwa')
+                : '/admin';
+
             $this->post(route('dev.quick-login'), ['role' => $role->value])
-                ->assertRedirect('/admin');
+                ->assertRedirect($expectedRedirect);
 
             expect(Auth::check())->toBeTrue()
                 ->and(Auth::id())->toBe($expectedFirstUser->id)
