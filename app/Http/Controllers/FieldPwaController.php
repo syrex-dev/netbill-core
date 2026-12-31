@@ -68,7 +68,7 @@ class FieldPwaController extends Controller
 
         $allMyCustomers = $canSeeBilling
             ? Customer::query()
-                ->with(['area', 'package'])
+                ->with(['area', 'package', 'invoices' => fn ($q) => $q->whereIn('status', [InvoiceStatus::Unpaid->value, InvoiceStatus::Partial->value])])
                 ->visibleTo($user)
                 ->where('status', '!=', CustomerStatus::Stopped->value)
                 ->orderBy('name')

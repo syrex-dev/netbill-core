@@ -732,6 +732,83 @@
             width: 30px; height: 30px; border-radius: 999px; border: none;
             background: var(--tile); color: var(--text); font-size: 18px; cursor: pointer;
         }
+        /* Quick Cash Payment Bottom Sheet Enhancements */
+        .pay-picker-list {
+            max-height: 180px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--bg);
+            display: grid;
+        }
+        .pay-picker-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            border: none;
+            border-bottom: 1px solid var(--border);
+            background: transparent;
+            color: var(--text);
+            text-align: left;
+            cursor: pointer;
+            width: 100%;
+        }
+        .pay-picker-item:last-child { border-bottom: none; }
+        .pay-picker-item:hover, .pay-picker-item.is-selected { background: var(--primary-soft); }
+        .pay-picker-name { font-size: 13.5px; font-weight: 700; }
+        .pay-picker-meta { font-size: 11.5px; color: var(--muted); }
+        .pay-selected-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 11px 12px;
+            border-radius: 10px;
+            background: var(--primary-soft);
+            border: 1px solid rgba(15, 118, 110, 0.25);
+        }
+        .pay-selected-name { font-size: 14px; font-weight: 800; color: var(--text); }
+        .pay-selected-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .money-wrap { position: relative; }
+        .money-prefix {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--muted);
+            pointer-events: none;
+        }
+        .money-wrap input { padding-left: 38px !important; font-size: 16px !important; font-weight: 700 !important; font-variant-numeric: tabular-nums; }
+        .quick-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+        .mini-chip {
+            padding: 6px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--border-strong);
+            background: var(--surface);
+            color: var(--text);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .mini-chip:hover { border-color: var(--primary); color: var(--primary); }
+        .mini-chip.is-exact {
+            background: var(--primary-soft);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+        .pay-preview {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 7px 10px;
+            border-radius: 8px;
+        }
+        .pay-preview.is-paid { background: var(--ok-soft); color: var(--ok); }
+        .pay-preview.is-partial { background: var(--warn-soft); color: var(--warn); }
+        .pay-preview.is-credit { background: var(--primary-soft); color: var(--primary); }
         [hidden] { display: none !important; }
     </style>
 </head>
@@ -1505,26 +1582,79 @@
                     <h3 id="paySheetTitle">Catat Pembayaran Tunai</h3>
                     <button type="button" class="sheet-close" id="paySheetClose" aria-label="Tutup">&times;</button>
                 </div>
-                <form method="POST" action="{{ route('field.pwa.payments') }}" style="display: grid; gap: 12px;">
+                <form method="POST" action="{{ route('field.pwa.payments') }}" id="paySheetForm" style="display: grid; gap: 12px;">
                     @csrf
+                    <input type="hidden" id="pay_customer_id" name="customer_id" required>
+
                     <div class="field">
-                        <label for="pay_customer_id">Pelanggan</label>
-                        <select id="pay_customer_id" name="customer_id" required>
-                            <option value="">-- Pilih pelanggan --</option>
-                            @foreach ($allMyCustomers as $cust)
-                                <option value="{{ $cust->id }}">{{ $cust->name }} ({{ $cust->code }})</option>
-                            @endforeach
-                        </select>
+                        <label for="pay_customer_search">Pelanggan</label>
+                        <div class="pay-selected-card" id="paySelectedCard" hidden>
+                            <div style="min-width: 0;">
+                                <div class="pay-selected-name" id="paySelectedName">-</div>
+                                <div class="pay-selected-meta" id="paySelectedMeta">-</div>
+                            </div>
+                            <button type="button" class="mini-chip" id="payChangeCustomer">Ganti</button>
+                        </div>
+
+                        <div id="payPickerWrap" style="display: grid; gap: 6px;">
+                            <input id="pay_customer_search" type="search" placeholder="Cari nama, kode, atau wilayah..." autocomplete="off">
+                            <div class="pay-picker-list" id="payPickerList">
+                                @foreach ($allMyCustomers as $cust)
+                                    @php
+                                        $custDue = (int) $cust->invoices->sum(fn ($i) => $i->remaining_amount);
+                                        $custInvCnt = $cust->invoices->count();
+                                        $custSearch = mb_strtolower($cust->name.' '.$cust->code.' '.($cust->area?->name ?? ''));
+                                    @endphp
+                                    <button type="button" class="pay-picker-item"
+                                        data-pick-customer
+                                        data-id="{{ $cust->id }}"
+                                        data-name="{{ $cust->name }}"
+                                        data-code="{{ $cust->code }}"
+                                        data-package="{{ $cust->package?->name ?? '-' }}"
+                                        data-status="{{ $cust->status->label() }}"
+                                        data-due="{{ $custDue }}"
+                                        data-inv-count="{{ $custInvCnt }}"
+                                        data-search="{{ $custSearch }}">
+                                        <div style="min-width: 0;">
+                                            <div class="pay-picker-name">{{ $cust->name }}</div>
+                                            <div class="pay-picker-meta">{{ $cust->code }} · {{ $cust->area?->name ?? '-' }}</div>
+                                        </div>
+                                        <span class="status-pill {{ $custDue > 0 ? 'st-warn' : 'st-ok' }}">
+                                            {{ $custDue > 0 ? \App\Support\Money::formatRupiah($custDue) : 'Lunas' }}
+                                        </span>
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
                     </div>
+
                     <div class="field">
-                        <label for="pay_amount">Nominal Tunai (Rp)</label>
-                        <input id="pay_amount" name="amount" type="number" min="1" inputmode="numeric" placeholder="Contoh: 150000" required>
+                        <label for="pay_amount">Nominal Tunai</label>
+                        <div class="money-wrap">
+                            <span class="money-prefix">Rp</span>
+                            <input id="pay_amount" name="amount" type="number" min="1" inputmode="numeric" placeholder="0" required>
+                        </div>
+                        <div class="quick-pills">
+                            <button type="button" class="mini-chip is-exact" id="payExactBtn" hidden>Uang Pas</button>
+                            <button type="button" class="mini-chip" data-quick-amt="100000">100rb</button>
+                            <button type="button" class="mini-chip" data-quick-amt="150000">150rb</button>
+                            <button type="button" class="mini-chip" data-quick-amt="200000">200rb</button>
+                            <button type="button" class="mini-chip" data-quick-amt="300000">300rb</button>
+                        </div>
+                        <div class="pay-preview" id="payPreview" hidden></div>
                     </div>
+
                     <div class="field">
                         <label for="pay_notes">Catatan (opsional)</label>
                         <input id="pay_notes" name="notes" type="text" placeholder="Contoh: titip bayar di rumah">
+                        <div class="quick-pills">
+                            <button type="button" class="mini-chip" data-quick-note="Bayar di rumah">Bayar di rumah</button>
+                            <button type="button" class="mini-chip" data-quick-note="Titip keluarga">Titip keluarga</button>
+                            <button type="button" class="mini-chip" data-quick-note="Bayar 2 bulan">Bayar 2 bulan</button>
+                        </div>
                     </div>
-                    <button type="submit" class="btn btn-pay" style="height: 44px; width: 100%; font-size: 14px;">Simpan Pembayaran Tunai</button>
+
+                    <button type="submit" class="btn btn-pay" id="paySubmitBtn" style="height: 46px; width: 100%; font-size: 14px;">Simpan Pembayaran Tunai</button>
                 </form>
             </div>
         </div>
@@ -1744,20 +1874,165 @@
                 });
             }
 
-            // Quick Cash Payment Modal
+            // Quick Cash Payment Modal (searchable customer picker, quick amounts, live preview)
             const paySheet = document.getElementById('paySheet');
             const paySheetClose = document.getElementById('paySheetClose');
+            const paySheetForm = document.getElementById('paySheetForm');
             const payCust = document.getElementById('pay_customer_id');
             const payAmt = document.getElementById('pay_amount');
+            const payNotes = document.getElementById('pay_notes');
             const payTitle = document.getElementById('paySheetTitle');
+            const paySelectedCard = document.getElementById('paySelectedCard');
+            const paySelectedName = document.getElementById('paySelectedName');
+            const paySelectedMeta = document.getElementById('paySelectedMeta');
+            const payPickerWrap = document.getElementById('payPickerWrap');
+            const payChangeCustomer = document.getElementById('payChangeCustomer');
+            const payCustomerSearch = document.getElementById('pay_customer_search');
+            const payPickerItems = Array.from(document.querySelectorAll('[data-pick-customer]'));
+            const payExactBtn = document.getElementById('payExactBtn');
+            const payPreview = document.getElementById('payPreview');
+            const paySubmitBtn = document.getElementById('paySubmitBtn');
+            let selectedDue = 0;
+
+            function updatePayPreview() {
+                if (!payPreview || !payCust) return;
+                const amt = parseInt(payAmt ? payAmt.value : '0', 10) || 0;
+                if (!payCust.value || amt <= 0) {
+                    payPreview.hidden = true;
+                    return;
+                }
+                payPreview.hidden = false;
+                payPreview.classList.remove('is-paid', 'is-partial', 'is-credit');
+                if (selectedDue <= 0) {
+                    payPreview.classList.add('is-credit');
+                    payPreview.textContent = 'Pelanggan sudah lunas — ' + formatRp(amt) + ' masuk saldo deposit.';
+                } else if (amt === selectedDue) {
+                    payPreview.classList.add('is-paid');
+                    payPreview.textContent = 'Lunas seluruh tunggakan (' + formatRp(selectedDue) + ').';
+                } else if (amt < selectedDue) {
+                    payPreview.classList.add('is-partial');
+                    payPreview.textContent = 'Bayar sebagian — sisa tunggakan: ' + formatRp(selectedDue - amt) + '.';
+                } else {
+                    payPreview.classList.add('is-credit');
+                    payPreview.textContent = 'Lunas + kelebihan ' + formatRp(amt - selectedDue) + ' masuk saldo pelanggan.';
+                }
+            }
+
+            function selectCustomerObj(item) {
+                if (!item || !payCust) return;
+                const id = item.dataset.id || '';
+                const name = item.dataset.name || '-';
+                const code = item.dataset.code || '';
+                const pkg = item.dataset.package || '-';
+                const status = item.dataset.status || '-';
+                const due = parseInt(item.dataset.due || '0', 10) || 0;
+                const invCnt = parseInt(item.dataset.invCount || '0', 10) || 0;
+
+                payCust.value = id;
+                selectedDue = due;
+                if (paySelectedName) paySelectedName.textContent = name + ' (' + code + ')';
+                if (paySelectedMeta) {
+                    paySelectedMeta.textContent = pkg + ' · ' + status + ' · ' + (due > 0 ? ('Tunggakan ' + formatRp(due) + ' (' + invCnt + ' tagihan)') : 'Tidak ada tunggakan');
+                }
+                if (paySelectedCard) paySelectedCard.hidden = false;
+                if (payPickerWrap) payPickerWrap.hidden = true;
+                if (payExactBtn) {
+                    payExactBtn.hidden = due <= 0;
+                    payExactBtn.textContent = 'Uang Pas (' + formatRp(due) + ')';
+                }
+                if (payAmt && due > 0) payAmt.value = String(due);
+                if (payTitle) payTitle.textContent = 'Bayar: ' + name;
+                updatePayPreview();
+            }
+
+            function clearCustomerSelection() {
+                if (payCust) payCust.value = '';
+                selectedDue = 0;
+                if (paySelectedCard) paySelectedCard.hidden = true;
+                if (payPickerWrap) payPickerWrap.hidden = false;
+                if (payExactBtn) payExactBtn.hidden = true;
+                if (payTitle) payTitle.textContent = 'Catat Pembayaran Tunai';
+                if (payCustomerSearch) {
+                    payCustomerSearch.value = '';
+                    payPickerItems.forEach((it) => { it.hidden = false; });
+                }
+                updatePayPreview();
+            }
 
             function openPaySheet(custId, custName, amount) {
                 if (!paySheet) return;
-                if (payCust && custId) payCust.value = String(custId);
-                if (payAmt) payAmt.value = amount ? String(amount) : '';
-                if (payTitle) payTitle.textContent = custName ? ('Bayar: ' + custName) : 'Catat Pembayaran Tunai';
+                if (paySubmitBtn) {
+                    paySubmitBtn.disabled = false;
+                    paySubmitBtn.textContent = 'Simpan Pembayaran Tunai';
+                }
+                if (custId) {
+                    const found = payPickerItems.find((it) => it.dataset.id === String(custId));
+                    if (found) {
+                        selectCustomerObj(found);
+                        if (amount && payAmt) payAmt.value = String(amount);
+                        updatePayPreview();
+                    } else {
+                        clearCustomerSelection();
+                        if (payCust) payCust.value = String(custId);
+                        if (payAmt) payAmt.value = amount ? String(amount) : '';
+                        if (payTitle) payTitle.textContent = custName ? ('Bayar: ' + custName) : 'Catat Pembayaran Tunai';
+                    }
+                } else {
+                    clearCustomerSelection();
+                    if (payAmt) payAmt.value = '';
+                    if (payNotes) payNotes.value = '';
+                }
                 paySheet.classList.add('is-open');
             }
+
+            payPickerItems.forEach((item) => {
+                item.addEventListener('click', () => selectCustomerObj(item));
+            });
+            if (payChangeCustomer) payChangeCustomer.addEventListener('click', clearCustomerSelection);
+            if (payCustomerSearch) {
+                payCustomerSearch.addEventListener('input', function () {
+                    const q = this.value.trim().toLowerCase();
+                    payPickerItems.forEach((it) => {
+                        it.hidden = q !== '' && !(it.dataset.search || '').includes(q);
+                    });
+                });
+            }
+            if (payExactBtn) {
+                payExactBtn.addEventListener('click', () => {
+                    if (payAmt && selectedDue > 0) {
+                        payAmt.value = String(selectedDue);
+                        updatePayPreview();
+                    }
+                });
+            }
+            document.querySelectorAll('[data-quick-amt]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    if (payAmt) {
+                        payAmt.value = btn.dataset.quickAmt || '';
+                        updatePayPreview();
+                    }
+                });
+            });
+            document.querySelectorAll('[data-quick-note]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    if (payNotes) payNotes.value = btn.dataset.quickNote || '';
+                });
+            });
+            if (payAmt) payAmt.addEventListener('input', updatePayPreview);
+            if (paySheetForm) {
+                paySheetForm.addEventListener('submit', function (e) {
+                    if (!payCust || !payCust.value) {
+                        e.preventDefault();
+                        alert('Silakan pilih pelanggan terlebih dahulu.');
+                        return;
+                    }
+                    if (paySubmitBtn) {
+                        paySubmitBtn.disabled = true;
+                        paySubmitBtn.textContent = 'Menyimpan...';
+                    }
+                });
+            }
+
             document.querySelectorAll('[data-pay-btn]').forEach((btn) => {
                 btn.addEventListener('click', function () {
                     openPaySheet(this.dataset.customerId, this.dataset.customerName, this.dataset.amount);
