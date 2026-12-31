@@ -44,7 +44,7 @@
             line-height: 1.45;
         }
         table {
-            border-collapse: collapse;
+            border-collapse: separate;
             border-spacing: 0;
         }
 
@@ -159,25 +159,24 @@
         /* Tabel Rincian Item */
         .items-table {
             width: 100%;
-            margin-bottom: 16px;
+            margin-bottom: 18px;
         }
-        .items-table thead tr {
-            background-color: #f1f5f9;
-        }
-        .items-table thead th {
+        .items-table thead tr th {
             color: #0f172a;
             font-size: 8px;
             font-weight: bold;
             text-transform: uppercase;
             letter-spacing: 0.5px;
-            padding: 8px 9px;
+            padding: 8px 10px;
             border-top: 1pt solid #0f172a;
             border-bottom: 1pt solid #0f172a;
+            border-left: 0;
+            border-right: 0;
             text-align: left;
             background-color: #f1f5f9;
         }
         .items-table tbody td {
-            padding: 9px 9px;
+            padding: 9px 10px;
             border-bottom: 0.75pt solid #cbd5e1;
             font-size: 9.2px;
             vertical-align: top;
@@ -190,23 +189,25 @@
         /* Ringkasan & Keterangan */
         .summary-outer {
             width: 100%;
-            margin-bottom: 22px;
+            margin-bottom: 24px;
         }
         .summary-outer > tbody > tr > td {
             vertical-align: top;
             padding: 0;
         }
         .summary-left-cell {
-            width: 52%;
-            padding-right: 18px;
+            width: 50%;
+        }
+        .summary-spacer-cell {
+            width: 24px;
         }
         .summary-right-cell {
-            width: 48%;
+            width: 46%;
         }
         .info-panel {
             border: 0.75pt solid #cbd5e1;
             background-color: #f8fafc;
-            padding: 10px 12px;
+            padding: 11px 13px;
             font-size: 8.7px;
             line-height: 1.5;
             color: #334155;
@@ -231,7 +232,7 @@
             width: 100%;
         }
         .summary-table td {
-            padding: 4.5px 8px;
+            padding: 5px 8px;
             font-size: 9.2px;
             color: #334155;
         }
@@ -241,23 +242,28 @@
             white-space: nowrap;
         }
         .summary-table tr.row-total td {
-            border-top: 0.75pt solid #94a3b8;
+            border-top: 0.75pt solid #cbd5e1;
             padding-top: 6px;
             padding-bottom: 6px;
             color: #0f172a;
             font-weight: bold;
         }
-        .summary-table tr.row-grand {
+        .grand-box {
+            margin-top: 4px;
             background-color: #f1f5f9;
-        }
-        .summary-table tr.row-grand td {
             border-top: 1.2pt solid #0f172a;
             border-bottom: 1.2pt solid #0f172a;
-            background-color: #f1f5f9;
-            font-size: 10.5px;
+            padding: 7px 8px;
+        }
+        .grand-box table {
+            width: 100%;
+        }
+        .grand-box td {
+            padding: 0;
+            font-size: 10.2px;
             font-weight: bold;
             color: #0f172a;
-            padding: 7px 8px;
+            background-color: transparent;
         }
 
         /* Riwayat Pembayaran */
@@ -496,6 +502,8 @@
                     @endif
                 </td>
 
+                <td class="summary-spacer-cell"></td>
+
                 <td class="summary-right-cell">
                     <table class="summary-table">
                         <tr>
@@ -522,11 +530,15 @@
                             <td>Sudah Dibayar</td>
                             <td class="val">{{ \App\Support\Money::formatRupiah($invoice->paid_amount) }}</td>
                         </tr>
-                        <tr class="row-grand">
-                            <td>SISA TAGIHAN</td>
-                            <td class="val">{{ \App\Support\Money::formatRupiah($invoice->remaining_amount) }}</td>
-                        </tr>
                     </table>
+                    <div class="grand-box">
+                        <table>
+                            <tr>
+                                <td>SISA TAGIHAN</td>
+                                <td style="text-align: right; white-space: nowrap;">{{ \App\Support\Money::formatRupiah($invoice->remaining_amount) }}</td>
+                            </tr>
+                        </table>
+                    </div>
                 </td>
             </tr>
         </tbody>
