@@ -1524,11 +1524,7 @@
     }
     .tc-desktop-only-card,
     .fi-wi-stats-overview,
-    .fi-wi-chart,
-    .fi-wi-widget:has(> .fi-wi-stats-overview),
-    .fi-wi-widget:has(> .fi-wi-chart),
-    .fi-sc-component:has(.fi-wi-stats-overview),
-    .fi-sc-component:has(.fi-wi-chart) {
+    .fi-wi-chart {
         display: none !important;
     }
 
