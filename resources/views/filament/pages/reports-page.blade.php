@@ -7,8 +7,8 @@
     @endphp
 
     <div class="space-y-6">
-        {{-- Tabs --}}
-        <div class="flex flex-wrap gap-2">
+        {{-- Tabs (single-row scrollable on mobile) --}}
+        <div class="tc-report-tabs">
             @if ($canFinance)
                 <x-filament::button
                     size="sm"
