@@ -63,7 +63,7 @@
         }
         input:focus { outline: none; border-color: #0369a1; box-shadow: 0 0 0 1px #0369a1; }
         input.otp-input { text-align: center; letter-spacing: 0.35em; font-size: 18px; font-weight: 700; }
-        button {
+        .card button {
             width: 100%;
             padding: 10px 14px;
             border: none;
@@ -74,7 +74,7 @@
             font-size: 14px;
             cursor: pointer;
         }
-        button:hover { background: #075985; }
+        .card button:hover { background: #075985; }
         .alert { padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 14px; line-height: 1.45; }
         .alert-info { background: #f0f9ff; border: 1px solid #bae6fd; color: #075985; }
         .alert-error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }

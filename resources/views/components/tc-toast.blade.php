@@ -70,9 +70,10 @@
             color: #991b1b;
         }
         .tc-toast-body {
-            flex: 1 1 auto;
+            flex: 1 1 0%;
             min-width: 0;
-            word-break: break-word;
+            overflow-wrap: break-word;
+            word-break: normal;
         }
         .tc-toast-title {
             font-weight: 700;
@@ -83,18 +84,31 @@
             color: #475569;
             font-size: 12.5px;
         }
-        .tc-toast-close {
-            background: transparent;
-            border: none;
-            color: #94a3b8;
-            font-size: 16px;
-            line-height: 1;
-            padding: 2px 4px;
-            cursor: pointer;
-            flex-shrink: 0;
+        button.tc-toast-close {
+            width: 24px !important;
+            height: 24px !important;
+            min-width: 24px !important;
+            max-width: 24px !important;
+            flex: 0 0 24px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            background: transparent !important;
+            border: none !important;
+            border-radius: 6px !important;
+            box-shadow: none !important;
+            color: #94a3b8 !important;
+            font-size: 16px !important;
+            line-height: 1 !important;
+            padding: 0 !important;
+            margin: -2px -2px 0 0 !important;
+            cursor: pointer !important;
+            transform: none !important;
+            filter: none !important;
         }
-        .tc-toast-close:hover {
-            color: #0f172a;
+        button.tc-toast-close:hover {
+            color: #0f172a !important;
+            background: #f1f5f9 !important;
         }
         @media (prefers-color-scheme: dark) {
             .tc-toast {
@@ -114,8 +128,9 @@
             .tc-toast-msg {
                 color: #94a3b8;
             }
-            .tc-toast-close:hover {
-                color: #f8fafc;
+            button.tc-toast-close:hover {
+                color: #f8fafc !important;
+                background: rgba(255, 255, 255, 0.08) !important;
             }
         }
         @media (max-width: 520px) {
