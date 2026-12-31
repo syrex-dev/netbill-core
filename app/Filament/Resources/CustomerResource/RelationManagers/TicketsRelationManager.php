@@ -22,6 +22,18 @@ class TicketsRelationManager extends RelationManager
         return auth()->user()?->can('tickets.manage') ?? false;
     }
 
+    public static function getBadge($ownerRecord, string $pageClass): ?string
+    {
+        $open = $ownerRecord->tickets()->whereIn('status', ['open', 'in_progress'])->count();
+
+        return $open > 0 ? (string) $open : null;
+    }
+
+    public static function getBadgeColor($ownerRecord, string $pageClass): ?string
+    {
+        return 'warning';
+    }
+
     public function table(Table $table): Table
     {
         return $table

@@ -25,10 +25,13 @@ use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\FontWeight;
+use Filament\Support\Enums\TextSize;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -191,44 +194,131 @@ class CustomerResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Data Pelanggan')
-                ->columns(3)
+            Section::make('Ringkasan Cepat')
+                ->columns(['default' => 2, 'md' => 4])
+                ->columnSpanFull()
                 ->components([
-                    TextEntry::make('code')->label('Kode')->copyable(),
-                    TextEntry::make('name')->label('Nama'),
-                    TextEntry::make('status')
-                        ->label('Status')
-                        ->badge()
-                        ->formatStateUsing(fn (CustomerStatus $state): string => $state->label())
-                        ->color(fn (CustomerStatus $state): string => $state->color()),
-                    TextEntry::make('phone')->label('WhatsApp')->copyable(),
-                    TextEntry::make('area.display_name')->label('Wilayah / ODP')->placeholder('-'),
-                    TextEntry::make('address')->label('Alamat')->columnSpan(2),
-                ]),
-            Section::make('Layanan & Saldo')
-                ->columns(3)
-                ->components([
-                    TextEntry::make('package.name')->label('Paket'),
-                    TextEntry::make('package.price')
-                        ->label('Tarif Bulanan')
-                        ->formatStateUsing(fn ($state): string => Money::formatRupiah($state)),
-                    TextEntry::make('due_day')
-                        ->label('Jatuh Tempo')
-                        ->formatStateUsing(fn ($state): string => "Tanggal {$state}"),
-                    TextEntry::make('pppoe_username')->label('Username PPPoE')->placeholder('-')->copyable(),
-                    TextEntry::make('is_online')
-                        ->label('Status Koneksi')
-                        ->badge()
-                        ->formatStateUsing(fn (?bool $state): string => $state ? 'Online' : 'Offline')
-                        ->color(fn (?bool $state): string => $state ? 'success' : 'gray'),
-                    TextEntry::make('last_seen_at')->label('Terakhir Online')->dateTime('d M Y H:i')->placeholder('-'),
-                    TextEntry::make('installed_at')->label('Tanggal Pasang')->date('d M Y')->placeholder('-'),
+                    TextEntry::make('arrears_summary')
+                        ->label('Tunggakan Saat Ini')
+                        ->state(function (Customer $record): string {
+                            $due = (int) $record->invoices()
+                                ->whereIn('status', ['unpaid', 'partial'])
+                                ->get()
+                                ->sum(fn ($i) => $i->remaining_amount);
+
+                            return Money::formatRupiah($due);
+                        })
+                        ->size(TextSize::Large)
+                        ->weight(FontWeight::Bold)
+                        ->color(fn (Customer $record): string => $record->invoices()->whereIn('status', ['unpaid', 'partial'])->exists() ? 'danger' : 'success'),
+
+                    TextEntry::make('paid_summary')
+                        ->label('Total Sudah Dibayar')
+                        ->state(fn (Customer $record): string => Money::formatRupiah((int) $record->payments()->whereNull('voided_at')->sum('amount')))
+                        ->size(TextSize::Large)
+                        ->weight(FontWeight::Bold)
+                        ->color('success'),
+
                     TextEntry::make('credit_balance')
                         ->label('Saldo Pelanggan')
-                        ->formatStateUsing(fn ($state): string => Money::formatRupiah($state)),
-                    IconEntry::make('isolation_exempt')->label('Kecuali Isolir')->boolean(),
-                    IconEntry::make('broadcast_opt_out')->label('Stop Pengumuman WA')->boolean(),
-                    TextEntry::make('notes')->label('Catatan')->placeholder('-')->columnSpanFull(),
+                        ->formatStateUsing(fn ($state): string => Money::formatRupiah($state))
+                        ->size(TextSize::Large)
+                        ->weight(FontWeight::Bold)
+                        ->color('info'),
+
+                    TextEntry::make('usage_summary')
+                        ->label('Trafik 30 Hari')
+                        ->state(function (Customer $record): string {
+                            $row = $record->trafficSamples()
+                                ->where('sampled_at', '>=', now()->subDays(30))
+                                ->selectRaw('COALESCE(SUM(rx_delta_bytes + tx_delta_bytes), 0) as total_bytes')
+                                ->first();
+                            $bytes = (float) ($row?->total_bytes ?? 0);
+                            if ($bytes >= 1073741824) {
+                                return round($bytes / 1073741824, 2).' GB';
+                            }
+                            if ($bytes >= 1048576) {
+                                return round($bytes / 1048576, 1).' MB';
+                            }
+
+                            return $bytes > 0 ? round($bytes / 1024, 1).' KB' : '-';
+                        })
+                        ->size(TextSize::Large)
+                        ->weight(FontWeight::Bold),
+                ]),
+
+            Grid::make(['default' => 1, 'lg' => 2])
+                ->columnSpanFull()
+                ->schema([
+                    Section::make('Identitas & Lokasi')
+                        ->columns(2)
+                        ->schema([
+                            TextEntry::make('code')->label('Kode')->copyable()->weight(FontWeight::SemiBold),
+                            TextEntry::make('status')
+                                ->label('Status Pelanggan')
+                                ->badge()
+                                ->formatStateUsing(fn (CustomerStatus $state): string => $state->label())
+                                ->color(fn (CustomerStatus $state): string => $state->color()),
+                            TextEntry::make('phone')
+                                ->label('WhatsApp')
+                                ->copyable()
+                                ->url(fn (Customer $record): string => 'https://wa.me/'.$record->phone, shouldOpenInNewTab: true)
+                                ->color('success'),
+                            TextEntry::make('area.display_name')->label('Wilayah')->placeholder('-'),
+                            TextEntry::make('odp_summary')
+                                ->label('ODP & Port')
+                                ->state(fn (Customer $record): string => $record->odp
+                                    ? "{$record->odp->code} · Port ".($record->odp_port ?: '-')
+                                    : '-'),
+                            TextEntry::make('gps_link')
+                                ->label('Koordinat GPS')
+                                ->state(fn (Customer $record): string => $record->latitude !== null && $record->longitude !== null
+                                    ? number_format((float) $record->latitude, 5).', '.number_format((float) $record->longitude, 5)
+                                    : '-')
+                                ->url(fn (Customer $record): ?string => $record->latitude !== null && $record->longitude !== null
+                                    ? "https://maps.google.com/?q={$record->latitude},{$record->longitude}"
+                                    : null, shouldOpenInNewTab: true)
+                                ->color(fn (Customer $record): string => $record->latitude !== null ? 'info' : 'gray'),
+                            TextEntry::make('address')->label('Alamat Pemasangan')->columnSpanFull(),
+                            TextEntry::make('notes')->label('Catatan Internal')->placeholder('-')->columnSpanFull(),
+                        ]),
+
+                    Section::make('Layanan, Jaringan & Status')
+                        ->columns(2)
+                        ->schema([
+                            TextEntry::make('package.name')->label('Paket Internet')->weight(FontWeight::SemiBold),
+                            TextEntry::make('package.price')
+                                ->label('Tarif Bulanan')
+                                ->formatStateUsing(fn ($state): string => Money::formatRupiah($state)),
+                            TextEntry::make('due_day')
+                                ->label('Jatuh Tempo')
+                                ->formatStateUsing(fn ($state): string => "Tanggal {$state}"),
+                            TextEntry::make('installed_at')->label('Tanggal Pasang')->date('d M Y')->placeholder('-'),
+                            TextEntry::make('router.name')->label('Router MikroTik')->placeholder('Default aktif'),
+                            TextEntry::make('pppoe_username')->label('Username PPPoE')->placeholder('-')->copyable(),
+                            TextEntry::make('is_online')
+                                ->label('Status Koneksi')
+                                ->badge()
+                                ->formatStateUsing(fn (?bool $state): string => $state ? 'Online' : 'Offline')
+                                ->color(fn (?bool $state): string => $state ? 'success' : 'gray'),
+                            TextEntry::make('last_seen_at')->label('Terakhir Online')->dateTime('d M Y H:i')->placeholder('-'),
+                            TextEntry::make('last_ip_address')->label('IP Terakhir')->placeholder('-')->copyable(),
+                            TextEntry::make('last_caller_id')->label('MAC / Caller ID')->placeholder('-')->copyable(),
+                            TextEntry::make('isolation_exempt')
+                                ->label('Kecuali Isolir')
+                                ->badge()
+                                ->formatStateUsing(fn (bool $state): string => $state ? 'Dikecualikan' : 'Normal')
+                                ->color(fn (bool $state): string => $state ? 'warning' : 'gray'),
+                            TextEntry::make('broadcast_opt_out')
+                                ->label('Pengumuman WA')
+                                ->badge()
+                                ->formatStateUsing(fn (bool $state): string => $state ? 'Berhenti' : 'Aktif')
+                                ->color(fn (bool $state): string => $state ? 'danger' : 'success'),
+                            TextEntry::make('stop_reason')
+                                ->label('Alasan Berhenti')
+                                ->visible(fn (Customer $record): bool => $record->status === CustomerStatus::Stopped)
+                                ->columnSpanFull(),
+                        ]),
                 ]),
         ]);
     }
@@ -506,6 +596,7 @@ class CustomerResource extends Resource
             CustomerResource\RelationManagers\PaymentsRelationManager::class,
             CustomerResource\RelationManagers\MessagesRelationManager::class,
             CustomerResource\RelationManagers\TicketsRelationManager::class,
+            CustomerResource\RelationManagers\SessionEventsRelationManager::class,
         ];
     }
 

@@ -22,6 +22,18 @@ class InvoicesRelationManager extends RelationManager
         return auth()->user()?->can('invoices.view') ?? false;
     }
 
+    public static function getBadge($ownerRecord, string $pageClass): ?string
+    {
+        $unpaid = $ownerRecord->invoices()->whereIn('status', ['unpaid', 'partial'])->count();
+
+        return $unpaid > 0 ? (string) $unpaid : null;
+    }
+
+    public static function getBadgeColor($ownerRecord, string $pageClass): ?string
+    {
+        return 'danger';
+    }
+
     public function table(Table $table): Table
     {
         return $table
