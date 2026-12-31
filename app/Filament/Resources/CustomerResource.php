@@ -1,0 +1,534 @@
+<?php
+
+namespace App\Filament\Resources;
+
+use App\Enums\CustomerStatus;
+use App\Filament\Resources\CustomerResource\Pages;
+use App\Models\Area;
+use App\Models\Customer;
+use App\Models\Package;
+use App\Support\Money;
+use App\Support\PhoneNormalizer;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Infolists\Components\IconEntry;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use UnitEnum;
+
+class CustomerResource extends Resource
+{
+    protected static ?string $model = Customer::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Pelanggan';
+
+    protected static ?string $modelLabel = 'Pelanggan';
+
+    protected static ?string $pluralModelLabel = 'Pelanggan';
+
+    protected static ?string $navigationLabel = 'Daftar Pelanggan';
+
+    protected static ?int $navigationSort = 1;
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery()->with(['area', 'package']);
+        $user = auth()->user();
+
+        if (! $user) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->visibleTo($user);
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make('Identitas Pelanggan')
+                ->columns(2)
+                ->components([
+                    TextInput::make('code')
+                        ->label('Kode Pelanggan')
+                        ->disabled()
+                        ->dehydrated(false)
+                        ->placeholder('Otomatis saat disimpan')
+                        ->visibleOn('edit'),
+                    TextInput::make('name')
+                        ->label('Nama Lengkap')
+                        ->required()
+                        ->maxLength(150),
+                    TextInput::make('phone')
+                        ->label('Nomor WhatsApp')
+                        ->tel()
+                        ->required()
+                        ->maxLength(20)
+                        ->placeholder('081234567890')
+                        ->helperText('Otomatis dinormalisasi ke format 62 saat disimpan.')
+                        ->dehydrateStateUsing(fn (?string $state): string => PhoneNormalizer::normalize($state))
+                        ->rule(fn () => function (string $attribute, $value, \Closure $fail): void {
+                            $normalized = PhoneNormalizer::normalize($value);
+                            if (! preg_match('/^62\d{8,15}$/', $normalized)) {
+                                $fail('Nomor WhatsApp tidak valid. Gunakan format 08... atau 628....');
+                            }
+                        }),
+                    Select::make('area_id')
+                        ->label('Wilayah / ODP')
+                        ->relationship('area', 'name')
+                        ->getOptionLabelFromRecordUsing(fn (Area $record): string => $record->display_name)
+                        ->searchable()
+                        ->preload(),
+                    Select::make('odp_id')
+                        ->label('ODP Terhubung')
+                        ->relationship('odp', 'name')
+                        ->getOptionLabelFromRecordUsing(fn (\App\Models\Odp $record): string => "{$record->code} - {$record->name} (sisa {$record->available_ports}/{$record->total_ports} port)")
+                        ->searchable()
+                        ->preload(),
+                    TextInput::make('odp_port')
+                        ->label('Nomor Port ODP')
+                        ->numeric()
+                        ->integer()
+                        ->minValue(1)
+                        ->maxValue(256),
+                    TextInput::make('latitude')
+                        ->label('Latitude GPS')
+                        ->numeric(),
+                    TextInput::make('longitude')
+                        ->label('Longitude GPS')
+                        ->numeric(),
+                    Textarea::make('address')
+                        ->label('Alamat Pemasangan')
+                        ->required()
+                        ->rows(3)
+                        ->columnSpanFull(),
+                ]),
+
+            Section::make('Layanan & Penagihan')
+                ->columns(2)
+                ->components([
+                    Select::make('package_id')
+                        ->label('Paket Internet')
+                        ->relationship('package', 'name', fn (Builder $query) => $query->where('is_active', true))
+                        ->getOptionLabelFromRecordUsing(fn (Package $record): string => "{$record->name} ({$record->speed_mbps} Mbps - {$record->formatted_price})")
+                        ->searchable()
+                        ->preload()
+                        ->required(),
+                    TextInput::make('pppoe_username')
+                        ->label('Username PPPoE')
+                        ->maxLength(100)
+                        ->unique(ignoreRecord: true)
+                        ->placeholder('Opsional, unik bila diisi'),
+                    Select::make('router_id')
+                        ->label('Router MikroTik')
+                        ->relationship('router', 'name', fn (Builder $query) => $query->where('is_active', true))
+                        ->searchable()
+                        ->preload()
+                        ->placeholder('Gunakan router aktif default'),
+                    TextInput::make('due_day')
+                        ->label('Tanggal Jatuh Tempo')
+                        ->numeric()
+                        ->integer()
+                        ->minValue(1)
+                        ->maxValue(31)
+                        ->required()
+                        ->helperText('Tanggal 29–31 memakai hari terakhir bulan bila tanggalnya tidak ada.'),
+                    DatePicker::make('installed_at')
+                        ->label('Tanggal Pasang')
+                        ->default(now()),
+                    Select::make('status')
+                        ->label('Status Pelanggan')
+                        ->options(CustomerStatus::options())
+                        ->default(CustomerStatus::Active->value)
+                        ->required()
+                        ->live(),
+                    TextInput::make('stop_reason')
+                        ->label('Alasan Berhenti')
+                        ->maxLength(255)
+                        ->visible(fn ($get): bool => $get('status') === CustomerStatus::Stopped->value),
+                ]),
+
+            Section::make('Pengaturan Tambahan')
+                ->columns(2)
+                ->components([
+                    Toggle::make('isolation_exempt')
+                        ->label('Kecualikan dari Isolir Otomatis')
+                        ->inline(false),
+                    Toggle::make('broadcast_opt_out')
+                        ->label('Berhenti Menerima Pengumuman WA')
+                        ->inline(false),
+                    Textarea::make('notes')
+                        ->label('Catatan Internal')
+                        ->rows(3)
+                        ->columnSpanFull(),
+                ]),
+        ]);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make('Data Pelanggan')
+                ->columns(3)
+                ->components([
+                    TextEntry::make('code')->label('Kode')->copyable(),
+                    TextEntry::make('name')->label('Nama'),
+                    TextEntry::make('status')
+                        ->label('Status')
+                        ->badge()
+                        ->formatStateUsing(fn (CustomerStatus $state): string => $state->label())
+                        ->color(fn (CustomerStatus $state): string => $state->color()),
+                    TextEntry::make('phone')->label('WhatsApp')->copyable(),
+                    TextEntry::make('area.display_name')->label('Wilayah / ODP')->placeholder('-'),
+                    TextEntry::make('address')->label('Alamat')->columnSpan(2),
+                ]),
+            Section::make('Layanan & Saldo')
+                ->columns(3)
+                ->components([
+                    TextEntry::make('package.name')->label('Paket'),
+                    TextEntry::make('package.price')
+                        ->label('Tarif Bulanan')
+                        ->formatStateUsing(fn ($state): string => Money::formatRupiah($state)),
+                    TextEntry::make('due_day')
+                        ->label('Jatuh Tempo')
+                        ->formatStateUsing(fn ($state): string => "Tanggal {$state}"),
+                    TextEntry::make('pppoe_username')->label('Username PPPoE')->placeholder('-')->copyable(),
+                    TextEntry::make('is_online')
+                        ->label('Status Koneksi')
+                        ->badge()
+                        ->formatStateUsing(fn (?bool $state): string => $state ? 'Online' : 'Offline')
+                        ->color(fn (?bool $state): string => $state ? 'success' : 'gray'),
+                    TextEntry::make('last_seen_at')->label('Terakhir Online')->dateTime('d M Y H:i')->placeholder('-'),
+                    TextEntry::make('installed_at')->label('Tanggal Pasang')->date('d M Y')->placeholder('-'),
+                    TextEntry::make('credit_balance')
+                        ->label('Saldo Pelanggan')
+                        ->formatStateUsing(fn ($state): string => Money::formatRupiah($state)),
+                    IconEntry::make('isolation_exempt')->label('Kecuali Isolir')->boolean(),
+                    IconEntry::make('broadcast_opt_out')->label('Stop Pengumuman WA')->boolean(),
+                    TextEntry::make('notes')->label('Catatan')->placeholder('-')->columnSpanFull(),
+                ]),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('code')
+                    ->label('Kode')
+                    ->searchable()
+                    ->sortable()
+                    ->copyable(),
+                TextColumn::make('name')
+                    ->label('Nama Pelanggan')
+                    ->searchable()
+                    ->sortable()
+                    ->description(fn (Customer $record): string => $record->address),
+                TextColumn::make('phone')
+                    ->label('WhatsApp')
+                    ->searchable()
+                    ->copyable(),
+                TextColumn::make('area.name')
+                    ->label('Wilayah')
+                    ->sortable()
+                    ->placeholder('-'),
+                TextColumn::make('package.name')
+                    ->label('Paket')
+                    ->sortable()
+                    ->description(fn (Customer $record): string => $record->package ? Money::formatRupiah($record->package->price) : '-'),
+                TextColumn::make('due_day')
+                    ->label('Jatuh Tempo')
+                    ->formatStateUsing(fn ($state): string => "Tgl {$state}")
+                    ->sortable(),
+                TextColumn::make('pppoe_username')
+                    ->label('PPPoE')
+                    ->searchable()
+                    ->placeholder('-')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('is_online')
+                    ->label('Koneksi')
+                    ->badge()
+                    ->formatStateUsing(fn (?bool $state): string => $state ? 'Online' : 'Offline')
+                    ->color(fn (?bool $state): string => $state ? 'success' : 'gray')
+                    ->toggleable(),
+                TextColumn::make('last_seen_at')
+                    ->label('Terakhir Online')
+                    ->dateTime('d M Y H:i')
+                    ->placeholder('-')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('status')
+                    ->label('Status')
+                    ->badge()
+                    ->formatStateUsing(fn (CustomerStatus $state): string => $state->label())
+                    ->color(fn (CustomerStatus $state): string => $state->color())
+                    ->sortable(),
+            ])
+            ->defaultSort('code')
+            ->filters([
+                SelectFilter::make('status')
+                    ->label('Status')
+                    ->options(CustomerStatus::options()),
+                SelectFilter::make('area_id')
+                    ->label('Wilayah')
+                    ->relationship('area', 'name')
+                    ->searchable()
+                    ->preload(),
+                SelectFilter::make('package_id')
+                    ->label('Paket')
+                    ->relationship('package', 'name')
+                    ->searchable()
+                    ->preload(),
+                SelectFilter::make('due_day')
+                    ->label('Tanggal Jatuh Tempo')
+                    ->options(collect(range(1, 31))->mapWithKeys(fn (int $d): array => [$d => "Tanggal {$d}"])->all()),
+                TernaryFilter::make('isolation_exempt')
+                    ->label('Kecuali Isolir'),
+            ])
+            ->recordActions([
+                ViewAction::make(),
+                EditAction::make(),
+                Action::make('isolate')
+                    ->label('Isolir')
+                    ->icon(Heroicon::OutlinedNoSymbol)
+                    ->color('warning')
+                    ->requiresConfirmation()
+                    ->authorize(fn (Customer $record): bool => auth()->user()?->can('update', $record) ?? false)
+                    ->visible(fn (Customer $record): bool => $record->status === CustomerStatus::Active
+                        && ! $record->isolation_exempt
+                        && (auth()->user()?->can('customers.update') ?? false))
+                    ->action(function (Customer $record): void {
+                        abort_unless(auth()->user()?->can('update', $record) ?? false, 403);
+                        $res = app(\App\Services\MikroTik\IsolationService::class)->isolateCustomer($record, auth()->user());
+                        Notification::make()
+                            ->title($res['success'] ? "Pelanggan {$record->name} diisolir" : 'Gagal isolir')
+                            ->body($res['message'])
+                            ->{$res['success'] ? 'success' : 'danger'}()
+                            ->send();
+                    }),
+                Action::make('unisolate')
+                    ->label('Buka Isolir')
+                    ->icon(Heroicon::OutlinedCheckCircle)
+                    ->color('success')
+                    ->requiresConfirmation()
+                    ->authorize(fn (Customer $record): bool => auth()->user()?->can('update', $record) ?? false)
+                    ->visible(fn (Customer $record): bool => $record->status === CustomerStatus::Isolated
+                        && (auth()->user()?->can('customers.update') ?? false))
+                    ->action(function (Customer $record): void {
+                        abort_unless(auth()->user()?->can('update', $record) ?? false, 403);
+                        $res = app(\App\Services\MikroTik\IsolationService::class)->unisolateCustomer($record, auth()->user());
+                        Notification::make()
+                            ->title($res['success'] ? "Isolir {$record->name} dibuka" : 'Gagal buka isolir')
+                            ->body($res['message'])
+                            ->{$res['success'] ? 'success' : 'danger'}()
+                            ->send();
+                    }),
+                Action::make('sync_router')
+                    ->label('Sinkron Router')
+                    ->icon(Heroicon::OutlinedArrowsRightLeft)
+                    ->color('info')
+                    ->authorize(fn (): bool => auth()->user()?->can('routers.manage') ?? false)
+                    ->visible(fn (Customer $record): bool => filled($record->pppoe_username)
+                        && (auth()->user()?->can('routers.manage') ?? false))
+                    ->form([
+                        Select::make('sync_action')
+                            ->label('Aksi ke Router MikroTik')
+                            ->options([
+                                'create' => 'Buat PPPoE Secret Baru',
+                                'update_profile' => 'Samakan Profil PPPoE',
+                                'disable' => 'Nonaktifkan Secret (Jangan Hapus)',
+                                'enable' => 'Aktifkan Kembali Secret',
+                            ])
+                            ->default(fn (Customer $record): string => $record->status === CustomerStatus::Stopped ? 'disable' : 'update_profile')
+                            ->required(),
+                    ])
+                    ->requiresConfirmation()
+                    ->action(function (Customer $record, array $data): void {
+                        abort_unless(auth()->user()?->can('routers.manage') ?? false, 403);
+                        \App\Jobs\SyncCustomerToRouterJob::dispatch($record->id, $data['sync_action'], auth()->id());
+                        Notification::make()
+                            ->title("Sinkronisasi router untuk {$record->name} diantrekan")
+                            ->body('Hasil perintah dapat dipantau pada menu Log MikroTik.')
+                            ->success()
+                            ->send();
+                    }),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    BulkAction::make('change_status')
+                        ->label('Ubah Status')
+                        ->icon(Heroicon::OutlinedArrowPath)
+                        ->authorize(fn (): bool => auth()->user()?->can('customers.update') ?? false)
+                        ->visible(fn (): bool => auth()->user()?->can('customers.update') ?? false)
+                        ->form([
+                            Select::make('status')
+                                ->label('Status Baru')
+                                ->options(CustomerStatus::options())
+                                ->required(),
+                            TextInput::make('stop_reason')
+                                ->label('Alasan Berhenti (jika status Berhenti)')
+                                ->maxLength(255),
+                            Toggle::make('sync_to_router')
+                                ->label('Antrekan sinkronisasi status ke router MikroTik')
+                                ->helperText('Secret pelanggan berhenti hanya dinonaktifkan, tidak dihapus. Hanya secret berpenanda TantriCell yang diproses.')
+                                ->default(false)
+                                ->visible(fn (): bool => auth()->user()?->can('routers.manage') ?? false),
+                        ])
+                        ->action(function (Collection $records, array $data): void {
+                            abort_unless(auth()->user()?->can('customers.update') ?? false, 403);
+                            $status = CustomerStatus::from($data['status']);
+                            $shouldSync = (bool) ($data['sync_to_router'] ?? false) && (auth()->user()?->can('routers.manage') ?? false);
+                            $synced = 0;
+
+                            $records->each(function (Customer $customer) use ($status, $data, $shouldSync, &$synced): void {
+                                $customer->status = $status;
+                                if ($status === CustomerStatus::Stopped) {
+                                    $customer->stop_reason = $data['stop_reason'] ?? null;
+                                    $customer->stopped_at = $customer->stopped_at ?? now()->toDateString();
+                                }
+                                $customer->save();
+
+                                if ($shouldSync && filled($customer->pppoe_username)) {
+                                    $action = $status === CustomerStatus::Stopped ? 'disable' : ($status === CustomerStatus::Active ? 'enable' : 'update_profile');
+                                    \App\Jobs\SyncCustomerToRouterJob::dispatch($customer->id, $action, auth()->id());
+                                    $synced++;
+                                }
+                            });
+
+                            $suffix = $synced > 0 ? " ({$synced} perintah router diantrekan.)" : '';
+                            Notification::make()
+                                ->title("Status {$records->count()} pelanggan diperbarui menjadi {$status->label()}.{$suffix}")
+                                ->success()
+                                ->send();
+                        })
+                        ->deselectRecordsAfterCompletion(),
+
+                    BulkAction::make('change_area')
+                        ->label('Pindah Wilayah')
+                        ->icon(Heroicon::OutlinedMapPin)
+                        ->authorize(fn (): bool => auth()->user()?->can('customers.update') ?? false)
+                        ->visible(fn (): bool => auth()->user()?->can('customers.update') ?? false)
+                        ->form([
+                            Select::make('area_id')
+                                ->label('Wilayah Baru')
+                                ->options(fn (): array => Area::query()->orderBy('name')->get()->pluck('display_name', 'id')->all())
+                                ->searchable()
+                                ->required(),
+                        ])
+                        ->action(function (Collection $records, array $data): void {
+                            abort_unless(auth()->user()?->can('customers.update') ?? false, 403);
+                            $records->each(function (Customer $customer) use ($data): void {
+                                $customer->update(['area_id' => $data['area_id']]);
+                            });
+
+                            Notification::make()
+                                ->title("Wilayah {$records->count()} pelanggan berhasil diperbarui.")
+                                ->success()
+                                ->send();
+                        })
+                        ->deselectRecordsAfterCompletion(),
+
+                    BulkAction::make('change_package')
+                        ->label('Ubah Paket')
+                        ->icon(Heroicon::OutlinedWifi)
+                        ->authorize(fn (): bool => auth()->user()?->can('customers.update') ?? false)
+                        ->visible(fn (): bool => auth()->user()?->can('customers.update') ?? false)
+                        ->form([
+                            Select::make('package_id')
+                                ->label('Paket Baru')
+                                ->options(fn (): array => Package::query()->where('is_active', true)->orderBy('speed_mbps')->pluck('name', 'id')->all())
+                                ->searchable()
+                                ->required(),
+                            Toggle::make('sync_to_router')
+                                ->label('Antrekan perubahan profil PPPoE ke router MikroTik')
+                                ->helperText('Hanya secret berpenanda TantriCell yang diubah.')
+                                ->default(false)
+                                ->visible(fn (): bool => auth()->user()?->can('routers.manage') ?? false),
+                        ])
+                        ->action(function (Collection $records, array $data): void {
+                            abort_unless(auth()->user()?->can('customers.update') ?? false, 403);
+                            $shouldSync = (bool) ($data['sync_to_router'] ?? false) && (auth()->user()?->can('routers.manage') ?? false);
+                            $synced = 0;
+
+                            $records->each(function (Customer $customer) use ($data, $shouldSync, &$synced): void {
+                                $customer->update(['package_id' => $data['package_id']]);
+
+                                if ($shouldSync && filled($customer->pppoe_username) && $customer->status === CustomerStatus::Active) {
+                                    \App\Jobs\SyncCustomerToRouterJob::dispatch($customer->id, 'update_profile', auth()->id());
+                                    $synced++;
+                                }
+                            });
+
+                            $suffix = $synced > 0 ? " ({$synced} perintah router diantrekan.)" : '';
+                            Notification::make()
+                                ->title("Paket {$records->count()} pelanggan berhasil diperbarui.{$suffix}")
+                                ->success()
+                                ->send();
+                        })
+                        ->deselectRecordsAfterCompletion(),
+                ]),
+            ]);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            CustomerResource\RelationManagers\InvoicesRelationManager::class,
+            CustomerResource\RelationManagers\PaymentsRelationManager::class,
+            CustomerResource\RelationManagers\MessagesRelationManager::class,
+            CustomerResource\RelationManagers\TicketsRelationManager::class,
+        ];
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ListCustomers::route('/'),
+            'create' => Pages\CreateCustomer::route('/create'),
+            'view' => Pages\ViewCustomer::route('/{record}'),
+            'edit' => Pages\EditCustomer::route('/{record}/edit'),
+        ];
+    }
+
+    /**
+     * Peringatan non-blokir jika nomor WA sama dipakai pelanggan bernama berbeda.
+     */
+    public static function notifyIfSharedPhone(Customer $customer): void
+    {
+        $duplicates = Customer::query()
+            ->where('id', '!=', $customer->id)
+            ->where('phone', $customer->phone)
+            ->whereRaw('LOWER(TRIM(name)) <> ?', [mb_strtolower(trim($customer->name))])
+            ->pluck('name');
+
+        if ($duplicates->isNotEmpty()) {
+            Notification::make()
+                ->title('Peringatan: Nomor WhatsApp digunakan pelanggan lain')
+                ->body("Nomor {$customer->phone} juga terdaftar atas nama: {$duplicates->implode(', ')}.")
+                ->warning()
+                ->persistent()
+                ->send();
+        }
+    }
+}

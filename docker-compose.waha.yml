@@ -1,0 +1,25 @@
+# Jalankan di WSL Ubuntu atau VPS:
+#   docker compose -f docker-compose.waha.yml up -d
+# Keamanan (PRD bagian 8): bind hanya ke 127.0.0.1 sehingga WAHA TIDAK terbuka ke publik.
+
+services:
+  waha:
+    image: devlikeapro/waha:latest
+    container_name: tantricell-waha
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      WHATSAPP_API_KEY: ${WAHA_API_KEY:?Set WAHA_API_KEY di file .env}
+      WHATSAPP_DEFAULT_ENGINE: WEBJS
+      WHATSAPP_HOOK_URL: ${WAHA_WEBHOOK_URL:-http://host.docker.internal/api/webhooks/waha}
+      WHATSAPP_HOOK_EVENTS: message.ack,session.status
+      WHATSAPP_HOOK_HMAC_KEY: ${WAHA_WEBHOOK_SECRET:?Set WAHA_WEBHOOK_SECRET di file .env}
+      WHATSAPP_HOOK_CUSTOM_HEADERS: X-Webhook-Secret:${WAHA_WEBHOOK_SECRET}
+    volumes:
+      - waha_sessions:/app/.sessions
+
+volumes:
+  waha_sessions:

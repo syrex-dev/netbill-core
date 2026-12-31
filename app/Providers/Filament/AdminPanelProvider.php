@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Providers\Filament;
+
+use Filament\Http\Middleware\Authenticate;
+use Filament\Http\Middleware\AuthenticateSession;
+use Filament\Http\Middleware\DisableBladeIconComponents;
+use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
+use Filament\Pages\Dashboard;
+use Filament\Panel;
+use Filament\PanelProvider;
+use Filament\Support\Colors\Color;
+use Filament\Support\Icons\Heroicon;
+use Filament\Widgets\AccountWidget;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
+
+class AdminPanelProvider extends PanelProvider
+{
+    public function panel(Panel $panel): Panel
+    {
+        return $panel
+            ->default()
+            ->id('admin')
+            ->path('admin')
+            ->brandName(config('app.name', 'TantriCell'))
+            ->login()
+            ->darkMode(true)
+            ->sidebarCollapsibleOnDesktop()
+            ->colors([
+                'primary' => Color::Sky,
+            ])
+            ->navigationGroups([
+                NavigationGroup::make('Pelanggan')
+                    ->icon(Heroicon::OutlinedUsers),
+                NavigationGroup::make('Tagihan & Pembayaran')
+                    ->icon(Heroicon::OutlinedBanknotes),
+                NavigationGroup::make('WhatsApp')
+                    ->icon(Heroicon::OutlinedChatBubbleLeftRight),
+                NavigationGroup::make('Keuangan & Laporan')
+                    ->icon(Heroicon::OutlinedChartBar),
+                NavigationGroup::make('Operasional')
+                    ->icon(Heroicon::OutlinedWrenchScrewdriver),
+                NavigationGroup::make('Master Data')
+                    ->icon(Heroicon::OutlinedSquares2x2),
+                NavigationGroup::make('Pengaturan')
+                    ->icon(Heroicon::OutlinedCog6Tooth),
+            ])
+            ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
+            ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
+            ->pages([
+                Dashboard::class,
+            ])
+            ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
+            ->widgets([
+                AccountWidget::class,
+                \App\Filament\Widgets\DashboardStatsOverview::class,
+                \App\Filament\Widgets\MonthlyIncomeChart::class,
+            ])
+            ->middleware([
+                DisableBladeIconComponents::class,
+                EncryptCookies::class,
+                AddQueuedCookiesToResponse::class,
+                StartSession::class,
+                ShareErrorsFromSession::class,
+                PreventRequestForgery::class,
+                AuthenticateSession::class,
+                SubstituteBindings::class,
+                DispatchServingFilamentEvent::class,
+            ])
+            ->authMiddleware([
+                Authenticate::class,
+            ]);
+    }
+}

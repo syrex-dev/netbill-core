@@ -1,0 +1,421 @@
+<?php
+
+namespace App\Filament\Resources;
+
+use App\Enums\InvoiceItemType;
+use App\Enums\InvoiceStatus;
+use App\Enums\InvoiceType;
+use App\Enums\PaymentMethod;
+use App\Filament\Resources\InvoiceResource\Pages;
+use App\Models\Customer;
+use App\Models\Invoice;
+use App\Services\Billing\BillingService;
+use App\Services\Billing\PaymentService;
+use App\Support\Money;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\ViewAction;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Throwable;
+use UnitEnum;
+
+class InvoiceResource extends Resource
+{
+    protected static ?string $model = Invoice::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Tagihan & Pembayaran';
+
+    protected static ?string $modelLabel = 'Tagihan';
+
+    protected static ?string $pluralModelLabel = 'Tagihan';
+
+    protected static ?string $navigationLabel = 'Tagihan';
+
+    protected static ?int $navigationSort = 1;
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery()->with(['customer.area', 'customer.package']);
+        $user = auth()->user();
+
+        if (! $user) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->visibleTo($user);
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make('Informasi Tagihan')
+                ->columns(2)
+                ->components([
+                    Select::make('customer_id')
+                        ->label('Pelanggan')
+                        ->options(fn (): array => Customer::query()
+                            ->with('package')
+                            ->orderBy('name')
+                            ->get()
+                            ->mapWithKeys(fn (Customer $c): array => [
+                                $c->id => "{$c->code} — {$c->name} ({$c->package?->name})",
+                            ])->all())
+                        ->searchable()
+                        ->required()
+                        ->live()
+                        ->afterStateUpdated(function ($state, callable $set): void {
+                            if (! $state) {
+                                return;
+                            }
+                            $customer = Customer::with('package')->find($state);
+                            if (! $customer) {
+                                return;
+                            }
+                            $period = now()->format('Y-m');
+                            $dueDate = app(BillingService::class)->resolveDueDate((int) $customer->due_day, $period);
+                            $set('period', $period);
+                            $set('due_date', $dueDate->toDateString());
+                            if ($customer->package) {
+                                $set('items', [
+                                    [
+                                        'item_type' => InvoiceItemType::Package->value,
+                                        'description' => "Biaya Paket {$customer->package->name} ({$period})",
+                                        'qty' => 1,
+                                        'unit_price' => (int) $customer->package->price,
+                                    ],
+                                ]);
+                            }
+                        }),
+                    Select::make('type')
+                        ->label('Jenis Tagihan')
+                        ->options(InvoiceType::options())
+                        ->default(InvoiceType::Manual->value)
+                        ->required(),
+                    TextInput::make('period')
+                        ->label('Periode (YYYY-MM)')
+                        ->placeholder('2026-12')
+                        ->maxLength(7)
+                        ->default(now()->format('Y-m'))
+                        ->helperText('Wajib diisi untuk jenis tagihan Bulanan (1 tagihan aktif per periode).'),
+                    DatePicker::make('due_date')
+                        ->label('Tanggal Jatuh Tempo')
+                        ->default(now()->addDays(7))
+                        ->required(),
+                    Textarea::make('notes')
+                        ->label('Catatan')
+                        ->rows(2)
+                        ->columnSpanFull(),
+                ]),
+
+            Section::make('Rincian Item Tagihan')
+                ->components([
+                    Repeater::make('items')
+                        ->label('Daftar Item')
+                        ->schema([
+                            Select::make('item_type')
+                                ->label('Jenis Item')
+                                ->options(InvoiceItemType::options())
+                                ->default(InvoiceItemType::Package->value)
+                                ->required()
+                                ->columnSpan(3),
+                            TextInput::make('description')
+                                ->label('Keterangan')
+                                ->required()
+                                ->maxLength(255)
+                                ->columnSpan(5),
+                            TextInput::make('qty')
+                                ->label('Qty')
+                                ->numeric()
+                                ->integer()
+                                ->minValue(1)
+                                ->default(1)
+                                ->required()
+                                ->columnSpan(1),
+                            TextInput::make('unit_price')
+                                ->label('Nominal (Rp)')
+                                ->numeric()
+                                ->integer()
+                                ->minValue(0)
+                                ->prefix('Rp')
+                                ->required()
+                                ->columnSpan(3),
+                        ])
+                        ->columns(12)
+                        ->minItems(1)
+                        ->defaultItems(1)
+                        ->addActionLabel('Tambah Item'),
+                ]),
+        ]);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make('Ringkasan Tagihan')
+                ->columns(3)
+                ->components([
+                    TextEntry::make('number')->label('Nomor Tagihan')->copyable(),
+                    TextEntry::make('customer.name')->label('Pelanggan'),
+                    TextEntry::make('status')
+                        ->label('Status')
+                        ->badge()
+                        ->formatStateUsing(fn (InvoiceStatus $state, Invoice $record): string => $record->is_overdue ? 'Menunggak' : $state->label())
+                        ->color(fn (InvoiceStatus $state, Invoice $record): string => $record->is_overdue ? 'danger' : $state->color()),
+                    TextEntry::make('type')->label('Jenis')->formatStateUsing(fn (InvoiceType $state): string => $state->label()),
+                    TextEntry::make('period')->label('Periode')->placeholder('-'),
+                    TextEntry::make('due_date')->label('Jatuh Tempo')->date('d M Y'),
+                    TextEntry::make('subtotal')->label('Subtotal')->formatStateUsing(fn ($state): string => Money::formatRupiah($state)),
+                    TextEntry::make('discount_amount')->label('Diskon')->formatStateUsing(fn ($state): string => Money::formatRupiah($state)),
+                    TextEntry::make('total')->label('Total Tagihan')->formatStateUsing(fn ($state): string => Money::formatRupiah($state)),
+                    TextEntry::make('paid_amount')->label('Sudah Dibayar')->formatStateUsing(fn ($state): string => Money::formatRupiah($state)),
+                    TextEntry::make('remaining_amount')->label('Sisa Tagihan')->formatStateUsing(fn ($state): string => Money::formatRupiah($state)),
+                    TextEntry::make('public_url')
+                        ->label('Tautan Publik')
+                        ->url(fn (Invoice $record): string => $record->public_url, true)
+                        ->copyable()
+                        ->columnSpanFull(),
+                    TextEntry::make('void_reason')
+                        ->label('Alasan Batal')
+                        ->visible(fn (Invoice $record): bool => $record->status === InvoiceStatus::Cancelled)
+                        ->columnSpanFull(),
+                    TextEntry::make('notes')->label('Catatan')->placeholder('-')->columnSpanFull(),
+                ]),
+
+            Section::make('Rincian Item')
+                ->components([
+                    RepeatableEntry::make('items')
+                        ->hiddenLabel()
+                        ->columns(4)
+                        ->schema([
+                            TextEntry::make('item_type')->label('Jenis')->formatStateUsing(fn ($state): string => $state->label()),
+                            TextEntry::make('description')->label('Keterangan'),
+                            TextEntry::make('qty')->label('Qty'),
+                            TextEntry::make('amount')->label('Nominal')->formatStateUsing(fn ($state): string => Money::formatRupiah($state)),
+                        ]),
+                ]),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('number')
+                    ->label('No. Tagihan')
+                    ->searchable()
+                    ->sortable()
+                    ->copyable(),
+                TextColumn::make('customer.name')
+                    ->label('Pelanggan')
+                    ->searchable()
+                    ->sortable()
+                    ->description(fn (Invoice $record): string => $record->customer?->area?->name ?? '-'),
+                TextColumn::make('type')
+                    ->label('Jenis')
+                    ->formatStateUsing(fn (InvoiceType $state): string => $state->label())
+                    ->toggleable(),
+                TextColumn::make('period')
+                    ->label('Periode')
+                    ->placeholder('-')
+                    ->sortable(),
+                TextColumn::make('due_date')
+                    ->label('Jatuh Tempo')
+                    ->date('d M Y')
+                    ->sortable()
+                    ->description(fn (Invoice $record): ?string => $record->is_overdue ? 'Menunggak' : null),
+                TextColumn::make('total')
+                    ->label('Total')
+                    ->formatStateUsing(fn ($state): string => Money::formatRupiah($state))
+                    ->sortable(),
+                TextColumn::make('paid_amount')
+                    ->label('Dibayar')
+                    ->formatStateUsing(fn ($state): string => Money::formatRupiah($state))
+                    ->sortable(),
+                TextColumn::make('remaining_amount')
+                    ->label('Sisa')
+                    ->formatStateUsing(fn ($state): string => Money::formatRupiah($state)),
+                TextColumn::make('status')
+                    ->label('Status')
+                    ->badge()
+                    ->formatStateUsing(fn (InvoiceStatus $state, Invoice $record): string => $record->is_overdue ? 'Menunggak' : $state->label())
+                    ->color(fn (InvoiceStatus $state, Invoice $record): string => $record->is_overdue ? 'danger' : $state->color())
+                    ->sortable(),
+            ])
+            ->defaultSort('due_date', 'desc')
+            ->filters([
+                SelectFilter::make('status')
+                    ->label('Status')
+                    ->options(InvoiceStatus::options()),
+                SelectFilter::make('type')
+                    ->label('Jenis')
+                    ->options(InvoiceType::options()),
+                Filter::make('overdue')
+                    ->label('Menunggak Saja')
+                    ->query(fn (Builder $query): Builder => $query->overdue()),
+            ])
+            ->recordActions([
+                ViewAction::make(),
+                Action::make('send_wa')
+                    ->label('Kirim WA')
+                    ->icon(Heroicon::OutlinedChatBubbleLeftRight)
+                    ->color('info')
+                    ->authorize(fn (Invoice $record): bool => (auth()->user()?->can('view', $record) ?? false)
+                        && (auth()->user()?->can('whatsapp.send') || auth()->user()?->can('whatsapp.send_invoice')))
+                    ->visible(fn (Invoice $record): bool => in_array($record->status, [InvoiceStatus::Unpaid, InvoiceStatus::Partial], true)
+                        && (auth()->user()?->can('whatsapp.send') || auth()->user()?->can('whatsapp.send_invoice')))
+                    ->action(function (Invoice $record): void {
+                        abort_unless((auth()->user()?->can('view', $record) ?? false)
+                            && (auth()->user()?->can('whatsapp.send') || auth()->user()?->can('whatsapp.send_invoice')), 403);
+                        $template = \App\Models\MessageTemplate::query()
+                            ->where('type', \App\Enums\MessageType::InvoiceCreated->value)
+                            ->first();
+                        $bodyTemplate = $template?->body ?? 'Halo {nama}, tagihan periode {periode} sebesar {total} jatuh tempo {jatuh_tempo}. Detail: {link_tagihan}';
+                        $service = app(\App\Services\WhatsApp\WhatsAppMessageService::class);
+                        $rendered = $service->renderTemplate($bodyTemplate, $record->customer, $record);
+
+                        $service->enqueue(
+                            customer: $record->customer,
+                            type: \App\Enums\MessageType::InvoiceCreated,
+                            body: $rendered,
+                            invoice: $record,
+                            template: $template,
+                            createdBy: auth()->id(),
+                        );
+
+                        Notification::make()
+                            ->title('Pesan tagihan ditambahkan ke antrean WhatsApp')
+                            ->success()
+                            ->send();
+                    }),
+                Action::make('record_payment')
+                    ->label('Bayar')
+                    ->icon(Heroicon::OutlinedBanknotes)
+                    ->color('success')
+                    ->authorize(fn (Invoice $record): bool => (auth()->user()?->can('view', $record) ?? false)
+                        && (auth()->user()?->can('payments.record') || auth()->user()?->can('payments.record_cash')))
+                    ->visible(fn (Invoice $record): bool => in_array($record->status, [InvoiceStatus::Unpaid, InvoiceStatus::Partial], true)
+                        && (auth()->user()?->can('payments.record') || auth()->user()?->can('payments.record_cash')))
+                    ->form([
+                        TextInput::make('amount')
+                            ->label('Nominal Pembayaran (Rp)')
+                            ->numeric()
+                            ->integer()
+                            ->minValue(1)
+                            ->prefix('Rp')
+                            ->default(fn (Invoice $record): int => $record->remaining_amount)
+                            ->required(),
+                        Select::make('method')
+                            ->label('Metode')
+                            ->options(fn (): array => auth()->user()?->isCollectorOnly()
+                                ? [PaymentMethod::Cash->value => PaymentMethod::Cash->label()]
+                                : PaymentMethod::options())
+                            ->default(PaymentMethod::Cash->value)
+                            ->required(),
+                        DateTimePicker::make('paid_at')
+                            ->label('Tanggal Bayar')
+                            ->default(now())
+                            ->required(),
+                        FileUpload::make('proof_path')
+                            ->label('Bukti Transfer (opsional)')
+                            ->disk('local')
+                            ->directory('payment-proofs')
+                            ->visibility('private')
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])
+                            ->maxSize(3072),
+                        Textarea::make('notes')
+                            ->label('Catatan')
+                            ->rows(2),
+                    ])
+                    ->action(function (Invoice $record, array $data): void {
+                        abort_unless((auth()->user()?->can('view', $record) ?? false)
+                            && (auth()->user()?->can('payments.record') || auth()->user()?->can('payments.record_cash')), 403);
+                        try {
+                            $payment = app(PaymentService::class)->recordPayment(
+                                customer: $record->customer,
+                                amount: (int) $data['amount'],
+                                method: PaymentMethod::from($data['method']),
+                                receiver: auth()->user(),
+                                paidAt: $data['paid_at'] ? \Carbon\CarbonImmutable::parse($data['paid_at']) : now(),
+                                proofPath: $data['proof_path'] ?? null,
+                                notes: $data['notes'] ?? null,
+                            );
+
+                            Notification::make()
+                                ->title("Pembayaran tercatat ({$payment->receipt_number})")
+                                ->body($payment->unallocated_amount > 0
+                                    ? 'Kelebihan '.Money::formatRupiah($payment->unallocated_amount).' masuk ke saldo pelanggan.'
+                                    : 'Alokasi tagihan telah diperbarui.')
+                                ->success()
+                                ->send();
+                        } catch (Throwable $e) {
+                            Notification::make()
+                                ->title('Gagal mencatat pembayaran')
+                                ->body($e->getMessage())
+                                ->danger()
+                                ->send();
+                        }
+                    }),
+                Action::make('cancel')
+                    ->label('Batal')
+                    ->icon(Heroicon::OutlinedXCircle)
+                    ->color('danger')
+                    ->authorize(fn (Invoice $record): bool => auth()->user()?->can('cancel', $record) ?? false)
+                    ->visible(fn (Invoice $record): bool => $record->status !== InvoiceStatus::Cancelled
+                        && $record->paid_amount === 0
+                        && (auth()->user()?->can('cancel', $record) ?? false))
+                    ->form([
+                        Textarea::make('reason')
+                            ->label('Alasan Pembatalan')
+                            ->required()
+                            ->maxLength(500),
+                    ])
+                    ->requiresConfirmation()
+                    ->action(function (Invoice $record, array $data): void {
+                        abort_unless((auth()->user()?->can('view', $record) ?? false)
+                            && (auth()->user()?->can('payments.record') || auth()->user()?->can('payments.record_cash')), 403);
+                        try {
+                            app(BillingService::class)->cancelInvoice($record, $data['reason'], auth()->id());
+                            Notification::make()
+                                ->title('Tagihan dibatalkan')
+                                ->success()
+                                ->send();
+                        } catch (Throwable $e) {
+                            Notification::make()
+                                ->title('Gagal membatalkan tagihan')
+                                ->body($e->getMessage())
+                                ->danger()
+                                ->send();
+                        }
+                    }),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ListInvoices::route('/'),
+            'create' => Pages\CreateInvoice::route('/create'),
+            'view' => Pages\ViewInvoice::route('/{record}'),
+        ];
+    }
+}

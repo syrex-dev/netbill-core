@@ -1,0 +1,10 @@
+{
+    "name": "TantriCell Lapangan",
+    "short_name": "TantriCell",
+    "description": "Mode HP untuk Kolektor & Teknisi TantriCell",
+    "start_url": "/lapangan",
+    "display": "standalone",
+    "background_color": "#0f172a",
+    "theme_color": "#0284c7",
+    "lang": "id"
+}
