@@ -184,9 +184,11 @@ class UserResource extends Resource
                 TextColumn::make('permissions_count')
                     ->label('Izin Langsung')
                     ->counts('permissions')
+                    ->state(fn (User $record): ?string => ($c = (int) ($record->permissions_count ?? $record->permissions()->count())) > 0 ? "+{$c} khusus" : null)
+                    ->placeholder('-')
                     ->badge()
-                    ->formatStateUsing(fn (int $state): string => $state > 0 ? "+{$state} khusus" : '-')
-                    ->color(fn (int $state): string => $state > 0 ? 'warning' : 'gray')
+                    ->color('warning')
+                    ->alignCenter()
                     ->toggleable(),
                 TextColumn::make('assignedAreas.name')
                     ->label('Wilayah Tugas')
@@ -196,11 +198,13 @@ class UserResource extends Resource
                 TextColumn::make('commission_percent')
                     ->label('Komisi')
                     ->formatStateUsing(fn (?int $state): string => $state && $state > 0 ? "{$state}%" : '-')
+                    ->alignCenter()
                     ->sortable()
                     ->toggleable(),
                 IconColumn::make('is_active')
                     ->label('Aktif')
                     ->boolean()
+                    ->alignCenter()
                     ->sortable(),
                 TextColumn::make('updated_at')
                     ->label('Diperbarui')

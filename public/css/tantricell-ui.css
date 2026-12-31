@@ -476,8 +476,35 @@
 /* Prevent filter counter badge ("0") from clipping at top of table toolbar */
 .fi-ta-header-toolbar {
     overflow: visible !important;
-    padding-top: 0.85rem !important;
-    padding-bottom: 0.85rem !important;
+    padding-top: 1.05rem !important;
+    padding-bottom: 0.9rem !important;
+}
+
+/* Keep row action icons vertically aligned even when one row has fewer actions */
+.fi-ta-actions {
+    justify-content: flex-start !important;
+    min-width: 3.75rem;
+}
+
+/* Make filter badge comfortably positioned inside the button corner */
+.fi-ta-filters-trigger-action-ctn .fi-badge,
+.fi-icon-btn .fi-icon-btn-badge-ctn {
+    top: -0.05rem !important;
+    inset-inline-end: -0.05rem !important;
+    transform: translate(25%, -25%) !important;
+}
+
+/* Clean pagination "per halaman | 5" select integration */
+.fi-pagination-records-per-page-select .tc-select-trigger {
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    min-height: 2rem !important;
+    padding: 0.25rem 0.65rem !important;
+}
+
+.fi-pagination-records-per-page-select .tc-select-trigger:focus {
+    box-shadow: none !important;
 }
 
 /* Consistent rounded floating popovers (Kolom, Filter, ActionGroup menus) */
@@ -535,13 +562,6 @@
 .fi-ta-col-manager-actions-ctn .fi-btn {
     width: 100% !important;
     justify-content: center !important;
-}
-
-/* Make filter badge comfortably positioned without clipping */
-.fi-ta-filters-trigger-action-ctn .fi-badge,
-.fi-icon-btn .fi-icon-btn-badge-ctn {
-    top: -0.3rem !important;
-    inset-inline-end: -0.3rem !important;
 }
 
 .fi-page .fi-section .overflow-x-auto > table:not(.fi-ta-table) {
