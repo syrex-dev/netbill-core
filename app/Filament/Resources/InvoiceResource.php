@@ -172,26 +172,55 @@ class InvoiceResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Ringkasan Tagihan')
-                ->columns(3)
+            Section::make('Ringkasan Pembayaran')
+                ->columns(['default' => 2, 'md' => 4])
+                ->columnSpanFull()
                 ->components([
-                    TextEntry::make('number')->label('Nomor Tagihan')->copyable(),
-                    TextEntry::make('customer.name')->label('Pelanggan'),
+                    TextEntry::make('total')
+                        ->label('Total Tagihan')
+                        ->formatStateUsing(fn ($state): string => Money::formatRupiah($state))
+                        ->size(\Filament\Support\Enums\TextSize::Large)
+                        ->weight(\Filament\Support\Enums\FontWeight::Bold),
+                    TextEntry::make('paid_amount')
+                        ->label('Sudah Dibayar')
+                        ->formatStateUsing(fn ($state): string => Money::formatRupiah($state))
+                        ->size(\Filament\Support\Enums\TextSize::Large)
+                        ->weight(\Filament\Support\Enums\FontWeight::Bold)
+                        ->color('success'),
+                    TextEntry::make('remaining_amount')
+                        ->label('Sisa Tagihan')
+                        ->formatStateUsing(fn ($state): string => Money::formatRupiah($state))
+                        ->size(\Filament\Support\Enums\TextSize::Large)
+                        ->weight(\Filament\Support\Enums\FontWeight::Bold)
+                        ->color(fn (Invoice $record): string => $record->remaining_amount > 0 ? 'danger' : 'success'),
                     TextEntry::make('status')
                         ->label('Status')
                         ->badge()
                         ->formatStateUsing(fn (InvoiceStatus $state, Invoice $record): string => $record->is_overdue ? 'Menunggak' : $state->label())
                         ->color(fn (InvoiceStatus $state, Invoice $record): string => $record->is_overdue ? 'danger' : $state->color()),
+                ]),
+
+            Section::make('Informasi Tagihan')
+                ->columns(['default' => 1, 'md' => 3])
+                ->columnSpanFull()
+                ->components([
+                    TextEntry::make('number')->label('Nomor Tagihan')->copyable()->weight(\Filament\Support\Enums\FontWeight::SemiBold),
+                    TextEntry::make('customer.name')
+                        ->label('Pelanggan')
+                        ->url(fn (Invoice $record): ?string => $record->customer_id ? CustomerResource::getUrl('view', ['record' => $record->customer_id]) : null)
+                        ->color('info'),
+                    TextEntry::make('due_date')->label('Jatuh Tempo')->date('d F Y'),
                     TextEntry::make('type')->label('Jenis')->formatStateUsing(fn (InvoiceType $state): string => $state->label()),
                     TextEntry::make('period')->label('Periode')->placeholder('-'),
-                    TextEntry::make('due_date')->label('Jatuh Tempo')->date('d M Y'),
+                    TextEntry::make('issued_at')->label('Tanggal Terbit')->dateTime('d M Y H:i')->placeholder('-'),
                     TextEntry::make('subtotal')->label('Subtotal')->formatStateUsing(fn ($state): string => Money::formatRupiah($state)),
                     TextEntry::make('discount_amount')->label('Diskon')->formatStateUsing(fn ($state): string => Money::formatRupiah($state)),
-                    TextEntry::make('total')->label('Total Tagihan')->formatStateUsing(fn ($state): string => Money::formatRupiah($state)),
-                    TextEntry::make('paid_amount')->label('Sudah Dibayar')->formatStateUsing(fn ($state): string => Money::formatRupiah($state)),
-                    TextEntry::make('remaining_amount')->label('Sisa Tagihan')->formatStateUsing(fn ($state): string => Money::formatRupiah($state)),
+                    TextEntry::make('credit_applied_amount')
+                        ->label('Potong Saldo')
+                        ->formatStateUsing(fn ($state): string => Money::formatRupiah($state))
+                        ->placeholder('Rp 0'),
                     TextEntry::make('public_url')
-                        ->label('Tautan Publik')
+                        ->label('Tautan Halaman Publik (Tanpa Login)')
                         ->url(fn (Invoice $record): string => $record->public_url, true)
                         ->copyable()
                         ->columnSpanFull(),
@@ -203,6 +232,7 @@ class InvoiceResource extends Resource
                 ]),
 
             Section::make('Rincian Item')
+                ->columnSpanFull()
                 ->components([
                     RepeatableEntry::make('items')
                         ->hiddenLabel()
@@ -211,6 +241,21 @@ class InvoiceResource extends Resource
                             TextEntry::make('item_type')->label('Jenis')->formatStateUsing(fn ($state): string => $state->label()),
                             TextEntry::make('description')->label('Keterangan'),
                             TextEntry::make('qty')->label('Qty'),
+                            TextEntry::make('amount')->label('Nominal')->formatStateUsing(fn ($state): string => Money::formatRupiah($state)),
+                        ]),
+                ]),
+
+            Section::make('Riwayat Pembayaran')
+                ->columnSpanFull()
+                ->visible(fn (Invoice $record): bool => $record->allocations()->exists())
+                ->components([
+                    RepeatableEntry::make('allocations')
+                        ->hiddenLabel()
+                        ->columns(4)
+                        ->schema([
+                            TextEntry::make('payment.receipt_number')->label('No. Kwitansi')->copyable(),
+                            TextEntry::make('payment.paid_at')->label('Tanggal Bayar')->dateTime('d M Y H:i'),
+                            TextEntry::make('payment.method')->label('Metode')->formatStateUsing(fn ($state): string => $state?->label() ?? '-'),
                             TextEntry::make('amount')->label('Nominal')->formatStateUsing(fn ($state): string => Money::formatRupiah($state)),
                         ]),
                 ]),

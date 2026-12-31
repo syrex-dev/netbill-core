@@ -4,45 +4,95 @@
     <meta charset="UTF-8">
     <title>Kwitansi {{ $payment->receipt_number }}</title>
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #1f2937; margin: 0; padding: 18px; }
-        .header { border-bottom: 2px solid #0284c7; padding-bottom: 8px; margin-bottom: 12px; display: table; width: 100%; }
-        .header-left { display: table-cell; vertical-align: top; }
-        .header-right { display: table-cell; text-align: right; vertical-align: top; }
-        .brand { font-size: 18px; font-weight: bold; color: #0284c7; margin: 0; }
-        .sub { font-size: 10px; color: #6b7280; margin-top: 2px; }
-        .title { font-size: 14px; font-weight: bold; letter-spacing: 1px; margin: 0; }
-        .receipt-no { font-size: 11px; color: #374151; margin-top: 2px; }
-        .void-banner { background: #fee2e2; border: 1px solid #dc2626; color: #991b1b; padding: 6px 10px; font-weight: bold; text-align: center; margin-bottom: 10px; font-size: 11px; }
-        .info-grid { display: table; width: 100%; margin-bottom: 12px; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #0f172a; margin: 0; padding: 24px 28px; }
+        .header { border-bottom: 1.5px solid #0f172a; padding-bottom: 12px; margin-bottom: 16px; display: table; width: 100%; }
+        .header-left { display: table-cell; vertical-align: middle; width: 55%; }
+        .header-right { display: table-cell; text-align: right; vertical-align: middle; width: 45%; }
+        .mark {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            line-height: 24px;
+            text-align: center;
+            background: #0f172a;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: bold;
+            border-radius: 4px;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+        .brand { display: inline-block; font-size: 16px; font-weight: bold; color: #0f172a; vertical-align: middle; margin: 0; }
+        .sub { font-size: 9.5px; color: #64748b; margin-top: 3px; }
+        .title { font-size: 12px; font-weight: bold; letter-spacing: 1px; color: #64748b; margin: 0; }
+        .receipt-no { font-size: 12px; font-weight: bold; color: #0f172a; margin-top: 2px; }
+        .status-pill {
+            display: inline-block;
+            margin-top: 4px;
+            padding: 2px 8px;
+            font-size: 9px;
+            font-weight: bold;
+            border-radius: 999px;
+            letter-spacing: 0.5px;
+        }
+        .status-ok { background: #dcfce7; color: #166534; }
+        .status-void { background: #fee2e2; color: #991b1b; }
+        .void-banner { background: #fef2f2; border: 1px solid #dc2626; color: #991b1b; padding: 8px 12px; font-weight: bold; text-align: center; margin-bottom: 14px; font-size: 10.5px; border-radius: 4px; }
+        .info-grid { display: table; width: 100%; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #e2e8f0; }
         .info-col { display: table-cell; width: 50%; vertical-align: top; }
-        .info-row { margin-bottom: 3px; }
-        .label { color: #6b7280; display: inline-block; width: 95px; }
-        table.items { width: 100%; border-collapse: collapse; margin-top: 6px; }
-        table.items th { background: #f3f4f6; text-align: left; padding: 6px 8px; border: 1px solid #d1d5db; font-size: 10px; }
-        table.items td { padding: 6px 8px; border: 1px solid #e5e7eb; font-size: 10px; }
+        .info-row { margin-bottom: 4px; font-size: 10.5px; }
+        .label { color: #64748b; display: inline-block; width: 92px; }
+        table.items { width: 100%; border-collapse: collapse; margin-top: 4px; }
+        table.items th {
+            background: #f8fafc;
+            text-align: left;
+            padding: 8px 10px;
+            border-top: 1px solid #cbd5e1;
+            border-bottom: 1px solid #cbd5e1;
+            font-size: 9.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: #475569;
+        }
+        table.items td { padding: 9px 10px; border-bottom: 1px solid #e2e8f0; font-size: 10.5px; }
         .text-right { text-align: right; }
-        .total-row td { font-weight: bold; background: #f0f9ff; border-top: 2px solid #0284c7; font-size: 12px; }
-        .footer { margin-top: 18px; display: table; width: 100%; font-size: 10px; }
-        .footer-left { display: table-cell; width: 65%; vertical-align: bottom; color: #6b7280; }
+        .total-row td {
+            font-weight: bold;
+            background: #f8fafc;
+            border-top: 1.5px solid #0f172a;
+            border-bottom: 1.5px solid #0f172a;
+            font-size: 12px;
+            padding: 10px;
+        }
+        .notes { font-size: 10px; color: #475569; margin-top: 12px; padding: 8px 10px; background: #f8fafc; border-left: 2px solid #cbd5e1; }
+        .footer { margin-top: 26px; display: table; width: 100%; font-size: 10px; }
+        .footer-left { display: table-cell; width: 65%; vertical-align: bottom; color: #64748b; line-height: 1.5; }
         .footer-right { display: table-cell; width: 35%; text-align: center; vertical-align: bottom; }
-        .sign-space { height: 42px; }
+        .sign-space { height: 46px; }
+        .sign-line { border-top: 1px solid #94a3b8; width: 130px; margin: 0 auto 4px; }
     </style>
 </head>
 <body>
     <div class="header">
         <div class="header-left">
-            <p class="brand">{{ $businessName }}</p>
-            <div class="sub">Layanan Internet RT RW Net</div>
+            <span class="mark">TC</span>
+            <span class="brand">{{ $businessName }}</span>
+            <div class="sub">Layanan Internet RT/RW Net</div>
         </div>
         <div class="header-right">
             <p class="title">KWITANSI PEMBAYARAN</p>
-            <div class="receipt-no">No: <strong>{{ $payment->receipt_number }}</strong></div>
+            <div class="receipt-no">{{ $payment->receipt_number }}</div>
+            @if ($payment->isVoided())
+                <span class="status-pill status-void">DIBATALKAN</span>
+            @else
+                <span class="status-pill status-ok">SAH / DITERIMA</span>
+            @endif
         </div>
     </div>
 
     @if ($payment->isVoided())
         <div class="void-banner">
-            DIBATALKAN (VOID) — {{ $payment->voided_at?->format('d/m/Y H:i') }} — Alasan: {{ $payment->void_reason }}
+            DIBATALKAN (VOID) — {{ $payment->voided_at?->format('d/m/Y H:i') }} WIB · Alasan: {{ $payment->void_reason }}
         </div>
     @endif
 
@@ -64,7 +114,7 @@
             <tr>
                 <th>Keterangan / Alokasi Tagihan</th>
                 <th style="width: 110px;">Periode</th>
-                <th class="text-right" style="width: 130px;">Nominal</th>
+                <th class="text-right" style="width: 135px;">Nominal</th>
             </tr>
         </thead>
         <tbody>
@@ -96,7 +146,7 @@
     </table>
 
     @if ($payment->notes)
-        <p style="font-size: 10px; color: #4b5563; margin-top: 8px;"><strong>Catatan:</strong> {{ $payment->notes }}</p>
+        <div class="notes"><strong>Catatan:</strong> {{ $payment->notes }}</div>
     @endif
 
     <div class="footer">
@@ -107,6 +157,7 @@
         <div class="footer-right">
             Penerima,
             <div class="sign-space"></div>
+            <div class="sign-line"></div>
             <strong>{{ $payment->receiver?->name ?? 'Admin' }}</strong>
         </div>
     </div>
