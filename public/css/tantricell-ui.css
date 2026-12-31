@@ -499,3 +499,53 @@
     background-color: var(--tc-border-strong);
     border-radius: 9999px;
 }
+
+/* Sleek, slim sidebar scrollbar — never crowds collapsed icons */
+.fi-sidebar-nav {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+    scrollbar-gutter: stable;
+}
+
+.fi-sidebar-nav:hover {
+    scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
+}
+
+.fi-sidebar-nav::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+}
+
+.fi-sidebar-nav::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+.fi-sidebar-nav::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.fi-sidebar-nav::-webkit-scrollbar-thumb {
+    background-color: transparent;
+    border-radius: 9999px;
+    transition: background-color 0.2s ease;
+}
+
+.fi-sidebar-nav:hover::-webkit-scrollbar-thumb {
+    background-color: rgba(100, 116, 139, 0.38);
+}
+
+.dark .fi-sidebar-nav:hover::-webkit-scrollbar-thumb {
+    background-color: rgba(148, 163, 184, 0.32);
+}
+
+/* Keep collapsed sidebar icons centered with comfortable breathing room */
+.fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-nav {
+    padding-inline: 0.45rem !important;
+}
+
+.fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-item-btn {
+    justify-content: center !important;
+    margin-inline: auto !important;
+}
