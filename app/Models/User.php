@@ -63,10 +63,7 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->is_active && $this->hasAnyRole(array_map(
-            fn (UserRole $role): string => $role->value,
-            UserRole::cases()
-        ));
+        return $this->is_active && ($this->roles()->exists() || $this->permissions()->exists());
     }
 
     public function isOwner(): bool
@@ -82,5 +79,21 @@ class User extends Authenticatable implements FilamentUser
                 UserRole::Admin->value,
                 UserRole::Technician->value,
             ]);
+    }
+
+    /**
+     * Tentukan apakah akses data pengguna dibatasi ke wilayah tugasnya saja.
+     */
+    public function isAreaScoped(): bool
+    {
+        if ($this->hasAnyRole([UserRole::Owner->value, UserRole::Admin->value, UserRole::Technician->value])) {
+            return false;
+        }
+
+        if ($this->isCollectorOnly()) {
+            return true;
+        }
+
+        return $this->assignedAreas()->exists();
     }
 }

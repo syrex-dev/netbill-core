@@ -185,10 +185,18 @@ class Customer extends Model
             return $query;
         }
 
-        if ($user->hasRole(UserRole::Collector->value)) {
+        if ($user->isCollectorOnly()) {
             $areaIds = $user->assignedAreas()->pluck('areas.id');
 
             return $query->whereIn('area_id', $areaIds);
+        }
+
+        if ($user->can('customers.view')) {
+            if ($user->isAreaScoped()) {
+                return $query->whereIn('area_id', $user->assignedAreas()->pluck('areas.id'));
+            }
+
+            return $query;
         }
 
         return $query->whereRaw('1 = 0');

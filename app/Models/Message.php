@@ -72,10 +72,20 @@ class Message extends Model
             return $query;
         }
 
-        if ($user->hasRole(UserRole::Collector->value)) {
+        if ($user->isCollectorOnly()) {
             $areaIds = $user->assignedAreas()->pluck('areas.id');
 
             return $query->whereHas('customer', fn (Builder $q) => $q->whereIn('area_id', $areaIds));
+        }
+
+        if ($user->can('whatsapp.send') || $user->can('whatsapp.send_invoice')) {
+            if ($user->isAreaScoped()) {
+                $areaIds = $user->assignedAreas()->pluck('areas.id');
+
+                return $query->whereHas('customer', fn (Builder $q) => $q->whereIn('area_id', $areaIds));
+            }
+
+            return $query;
         }
 
         return $query->whereRaw('1 = 0');

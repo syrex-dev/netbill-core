@@ -29,7 +29,7 @@ class RouterSyncPage extends Page
 
     protected static ?string $title = 'Sinkronisasi Pelanggan & Router MikroTik';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 4;
 
     public string $routerId = '';
 
