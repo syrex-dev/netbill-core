@@ -12,12 +12,14 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Icons\Heroicon;
+use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
@@ -32,6 +34,12 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             ->darkMode(true)
             ->sidebarCollapsibleOnDesktop()
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn (): HtmlString => new HtmlString(
+                    '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=2" />'
+                ),
+            )
             ->colors([
                 'primary' => Color::Sky,
             ])
@@ -42,14 +50,19 @@ class AdminPanelProvider extends PanelProvider
                     ->icon(Heroicon::OutlinedBanknotes),
                 NavigationGroup::make('WhatsApp')
                     ->icon(Heroicon::OutlinedChatBubbleLeftRight),
-                NavigationGroup::make('Keuangan & Laporan')
-                    ->icon(Heroicon::OutlinedChartBar),
                 NavigationGroup::make('Operasional')
                     ->icon(Heroicon::OutlinedWrenchScrewdriver),
+                NavigationGroup::make('Hotspot & Voucher')
+                    ->icon(Heroicon::OutlinedTicket)
+                    ->collapsed(),
+                NavigationGroup::make('Keuangan & Laporan')
+                    ->icon(Heroicon::OutlinedChartBar),
                 NavigationGroup::make('Master Data')
-                    ->icon(Heroicon::OutlinedSquares2x2),
+                    ->icon(Heroicon::OutlinedSquares2x2)
+                    ->collapsed(),
                 NavigationGroup::make('Pengaturan')
-                    ->icon(Heroicon::OutlinedCog6Tooth),
+                    ->icon(Heroicon::OutlinedCog6Tooth)
+                    ->collapsed(),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

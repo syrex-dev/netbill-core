@@ -26,7 +26,7 @@ class ExportData extends Page
 
     protected static ?string $title = 'Ekspor Data Excel';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 5;
 
     public string $customerStatus = '';
 

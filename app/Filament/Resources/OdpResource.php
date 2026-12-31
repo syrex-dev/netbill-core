@@ -27,7 +27,7 @@ class OdpResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMapPin;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Pelanggan';
+    protected static string|UnitEnum|null $navigationGroup = 'Operasional';
 
     protected static ?string $modelLabel = 'ODP';
 
@@ -35,7 +35,7 @@ class OdpResource extends Resource
 
     protected static ?string $navigationLabel = 'ODP & Port';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 3;
 
     public static function canViewAny(): bool
     {

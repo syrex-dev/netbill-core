@@ -22,7 +22,7 @@ class CommissionReportPage extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedReceiptPercent;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Laporan';
+    protected static string|UnitEnum|null $navigationGroup = 'Keuangan & Laporan';
 
     protected static ?string $navigationLabel = 'Komisi Kolektor & Reseller';
 

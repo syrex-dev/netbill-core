@@ -9,6 +9,8 @@ class MonthlyIncomeChart extends ChartWidget
 {
     protected ?string $heading = 'Grafik Pemasukan 12 Bulan Terakhir';
 
+    protected ?string $maxHeight = '260px';
+
     protected static ?int $sort = 2;
 
     protected int|string|array $columnSpan = 'full';
@@ -27,10 +29,10 @@ class MonthlyIncomeChart extends ChartWidget
                 [
                     'label' => 'Pemasukan (Rp)',
                     'data' => $data['values'],
+                    'backgroundColor' => 'rgba(2, 132, 199, 0.72)',
                     'borderColor' => '#0284c7',
-                    'backgroundColor' => 'rgba(2, 132, 199, 0.15)',
-                    'fill' => true,
-                    'tension' => 0.3,
+                    'borderWidth' => 1,
+                    'borderRadius' => 6,
                 ],
             ],
             'labels' => $data['labels'],
@@ -39,6 +41,6 @@ class MonthlyIncomeChart extends ChartWidget
 
     protected function getType(): string
     {
-        return 'line';
+        return 'bar';
     }
 }

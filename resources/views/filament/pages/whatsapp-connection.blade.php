@@ -28,8 +28,13 @@
                 </div>
 
                 @if ($connection['error'])
-                    <div class="rounded-lg bg-danger-50 p-3 text-sm text-danger-700 dark:bg-danger-950/50 dark:text-danger-300">
-                        {{ $connection['error'] }}
+                    <div class="rounded-lg border border-danger-200 bg-danger-50 p-3 text-sm text-danger-700">
+                        <div class="font-semibold">Layanan WhatsApp (WAHA) belum terjangkau</div>
+                        <div class="mt-1 text-xs">Pastikan container WAHA aktif di WSL Ubuntu, atau aktifkan mode simulasi (<code>WAHA_DRIVER=fake</code>) di <code>.env</code> untuk pengujian offline.</div>
+                        <details class="mt-2 text-xs">
+                            <summary class="cursor-pointer font-medium">Lihat detail teknis</summary>
+                            <div class="mt-1 font-mono">{{ $connection['error'] }}</div>
+                        </details>
                     </div>
                 @endif
 

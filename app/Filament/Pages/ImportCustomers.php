@@ -34,7 +34,7 @@ class ImportCustomers extends Page
 
     protected static ?string $title = 'Impor Pelanggan';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 4;
 
     /** @var int 1=Unggah, 2=Pemetaan Kolom, 3=Pratinjau & Konfirmasi */
     public int $step = 1;

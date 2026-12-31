@@ -19,7 +19,7 @@ class ReportsPage extends Page
 
     protected static string|UnitEnum|null $navigationGroup = 'Keuangan & Laporan';
 
-    protected static ?string $navigationLabel = 'Laporan';
+    protected static ?string $navigationLabel = 'Laporan Keuangan';
 
     protected static ?string $title = 'Laporan Keuangan & Operasional';
 

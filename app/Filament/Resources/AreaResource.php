@@ -30,7 +30,7 @@ class AreaResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Wilayah & ODP';
 
-    protected static ?string $navigationLabel = 'Wilayah & ODP';
+    protected static ?string $navigationLabel = 'Wilayah';
 
     protected static ?int $navigationSort = 1;
 

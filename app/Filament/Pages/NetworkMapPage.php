@@ -19,13 +19,13 @@ class NetworkMapPage extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMap;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Pelanggan';
+    protected static string|UnitEnum|null $navigationGroup = 'Operasional';
 
     protected static ?string $navigationLabel = 'Peta Pelanggan & ODP';
 
     protected static ?string $title = 'Peta Sebaran Pelanggan & ODP';
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 4;
 
     public static function canAccess(): bool
     {

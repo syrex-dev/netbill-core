@@ -11,6 +11,7 @@ use App\Support\Money;
 use App\Support\PhoneNormalizer;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
@@ -240,16 +241,18 @@ class CustomerResource extends Resource
                     ->label('Kode')
                     ->searchable()
                     ->sortable()
-                    ->copyable(),
+                    ->copyable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('name')
                     ->label('Nama Pelanggan')
                     ->searchable()
                     ->sortable()
-                    ->description(fn (Customer $record): string => $record->address),
+                    ->description(fn (Customer $record): string => $record->code.' · '.$record->phone),
                 TextColumn::make('phone')
                     ->label('WhatsApp')
                     ->searchable()
-                    ->copyable(),
+                    ->copyable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('area.name')
                     ->label('Wilayah')
                     ->sortable()
@@ -307,72 +310,74 @@ class CustomerResource extends Resource
                     ->label('Kecuali Isolir'),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-                Action::make('isolate')
-                    ->label('Isolir')
-                    ->icon(Heroicon::OutlinedNoSymbol)
-                    ->color('warning')
-                    ->requiresConfirmation()
-                    ->authorize(fn (Customer $record): bool => auth()->user()?->can('update', $record) ?? false)
-                    ->visible(fn (Customer $record): bool => $record->status === CustomerStatus::Active
-                        && ! $record->isolation_exempt
-                        && (auth()->user()?->can('customers.update') ?? false))
-                    ->action(function (Customer $record): void {
-                        abort_unless(auth()->user()?->can('update', $record) ?? false, 403);
-                        $res = app(\App\Services\MikroTik\IsolationService::class)->isolateCustomer($record, auth()->user());
-                        Notification::make()
-                            ->title($res['success'] ? "Pelanggan {$record->name} diisolir" : 'Gagal isolir')
-                            ->body($res['message'])
-                            ->{$res['success'] ? 'success' : 'danger'}()
-                            ->send();
-                    }),
-                Action::make('unisolate')
-                    ->label('Buka Isolir')
-                    ->icon(Heroicon::OutlinedCheckCircle)
-                    ->color('success')
-                    ->requiresConfirmation()
-                    ->authorize(fn (Customer $record): bool => auth()->user()?->can('update', $record) ?? false)
-                    ->visible(fn (Customer $record): bool => $record->status === CustomerStatus::Isolated
-                        && (auth()->user()?->can('customers.update') ?? false))
-                    ->action(function (Customer $record): void {
-                        abort_unless(auth()->user()?->can('update', $record) ?? false, 403);
-                        $res = app(\App\Services\MikroTik\IsolationService::class)->unisolateCustomer($record, auth()->user());
-                        Notification::make()
-                            ->title($res['success'] ? "Isolir {$record->name} dibuka" : 'Gagal buka isolir')
-                            ->body($res['message'])
-                            ->{$res['success'] ? 'success' : 'danger'}()
-                            ->send();
-                    }),
-                Action::make('sync_router')
-                    ->label('Sinkron Router')
-                    ->icon(Heroicon::OutlinedArrowsRightLeft)
-                    ->color('info')
-                    ->authorize(fn (): bool => auth()->user()?->can('routers.manage') ?? false)
-                    ->visible(fn (Customer $record): bool => filled($record->pppoe_username)
-                        && (auth()->user()?->can('routers.manage') ?? false))
-                    ->form([
-                        Select::make('sync_action')
-                            ->label('Aksi ke Router MikroTik')
-                            ->options([
-                                'create' => 'Buat PPPoE Secret Baru',
-                                'update_profile' => 'Samakan Profil PPPoE',
-                                'disable' => 'Nonaktifkan Secret (Jangan Hapus)',
-                                'enable' => 'Aktifkan Kembali Secret',
-                            ])
-                            ->default(fn (Customer $record): string => $record->status === CustomerStatus::Stopped ? 'disable' : 'update_profile')
-                            ->required(),
-                    ])
-                    ->requiresConfirmation()
-                    ->action(function (Customer $record, array $data): void {
-                        abort_unless(auth()->user()?->can('routers.manage') ?? false, 403);
-                        \App\Jobs\SyncCustomerToRouterJob::dispatch($record->id, $data['sync_action'], auth()->id());
-                        Notification::make()
-                            ->title("Sinkronisasi router untuk {$record->name} diantrekan")
-                            ->body('Hasil perintah dapat dipantau pada menu Log MikroTik.')
-                            ->success()
-                            ->send();
-                    }),
+                ViewAction::make()->iconButton()->tooltip('Lihat Detail'),
+                EditAction::make()->iconButton()->tooltip('Ubah'),
+                ActionGroup::make([
+                    Action::make('isolate')
+                        ->label('Isolir')
+                        ->icon(Heroicon::OutlinedNoSymbol)
+                        ->color('warning')
+                        ->requiresConfirmation()
+                        ->authorize(fn (Customer $record): bool => auth()->user()?->can('update', $record) ?? false)
+                        ->visible(fn (Customer $record): bool => $record->status === CustomerStatus::Active
+                            && ! $record->isolation_exempt
+                            && (auth()->user()?->can('customers.update') ?? false))
+                        ->action(function (Customer $record): void {
+                            abort_unless(auth()->user()?->can('update', $record) ?? false, 403);
+                            $res = app(\App\Services\MikroTik\IsolationService::class)->isolateCustomer($record, auth()->user());
+                            Notification::make()
+                                ->title($res['success'] ? "Pelanggan {$record->name} diisolir" : 'Gagal isolir')
+                                ->body($res['message'])
+                                ->{$res['success'] ? 'success' : 'danger'}()
+                                ->send();
+                        }),
+                    Action::make('unisolate')
+                        ->label('Buka Isolir')
+                        ->icon(Heroicon::OutlinedCheckCircle)
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->authorize(fn (Customer $record): bool => auth()->user()?->can('update', $record) ?? false)
+                        ->visible(fn (Customer $record): bool => $record->status === CustomerStatus::Isolated
+                            && (auth()->user()?->can('customers.update') ?? false))
+                        ->action(function (Customer $record): void {
+                            abort_unless(auth()->user()?->can('update', $record) ?? false, 403);
+                            $res = app(\App\Services\MikroTik\IsolationService::class)->unisolateCustomer($record, auth()->user());
+                            Notification::make()
+                                ->title($res['success'] ? "Isolir {$record->name} dibuka" : 'Gagal buka isolir')
+                                ->body($res['message'])
+                                ->{$res['success'] ? 'success' : 'danger'}()
+                                ->send();
+                        }),
+                    Action::make('sync_router')
+                        ->label('Sinkron Router')
+                        ->icon(Heroicon::OutlinedArrowsRightLeft)
+                        ->color('info')
+                        ->authorize(fn (): bool => auth()->user()?->can('routers.manage') ?? false)
+                        ->visible(fn (Customer $record): bool => filled($record->pppoe_username)
+                            && (auth()->user()?->can('routers.manage') ?? false))
+                        ->form([
+                            Select::make('sync_action')
+                                ->label('Aksi ke Router MikroTik')
+                                ->options([
+                                    'create' => 'Buat PPPoE Secret Baru',
+                                    'update_profile' => 'Samakan Profil PPPoE',
+                                    'disable' => 'Nonaktifkan Secret (Jangan Hapus)',
+                                    'enable' => 'Aktifkan Kembali Secret',
+                                ])
+                                ->default(fn (Customer $record): string => $record->status === CustomerStatus::Stopped ? 'disable' : 'update_profile')
+                                ->required(),
+                        ])
+                        ->requiresConfirmation()
+                        ->action(function (Customer $record, array $data): void {
+                            abort_unless(auth()->user()?->can('routers.manage') ?? false, 403);
+                            \App\Jobs\SyncCustomerToRouterJob::dispatch($record->id, $data['sync_action'], auth()->id());
+                            Notification::make()
+                                ->title("Sinkronisasi router untuk {$record->name} diantrekan")
+                                ->body('Hasil perintah dapat dipantau pada menu Log MikroTik.')
+                                ->success()
+                                ->send();
+                        }),
+                ])->tooltip('Aksi Lainnya'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

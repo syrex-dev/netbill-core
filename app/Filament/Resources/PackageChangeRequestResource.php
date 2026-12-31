@@ -33,7 +33,7 @@ class PackageChangeRequestResource extends Resource
 
     protected static ?string $navigationLabel = 'Ajuan Ganti Paket';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 3;
 
     public static function canViewAny(): bool
     {

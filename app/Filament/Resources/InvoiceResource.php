@@ -14,6 +14,7 @@ use App\Services\Billing\PaymentService;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
@@ -224,7 +225,8 @@ class InvoiceResource extends Resource
                     ->label('No. Tagihan')
                     ->searchable()
                     ->sortable()
-                    ->copyable(),
+                    ->copyable()
+                    ->toggleable(),
                 TextColumn::make('customer.name')
                     ->label('Pelanggan')
                     ->searchable()
@@ -233,7 +235,7 @@ class InvoiceResource extends Resource
                 TextColumn::make('type')
                     ->label('Jenis')
                     ->formatStateUsing(fn (InvoiceType $state): string => $state->label())
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('period')
                     ->label('Periode')
                     ->placeholder('-')
@@ -250,7 +252,8 @@ class InvoiceResource extends Resource
                 TextColumn::make('paid_amount')
                     ->label('Dibayar')
                     ->formatStateUsing(fn ($state): string => Money::formatRupiah($state))
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('remaining_amount')
                     ->label('Sisa')
                     ->formatStateUsing(fn ($state): string => Money::formatRupiah($state)),
@@ -274,43 +277,13 @@ class InvoiceResource extends Resource
                     ->query(fn (Builder $query): Builder => $query->overdue()),
             ])
             ->recordActions([
-                ViewAction::make(),
-                Action::make('send_wa')
-                    ->label('Kirim WA')
-                    ->icon(Heroicon::OutlinedChatBubbleLeftRight)
-                    ->color('info')
-                    ->authorize(fn (Invoice $record): bool => (auth()->user()?->can('view', $record) ?? false)
-                        && (auth()->user()?->can('whatsapp.send') || auth()->user()?->can('whatsapp.send_invoice')))
-                    ->visible(fn (Invoice $record): bool => in_array($record->status, [InvoiceStatus::Unpaid, InvoiceStatus::Partial], true)
-                        && (auth()->user()?->can('whatsapp.send') || auth()->user()?->can('whatsapp.send_invoice')))
-                    ->action(function (Invoice $record): void {
-                        abort_unless((auth()->user()?->can('view', $record) ?? false)
-                            && (auth()->user()?->can('whatsapp.send') || auth()->user()?->can('whatsapp.send_invoice')), 403);
-                        $template = \App\Models\MessageTemplate::query()
-                            ->where('type', \App\Enums\MessageType::InvoiceCreated->value)
-                            ->first();
-                        $bodyTemplate = $template?->body ?? 'Halo {nama}, tagihan periode {periode} sebesar {total} jatuh tempo {jatuh_tempo}. Detail: {link_tagihan}';
-                        $service = app(\App\Services\WhatsApp\WhatsAppMessageService::class);
-                        $rendered = $service->renderTemplate($bodyTemplate, $record->customer, $record);
-
-                        $service->enqueue(
-                            customer: $record->customer,
-                            type: \App\Enums\MessageType::InvoiceCreated,
-                            body: $rendered,
-                            invoice: $record,
-                            template: $template,
-                            createdBy: auth()->id(),
-                        );
-
-                        Notification::make()
-                            ->title('Pesan tagihan ditambahkan ke antrean WhatsApp')
-                            ->success()
-                            ->send();
-                    }),
+                ViewAction::make()->iconButton()->tooltip('Lihat Detail'),
                 Action::make('record_payment')
                     ->label('Bayar')
                     ->icon(Heroicon::OutlinedBanknotes)
                     ->color('success')
+                    ->button()
+                    ->size('xs')
                     ->authorize(fn (Invoice $record): bool => (auth()->user()?->can('view', $record) ?? false)
                         && (auth()->user()?->can('payments.record') || auth()->user()?->can('payments.record_cash')))
                     ->visible(fn (Invoice $record): bool => in_array($record->status, [InvoiceStatus::Unpaid, InvoiceStatus::Partial], true)
@@ -375,38 +348,72 @@ class InvoiceResource extends Resource
                                 ->send();
                         }
                     }),
-                Action::make('cancel')
-                    ->label('Batal')
-                    ->icon(Heroicon::OutlinedXCircle)
-                    ->color('danger')
-                    ->authorize(fn (Invoice $record): bool => auth()->user()?->can('cancel', $record) ?? false)
-                    ->visible(fn (Invoice $record): bool => $record->status !== InvoiceStatus::Cancelled
-                        && $record->paid_amount === 0
-                        && (auth()->user()?->can('cancel', $record) ?? false))
-                    ->form([
-                        Textarea::make('reason')
-                            ->label('Alasan Pembatalan')
-                            ->required()
-                            ->maxLength(500),
-                    ])
-                    ->requiresConfirmation()
-                    ->action(function (Invoice $record, array $data): void {
-                        abort_unless((auth()->user()?->can('view', $record) ?? false)
-                            && (auth()->user()?->can('payments.record') || auth()->user()?->can('payments.record_cash')), 403);
-                        try {
-                            app(BillingService::class)->cancelInvoice($record, $data['reason'], auth()->id());
+                ActionGroup::make([
+                    Action::make('send_wa')
+                        ->label('Kirim WA')
+                        ->icon(Heroicon::OutlinedChatBubbleLeftRight)
+                        ->color('info')
+                        ->authorize(fn (Invoice $record): bool => (auth()->user()?->can('view', $record) ?? false)
+                            && (auth()->user()?->can('whatsapp.send') || auth()->user()?->can('whatsapp.send_invoice')))
+                        ->visible(fn (Invoice $record): bool => in_array($record->status, [InvoiceStatus::Unpaid, InvoiceStatus::Partial], true)
+                            && (auth()->user()?->can('whatsapp.send') || auth()->user()?->can('whatsapp.send_invoice')))
+                        ->action(function (Invoice $record): void {
+                            abort_unless((auth()->user()?->can('view', $record) ?? false)
+                                && (auth()->user()?->can('whatsapp.send') || auth()->user()?->can('whatsapp.send_invoice')), 403);
+                            $template = \App\Models\MessageTemplate::query()
+                                ->where('type', \App\Enums\MessageType::InvoiceCreated->value)
+                                ->first();
+                            $bodyTemplate = $template?->body ?? 'Halo {nama}, tagihan periode {periode} sebesar {total} jatuh tempo {jatuh_tempo}. Detail: {link_tagihan}';
+                            $service = app(\App\Services\WhatsApp\WhatsAppMessageService::class);
+                            $rendered = $service->renderTemplate($bodyTemplate, $record->customer, $record);
+
+                            $service->enqueue(
+                                customer: $record->customer,
+                                type: \App\Enums\MessageType::InvoiceCreated,
+                                body: $rendered,
+                                invoice: $record,
+                                template: $template,
+                                createdBy: auth()->id(),
+                            );
+
                             Notification::make()
-                                ->title('Tagihan dibatalkan')
+                                ->title('Pesan tagihan ditambahkan ke antrean WhatsApp')
                                 ->success()
                                 ->send();
-                        } catch (Throwable $e) {
-                            Notification::make()
-                                ->title('Gagal membatalkan tagihan')
-                                ->body($e->getMessage())
-                                ->danger()
-                                ->send();
-                        }
-                    }),
+                        }),
+                    Action::make('cancel')
+                        ->label('Batal')
+                        ->icon(Heroicon::OutlinedXCircle)
+                        ->color('danger')
+                        ->authorize(fn (Invoice $record): bool => auth()->user()?->can('cancel', $record) ?? false)
+                        ->visible(fn (Invoice $record): bool => $record->status !== InvoiceStatus::Cancelled
+                            && $record->paid_amount === 0
+                            && (auth()->user()?->can('cancel', $record) ?? false))
+                        ->form([
+                            Textarea::make('reason')
+                                ->label('Alasan Pembatalan')
+                                ->required()
+                                ->maxLength(500),
+                        ])
+                        ->requiresConfirmation()
+                        ->action(function (Invoice $record, array $data): void {
+                            abort_unless((auth()->user()?->can('view', $record) ?? false)
+                                && (auth()->user()?->can('payments.record') || auth()->user()?->can('payments.record_cash')), 403);
+                            try {
+                                app(BillingService::class)->cancelInvoice($record, $data['reason'], auth()->id());
+                                Notification::make()
+                                    ->title('Tagihan dibatalkan')
+                                    ->success()
+                                    ->send();
+                            } catch (Throwable $e) {
+                                Notification::make()
+                                    ->title('Gagal membatalkan tagihan')
+                                    ->body($e->getMessage())
+                                    ->danger()
+                                    ->send();
+                            }
+                        }),
+                ])->tooltip('Aksi Lainnya'),
             ]);
     }
 
