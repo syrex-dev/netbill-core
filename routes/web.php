@@ -19,6 +19,10 @@ Route::get('/tagihan/{token}', [PublicInvoiceController::class, 'show'])
     ->middleware('throttle:30,1')
     ->name('public.invoice.show');
 
+Route::get('/tagihan/{token}/pdf', [PublicInvoiceController::class, 'downloadPdf'])
+    ->middleware('throttle:30,1')
+    ->name('public.invoice.pdf');
+
 // Pendaftaran calon pelanggan online (tanpa login, rate limited)
 Route::get('/daftar', [PublicRegistrationController::class, 'show'])->name('public.register');
 Route::post('/daftar', [PublicRegistrationController::class, 'store'])

@@ -269,7 +269,7 @@
             <a href="{{ route('portal.login') }}" class="btn">Portal Pelanggan</a>
             <div class="toolbar-right">
                 <button type="button" class="btn" id="copyLinkBtn">Salin Tautan</button>
-                <button type="button" class="btn btn-primary" onclick="window.print()">Cetak / PDF</button>
+                <a href="{{ route('public.invoice.pdf', $invoice->public_token) }}" class="btn btn-primary">Unduh PDF Resmi</a>
             </div>
         </div>
 

@@ -55,8 +55,14 @@ class ViewInvoice extends ViewRecord
             Action::make('open_public')
                 ->label('Halaman Publik')
                 ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
-                ->color('info')
+                ->color('gray')
                 ->url(fn (): string => $record->public_url, true),
+
+            Action::make('download_pdf')
+                ->label('Unduh PDF Resmi')
+                ->icon(Heroicon::OutlinedDocumentArrowDown)
+                ->color('info')
+                ->url(fn (): string => route('public.invoice.pdf', $record->public_token)),
 
             Action::make('cancel_invoice')
                 ->label('Batalkan Tagihan')

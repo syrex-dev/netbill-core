@@ -175,7 +175,16 @@ test('public invoice page works without login and masks phone number', function 
         ->assertSee($invoice->number)
         ->assertSee('Pak Hendro')
         ->assertSee('Rp 125.000')
+        ->assertSee('Unduh PDF Resmi')
         ->assertDontSee('6281234567890');
+
+    // PDF resmi invoice (A4 formal via DomPDF, bukan screenshot halaman web)
+    $pdfRes = $this->get(route('public.invoice.pdf', ['token' => $invoice->public_token]))
+        ->assertSuccessful()
+        ->assertHeader('content-type', 'application/pdf');
+    expect($pdfRes->getContent())->toStartWith('%PDF-');
+
+    $this->get(route('public.invoice.pdf', ['token' => 'token-palsu-tidak-ada']))->assertNotFound();
 });
 
 test('receipt pdf download and collector area isolation work properly', function () {
