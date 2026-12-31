@@ -12,6 +12,7 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
@@ -34,11 +35,14 @@ class AdminPanelProvider extends PanelProvider
             ->brandName(config('app.name', 'TantriCell'))
             ->login()
             ->darkMode(true)
+            ->maxContentWidth(Width::Full)
+            ->sidebarWidth('16.5rem')
+            ->collapsedSidebarWidth('4.5rem')
             ->sidebarCollapsibleOnDesktop()
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): HtmlString => new HtmlString(
-                    '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=11" />'
+                    '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=12" />'
                     .'<link rel="stylesheet" href="'.asset('css/tantricell-select.css').'?v=1" />'
                 ),
             )

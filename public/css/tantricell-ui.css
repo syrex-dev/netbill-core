@@ -938,3 +938,48 @@
     justify-content: center !important;
     margin-inline: auto !important;
 }
+
+/* ---------- Balanced Desktop Density (fixes oversized 100% zoom feel) ---------- */
+@media (min-width: 1024px) {
+    html {
+        font-size: 14px;
+    }
+
+    .fi-main {
+        padding-inline: 1.5rem !important;
+    }
+
+    .fi-topbar {
+        height: 3.5rem !important;
+    }
+
+    .fi-page-header-main-ctn {
+        row-gap: 1.15rem !important;
+        padding-top: 1.15rem !important;
+        padding-bottom: 1.75rem !important;
+    }
+
+    .fi-header-heading {
+        font-size: 1.5rem !important;
+        line-height: 1.25 !important;
+    }
+
+    .fi-section-header {
+        padding: 0.85rem 1.15rem !important;
+    }
+
+    .fi-section-content {
+        padding: 1rem 1.15rem !important;
+    }
+
+    .fi-ta-cell {
+        padding-top: 0.5rem !important;
+        padding-bottom: 0.5rem !important;
+    }
+}
+
+@media (min-width: 1440px) {
+    .fi-main {
+        padding-inline: 2rem !important;
+    }
+}
