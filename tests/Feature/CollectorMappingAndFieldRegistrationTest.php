@@ -206,6 +206,28 @@ test('collector can record cash payment directly inside /lapangan and is blocked
         ->and($inv->fresh()->paid_amount)->toBe(150000);
 });
 
+test('field staff hitting /admin dashboard redirect cleanly to /lapangan and see unique quick tiles without Akun duplicate', function () {
+    $collector = cmUser(UserRole::Collector);
+    $tech = cmUser(UserRole::Technician);
+    $owner = cmUser(UserRole::Owner);
+
+    $this->actingAs($collector)->get('/admin')->assertRedirect(route('field.pwa'));
+    $this->actingAs($tech)->get('/admin')->assertRedirect(route('field.pwa'));
+    $this->actingAs($owner)->get('/admin')->assertSuccessful();
+
+    $this->actingAs($collector)
+        ->get('/lapangan')
+        ->assertSuccessful()
+        ->assertSee('Rute Peta')
+        ->assertDontSee('>Akun<', false);
+
+    $this->actingAs($tech)
+        ->get('/lapangan')
+        ->assertSuccessful()
+        ->assertSee('Riwayat')
+        ->assertDontSee('>Akun<', false);
+});
+
 test('logged-in collector submitting /daftar records registered_by and collector_id', function () {
     $collector = cmUser(UserRole::Collector);
 

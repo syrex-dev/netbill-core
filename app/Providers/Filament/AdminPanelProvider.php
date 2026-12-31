@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Http\Middleware\RedirectFieldStaffFromDashboard;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -42,7 +43,7 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): HtmlString => new HtmlString(
-                    '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=13" />'
+                    '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=14" />'
                     .'<link rel="stylesheet" href="'.asset('css/tantricell-select.css').'?v=1" />'
                     .'<link rel="stylesheet" href="'.asset('css/tantricell-auth.css').'?v=3" />'
                 ),
@@ -63,7 +64,8 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn (): HtmlString => new HtmlString(
-                    '<script src="'.asset('js/tantricell-select.js').'?v=2" defer></script>'
+                    view('filament.components.mobile-bottom-bar')->render()
+                    .'<script src="'.asset('js/tantricell-select.js').'?v=2" defer></script>'
                 ),
             )
             ->userMenuItems([
@@ -128,6 +130,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                RedirectFieldStaffFromDashboard::class,
             ]);
     }
 }

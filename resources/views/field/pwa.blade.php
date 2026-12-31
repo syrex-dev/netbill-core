@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#16325b">
+    <meta name="theme-color" content="#0c2f34">
     <link rel="manifest" href="/manifest.webmanifest">
     <title>{{ $businessName }}</title>
     <script>
@@ -19,48 +19,48 @@
     <style>
         :root,
         [data-theme="light"] {
-            --bg: #f6f8fb;
+            --bg: #f4f7f7;
             --surface: #ffffff;
-            --tile: #eef3f9;
-            --border: #e5eaf1;
-            --border-strong: #cbd5e1;
-            --text: #0f172a;
-            --muted: #64748b;
-            --navy: #16325b;
-            --navy-deep: #0f2444;
-            --accent: #f5b700;
-            --primary: #0369a1;
-            --primary-soft: #e6f2fa;
+            --tile: #edf5f4;
+            --border: #dde7e7;
+            --border-strong: #c5d6d6;
+            --text: #0d2124;
+            --muted: #5b7275;
+            --navy: #0c2f34;
+            --navy-deep: #071e22;
+            --accent: #2dd4bf;
+            --primary: #0f766e;
+            --primary-soft: #e0f5f2;
             --ok: #15803d;
             --ok-soft: #dcfce7;
             --warn: #b45309;
             --warn-soft: #fef3c7;
             --danger: #b91c1c;
             --danger-soft: #fee2e2;
-            --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.04);
+            --shadow-card: 0 2px 10px rgba(7, 30, 34, 0.045);
             --nav-bg: rgba(255, 255, 255, 0.98);
         }
         [data-theme="dark"] {
-            --bg: #0b0f17;
-            --surface: #131926;
-            --tile: #1b2436;
-            --border: #232f45;
-            --border-strong: #334155;
-            --text: #f1f5f9;
-            --muted: #94a3b8;
-            --navy: #16325b;
-            --navy-deep: #0f2444;
-            --accent: #fbbf24;
-            --primary: #0284c7;
-            --primary-soft: rgba(2, 132, 199, 0.2);
+            --bg: #081214;
+            --surface: #0f1d20;
+            --tile: #14282c;
+            --border: #1e373c;
+            --border-strong: #2b4a50;
+            --text: #ecfeff;
+            --muted: #84a7ab;
+            --navy: #0f3a40;
+            --navy-deep: #082327;
+            --accent: #2dd4bf;
+            --primary: #14b8a6;
+            --primary-soft: rgba(20, 184, 166, 0.18);
             --ok: #16a34a;
             --ok-soft: rgba(22, 163, 74, 0.2);
             --warn: #f59e0b;
             --warn-soft: rgba(245, 158, 11, 0.2);
             --danger: #ef4444;
             --danger-soft: rgba(239, 68, 68, 0.22);
-            --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.28);
-            --nav-bg: rgba(19, 25, 38, 0.98);
+            --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.34);
+            --nav-bg: rgba(15, 29, 32, 0.98);
         }
 
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -345,27 +345,33 @@
             text-align: center;
         }
         .quick-tile {
-            width: 58px;
-            height: 58px;
-            border-radius: 18px;
-            background: var(--tile);
-            border: 1px solid var(--border);
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            background: var(--surface);
+            border: 1.5px solid var(--border);
             display: inline-flex;
             align-items: center;
             justify-content: center;
             box-shadow: var(--shadow-card);
-            transition: transform 0.12s ease;
+            transition: transform 0.12s ease, border-color 0.15s ease;
         }
-        .quick-item:active .quick-tile { transform: scale(0.95); }
-        .quick-tile svg { width: 24px; height: 24px; }
-        .quick-lbl { font-size: 12.5px; font-weight: 600; color: var(--text); line-height: 1.2; }
-        .ic-blue { color: #0369a1; }
-        .ic-amber { color: #d97706; }
-        .ic-green { color: #15803d; }
-        .ic-red { color: #dc2626; }
-        .ic-indigo { color: #4338ca; }
-        .ic-navy { color: #1e3a5f; }
-        [data-theme="dark"] .ic-navy { color: #93c5fd; }
+        .quick-item:hover .quick-tile { border-color: var(--primary); }
+        .quick-item:active .quick-tile { transform: scale(0.94); }
+        .quick-tile svg { width: 23px; height: 23px; }
+        .quick-lbl { font-size: 12.2px; font-weight: 600; color: var(--text); line-height: 1.2; }
+        .ic-blue { color: #0f766e; background: #e6f6f4; border-color: #c2e7e2; }
+        .ic-amber { color: #b45309; background: #fef6e6; border-color: #f4dfae; }
+        .ic-green { color: #15803d; background: #eaf7ee; border-color: #c3e6ce; }
+        .ic-red { color: #b91c1c; background: #fdeeee; border-color: #f5cccc; }
+        .ic-indigo { color: #0369a1; background: #eaf4fb; border-color: #c4dfef; }
+        .ic-navy { color: #0c2f34; background: #e8efef; border-color: #cad9d9; }
+        [data-theme="dark"] .ic-blue { color: #2dd4bf; background: rgba(45, 212, 191, 0.12); border-color: rgba(45, 212, 191, 0.25); }
+        [data-theme="dark"] .ic-amber { color: #fbbf24; background: rgba(251, 191, 36, 0.12); border-color: rgba(251, 191, 36, 0.25); }
+        [data-theme="dark"] .ic-green { color: #4ade80; background: rgba(74, 222, 128, 0.12); border-color: rgba(74, 222, 128, 0.25); }
+        [data-theme="dark"] .ic-red { color: #f87171; background: rgba(248, 113, 113, 0.12); border-color: rgba(248, 113, 113, 0.25); }
+        [data-theme="dark"] .ic-indigo { color: #38bdf8; background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.25); }
+        [data-theme="dark"] .ic-navy { color: #5eead4; background: rgba(94, 234, 212, 0.1); border-color: rgba(94, 234, 212, 0.22); }
 
         /* Section headers */
         .sec-head {
@@ -583,6 +589,7 @@
             gap: 4px;
         }
         .nav-tab {
+            position: relative;
             background: transparent;
             border: none;
             color: var(--muted);
@@ -590,24 +597,37 @@
             flex-direction: column;
             align-items: center;
             gap: 3px;
-            padding: 3px 4px;
+            padding: 6px 4px 2px;
             font-size: 11px;
             font-weight: 600;
             cursor: pointer;
         }
-        .nav-icon-wrap {
-            width: 48px;
-            height: 28px;
+        .nav-tab::before {
+            content: "";
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 2.5px;
             border-radius: 999px;
+            background: var(--primary);
+            transition: width 0.18s ease;
+        }
+        .nav-tab.is-active::before {
+            width: 28px;
+        }
+        .nav-icon-wrap {
+            width: 36px;
+            height: 24px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            transition: background-color 0.15s ease;
         }
-        .nav-icon-wrap svg { width: 20px; height: 20px; }
-        .nav-tab.is-active { color: var(--navy); }
-        [data-theme="dark"] .nav-tab.is-active { color: #7dd3fc; }
-        .nav-tab.is-active .nav-icon-wrap { background: var(--tile); }
+        .nav-icon-wrap svg { width: 21px; height: 21px; }
+        .nav-tab.is-active { color: var(--primary); }
+        [data-theme="dark"] .nav-tab.is-active { color: var(--accent); }
+        [data-theme="dark"] .nav-tab.is-active::before { background: var(--accent); }
 
         /* Slide-up Bottom Sheet Modal (Quick Cash Payment) */
         .sheet-backdrop {
@@ -770,11 +790,11 @@
                             <span class="quick-lbl">Panel Admin</span>
                         </a>
                     @else
-                        <button type="button" class="quick-item" data-go="profil">
-                            <span class="quick-tile ic-navy">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                        <button type="button" class="quick-item" data-go="rute">
+                            <span class="quick-tile ic-red">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
                             </span>
-                            <span class="quick-lbl">Akun</span>
+                            <span class="quick-lbl">Rute Peta</span>
                         </button>
                     @endif
                 @else
@@ -808,11 +828,11 @@
                         </span>
                         <span class="quick-lbl">Perangkat</span>
                     </a>
-                    <button type="button" class="quick-item" data-go="profil">
+                    <button type="button" class="quick-item" data-go="riwayat">
                         <span class="quick-tile ic-navy">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                         </span>
-                        <span class="quick-lbl">Akun</span>
+                        <span class="quick-lbl">Riwayat</span>
                     </button>
                 @endif
             </div>
@@ -1045,6 +1065,75 @@
                 </div>
             </section>
         @endif
+
+        {{-- ==================== VIEW: RUTE PETA (KOLEKTOR) ==================== --}}
+        @if ($canSeeBilling)
+            <section class="view" data-view="rute">
+                <div class="back-row">
+                    <button type="button" class="back-btn" data-go="beranda" aria-label="Kembali">&larr;</button>
+                    <h2>Rute Peta Pelanggan</h2>
+                </div>
+                @php
+                    $mappedCustomers = $allMyCustomers->filter(fn ($c) => $c->latitude !== null && $c->longitude !== null);
+                @endphp
+                <div class="stack grid-2">
+                    @forelse ($mappedCustomers as $cust)
+                        <article class="card">
+                            <div class="card-top">
+                                <span class="code-pill">{{ $cust->code }}</span>
+                                <span class="status-pill {{ $cust->status === \App\Enums\CustomerStatus::Isolated ? 'st-danger' : 'st-ok' }}">
+                                    {{ $cust->status->label() }}
+                                </span>
+                            </div>
+                            <div>
+                                <div class="card-title">{{ $cust->name }}</div>
+                                <div class="card-sub">{{ $cust->area?->name ?? '-' }} · {{ $cust->address }}</div>
+                            </div>
+                            <div class="card-actions">
+                                <a class="btn btn-pay" href="https://maps.google.com/?q={{ $cust->latitude }},{{ $cust->longitude }}" target="_blank" rel="noopener">Buka Maps</a>
+                                <a class="btn btn-wa" href="https://wa.me/{{ $cust->phone }}" target="_blank" rel="noopener">WA</a>
+                            </div>
+                        </article>
+                    @empty
+                        <div class="empty">
+                            <strong>Belum ada titik GPS pelanggan.</strong>
+                            Tambahkan koordinat GPS di data pelanggan agar muncul di rute penagihan.
+                        </div>
+                    @endforelse
+                </div>
+            </section>
+        @endif
+
+        {{-- ==================== VIEW: RIWAYAT (TEKNISI) ==================== --}}
+        <section class="view" data-view="riwayat">
+            <div class="back-row">
+                <button type="button" class="back-btn" data-go="beranda" aria-label="Kembali">&larr;</button>
+                <h2>Riwayat Kerja</h2>
+            </div>
+            <div class="card">
+                <div class="kv-row">
+                    <span class="k">Tiket Selesai Bulan Ini</span>
+                    <span class="v">{{ $resolvedMonthCount }} tiket</span>
+                </div>
+                <div class="kv-row">
+                    <span class="k">Pendaftaran Diajukan</span>
+                    <span class="v">{{ $myLeads->count() }} calon pelanggan</span>
+                </div>
+            </div>
+            @if ($myLeads->isNotEmpty())
+                <div class="stack">
+                    @foreach ($myLeads as $lead)
+                        <div class="card">
+                            <div class="card-top">
+                                <span class="card-title">{{ $lead->name }}</span>
+                                <span class="status-pill st-info">{{ $lead->status_label }}</span>
+                            </div>
+                            <div class="card-sub">{{ $lead->area?->name ?? '-' }} · {{ $lead->address }}</div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </section>
 
         {{-- ==================== VIEW: DAFTAR PASANG BARU ==================== --}}
         <section class="view" data-view="daftar">
@@ -1347,7 +1436,9 @@
                 navTabs.forEach((t) => {
                     const active = t.dataset.go === name
                         || (name === 'setoran' && t.dataset.go === 'beranda')
-                        || (name === 'pelanggan' && t.dataset.go === 'beranda');
+                        || (name === 'pelanggan' && t.dataset.go === 'beranda')
+                        || (name === 'rute' && t.dataset.go === 'beranda')
+                        || (name === 'riwayat' && t.dataset.go === 'beranda');
                     t.classList.toggle('is-active', active);
                 });
                 if (history.replaceState) {

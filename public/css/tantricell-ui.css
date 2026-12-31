@@ -992,3 +992,57 @@
         padding-inline: 2rem !important;
     }
 }
+
+/* ---------- Mobile-only Bottom Bar for Owner/Admin (no drawer needed for core ops) ---------- */
+.tc-mobile-admin-bar {
+    display: none;
+}
+
+@media (max-width: 1023px) {
+    .tc-mobile-admin-bar {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 40;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        background-color: var(--tc-bg);
+        border-top: 1px solid var(--tc-border);
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+        box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    .tc-mobile-admin-bar a {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        padding: 5px 4px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--tc-text-soft);
+        text-decoration: none;
+        border-radius: 8px;
+    }
+
+    .tc-mobile-admin-bar a svg {
+        width: 19px;
+        height: 19px;
+    }
+
+    .tc-mobile-admin-bar a.is-active {
+        color: #0f766e;
+        background-color: rgba(15, 118, 110, 0.08);
+    }
+
+    .dark .tc-mobile-admin-bar a.is-active {
+        color: #2dd4bf;
+        background-color: rgba(45, 212, 191, 0.12);
+    }
+
+    .fi-main {
+        padding-bottom: calc(74px + env(safe-area-inset-bottom)) !important;
+    }
+}
