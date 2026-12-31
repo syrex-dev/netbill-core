@@ -378,19 +378,20 @@
     font-weight: 500;
 }
 
-/* Equal-height symmetric RBAC module cards */
-.tc-rbac-grid {
+/* Equal-height symmetric RBAC module cards (matches Filament 5 Grid -> .fi-grid -> .fi-grid-col -> .fi-sc-section -> .fi-section) */
+.tc-rbac-grid .fi-grid {
     align-items: stretch !important;
 }
 
-.tc-rbac-grid > .fi-grid-col {
+.tc-rbac-grid .fi-grid-col {
     display: flex !important;
     flex-direction: column !important;
+    height: 100% !important;
 }
 
-.tc-rbac-grid > .fi-grid-col > .fi-sc-section,
-.tc-rbac-grid > .fi-grid-col > .fi-sc-component,
-.tc-rbac-grid > .fi-grid-col .fi-section {
+.tc-rbac-grid .fi-grid-col > *,
+.tc-rbac-grid .fi-sc-section,
+.tc-rbac-grid .fi-sc-section > .fi-section {
     display: flex !important;
     flex-direction: column !important;
     flex: 1 1 auto !important;
