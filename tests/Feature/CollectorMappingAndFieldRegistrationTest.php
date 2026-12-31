@@ -228,6 +228,42 @@ test('field staff hitting /admin dashboard redirect cleanly to /lapangan and see
         ->assertDontSee('>Akun<', false);
 });
 
+test('field app computes EWS levels, due-day filter options, notification sheet, and pre-filled WA reminders', function () {
+    $area = Area::factory()->create(['name' => 'Griya Asri']);
+    $pkg = Package::factory()->create(['price' => 150000]);
+    $collector = cmUser(UserRole::Collector);
+    $collector->assignedAreas()->attach($area);
+
+    // 1. Kritis (telat 10 hari >= grace 7)
+    $cCrit = Customer::factory()->create(['name' => 'Pak Kritis', 'area_id' => $area->id, 'collector_id' => $collector->id, 'package_id' => $pkg->id, 'due_day' => 5]);
+    Invoice::query()->create(['number' => 'INV/EWS/01', 'customer_id' => $cCrit->id, 'type' => 'monthly', 'period' => '2026-12', 'due_date' => now()->subDays(10)->toDateString(), 'subtotal' => 150000, 'discount_amount' => 0, 'total' => 150000, 'paid_amount' => 0, 'status' => InvoiceStatus::Unpaid, 'public_token' => 'tok_ews_01', 'issued_at' => now()->subDays(15)]);
+
+    // 2. Warning (telat 3 hari, sisa 4 hari isolir)
+    $cWarn = Customer::factory()->create(['name' => 'Bu Telat', 'area_id' => $area->id, 'collector_id' => $collector->id, 'package_id' => $pkg->id, 'due_day' => 10]);
+    Invoice::query()->create(['number' => 'INV/EWS/02', 'customer_id' => $cWarn->id, 'type' => 'monthly', 'period' => '2026-12', 'due_date' => now()->subDays(3)->toDateString(), 'subtotal' => 150000, 'discount_amount' => 0, 'total' => 150000, 'paid_amount' => 0, 'status' => InvoiceStatus::Unpaid, 'public_token' => 'tok_ews_02', 'issued_at' => now()->subDays(10)]);
+
+    // 3. JT Hari Ini
+    $cToday = Customer::factory()->create(['name' => 'Mas HariIni', 'area_id' => $area->id, 'collector_id' => $collector->id, 'package_id' => $pkg->id, 'due_day' => now()->day]);
+    Invoice::query()->create(['number' => 'INV/EWS/03', 'customer_id' => $cToday->id, 'type' => 'monthly', 'period' => '2027-01', 'due_date' => now()->toDateString(), 'subtotal' => 150000, 'discount_amount' => 0, 'total' => 150000, 'paid_amount' => 0, 'status' => InvoiceStatus::Unpaid, 'public_token' => 'tok_ews_03', 'issued_at' => now()->subDays(7)]);
+
+    // 4. H-2 (soon)
+    $cSoon = Customer::factory()->create(['name' => 'Mba Segera', 'area_id' => $area->id, 'collector_id' => $collector->id, 'package_id' => $pkg->id, 'due_day' => 25]);
+    Invoice::query()->create(['number' => 'INV/EWS/04', 'customer_id' => $cSoon->id, 'type' => 'monthly', 'period' => '2027-01', 'due_date' => now()->addDays(2)->toDateString(), 'subtotal' => 150000, 'discount_amount' => 0, 'total' => 150000, 'paid_amount' => 0, 'status' => InvoiceStatus::Unpaid, 'public_token' => 'tok_ews_04', 'issued_at' => now()->subDays(5)]);
+
+    $this->actingAs($collector)
+        ->get('/lapangan')
+        ->assertSuccessful()
+        ->assertSee('Kritis · telat 10 hr')
+        ->assertSee('Telat 3 hr · sisa 4 hr isolir')
+        ->assertSee('Jatuh tempo hari ini')
+        ->assertSee('H-2 · Segera JT')
+        ->assertSee('Tanggal 5 (1)')
+        ->assertSee('Tanggal 10 (1)')
+        ->assertSee('Tanggal 25 (1)')
+        ->assertSee('?text=', false)
+        ->assertSee('Notifikasi &amp; Peringatan Dini', false);
+});
+
 test('logged-in collector submitting /daftar records registered_by and collector_id', function () {
     $collector = cmUser(UserRole::Collector);
 

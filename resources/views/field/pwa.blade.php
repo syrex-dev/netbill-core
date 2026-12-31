@@ -557,6 +557,77 @@
         .kv-row .k { color: var(--muted); }
         .kv-row .v { font-weight: 700; text-align: right; }
 
+        /* EWS Filter Row & Live Totals */
+        .filter-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .filter-select {
+            height: 38px;
+            padding: 0 10px;
+            border-radius: 10px;
+            border: 1px solid var(--border-strong);
+            background: var(--surface);
+            color: var(--text);
+            font-size: 12.5px;
+            font-weight: 600;
+            font-family: inherit;
+        }
+        .live-summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 9px 12px;
+            border-radius: 10px;
+            background: var(--tile);
+            border: 1px solid var(--border);
+            font-size: 12.5px;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+        }
+        .live-summary strong { color: var(--text); font-weight: 800; }
+        .ews-strip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 11px 13px;
+            border-radius: 14px;
+            background: var(--warn-soft);
+            border: 1px solid rgba(180, 83, 9, 0.2);
+            color: var(--warn);
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .ews-strip.is-critical {
+            background: var(--danger-soft);
+            border-color: rgba(185, 28, 28, 0.22);
+            color: var(--danger);
+        }
+        .notif-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 13px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            cursor: pointer;
+            text-align: left;
+            width: 100%;
+            color: var(--text);
+        }
+        .notif-item-title { font-size: 13.5px; font-weight: 700; }
+        .notif-item-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .card.ews-critical { border-left: 4px solid var(--danger); }
+        .card.ews-warning { border-left: 4px solid var(--warn); }
+        .card.ews-today { border-left: 4px solid #d97706; }
+        .card.ews-soon { border-left: 4px solid var(--primary); }
+
         /* Empty box */
         .empty {
             background: var(--surface);
@@ -672,7 +743,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                 <input type="search" id="globalSearch" placeholder="Cari pelanggan, alamat, tiket...">
             </div>
-            <button type="button" class="bell-btn" data-go="{{ $canSeeBilling ? 'tagihan' : 'tiket' }}" aria-label="Notifikasi">
+            <button type="button" class="bell-btn" id="openNotifBtn" aria-label="Notifikasi">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
                 @if ($notifCount > 0)
                     <span class="bell-badge">{{ $notifCount > 99 ? '99+' : $notifCount }}</span>
@@ -837,39 +908,51 @@
                 @endif
             </div>
 
+            {{-- EWS Alert Strip (hanya tampil bila ada tagihan mendesak) --}}
+            @if ($canSeeBilling && ($ewsCounts['critical'] + $ewsCounts['warning'] + $ewsCounts['today'] + $ewsCounts['soon'] > 0))
+                <button type="button" class="ews-strip {{ $ewsCounts['critical'] > 0 ? 'is-critical' : '' }}" id="homeEwsBanner">
+                    <span>
+                        @if ($ewsCounts['critical'] > 0)
+                            EWS: {{ $ewsCounts['critical'] }} pelanggan kritis/isolir · {{ $ewsCounts['today'] }} JT hari ini
+                        @elseif ($ewsCounts['warning'] > 0)
+                            EWS: {{ $ewsCounts['warning'] }} menunggak · {{ $ewsCounts['today'] }} JT hari ini
+                        @elseif ($ewsCounts['today'] > 0)
+                            Pengingat: {{ $ewsCounts['today'] }} pelanggan jatuh tempo hari ini
+                        @else
+                            EWS: {{ $ewsCounts['soon'] }} pelanggan jatuh tempo dalam H-3
+                        @endif
+                    </span>
+                    <span style="white-space: nowrap;">Cek &rsaquo;</span>
+                </button>
+            @endif
+
             {{-- Sorotan Prioritas --}}
             @if ($canSeeBilling)
                 <div class="sec-head">
-                    <h2>Sorotan Tagihan</h2>
-                    <button type="button" class="sec-pill" data-go="tagihan">Semua ({{ $unpaidCustomers->count() }}) &rsaquo;</button>
+                    <h2>Sorotan Prioritas</h2>
+                    <button type="button" class="sec-pill" data-go="tagihan">Semua ({{ count($billingItems) }}) &rsaquo;</button>
                 </div>
                 <div class="stack">
-                    @forelse ($highlightBills as $cust)
-                        @php
-                            $due = (int) $cust->invoices->sum(fn ($i) => $i->remaining_amount);
-                            $isIso = $cust->status === \App\Enums\CustomerStatus::Isolated;
-                            $isOvd = $cust->invoices->contains(fn ($i) => $i->is_overdue);
-                        @endphp
-                        <article class="card">
+                    @forelse ($highlightItems as $item)
+                        @php $cust = $item['customer']; @endphp
+                        <article class="card ews-{{ $item['ews_level'] }}">
                             <div class="card-top">
-                                <span class="code-pill">{{ $cust->code }}</span>
-                                <span class="status-pill {{ $isIso ? 'st-danger' : ($isOvd ? 'st-warn' : 'st-info') }}">
-                                    {{ $isIso ? 'Isolir' : ($isOvd ? 'Ada tunggakan' : 'Belum lunas') }}
-                                </span>
+                                <span class="code-pill">{{ $cust->code }} · Tgl {{ $item['due_day'] }}</span>
+                                <span class="status-pill {{ $item['ews_pill_class'] }}">{{ $item['ews_label'] }}</span>
                             </div>
                             <div>
                                 <div class="card-title">{{ $cust->name }}</div>
                                 <div class="card-sub">{{ $cust->area?->name ?? '-' }} · {{ $cust->address }}</div>
                             </div>
                             <div class="card-top">
-                                <span class="card-amount">{{ \App\Support\Money::formatRupiah($due) }}</span>
+                                <span class="card-amount">{{ \App\Support\Money::formatRupiah($item['due_amount']) }}</span>
                                 <div style="display: flex; gap: 6px;">
-                                    <a class="btn btn-wa" style="height: 34px; padding: 0 12px;" href="https://wa.me/{{ $cust->phone }}" target="_blank" rel="noopener">WA</a>
+                                    <a class="btn btn-wa" style="height: 34px; padding: 0 12px;" href="{{ $item['wa_url'] }}" target="_blank" rel="noopener">WA</a>
                                     <button type="button" class="btn btn-pay" style="height: 34px; padding: 0 14px;"
                                         data-pay-btn
                                         data-customer-id="{{ $cust->id }}"
                                         data-customer-name="{{ $cust->name }}"
-                                        data-amount="{{ $due }}">
+                                        data-amount="{{ $item['due_amount'] }}">
                                         Bayar
                                     </button>
                                 </div>
@@ -923,38 +1006,60 @@
             <section class="view" data-view="tagihan">
                 <div class="back-row">
                     <button type="button" class="back-btn" data-go="beranda" aria-label="Kembali">&larr;</button>
-                    <h2>Tagihan ({{ $unpaidCustomers->count() }})</h2>
+                    <h2>Tagihan &amp; EWS</h2>
                 </div>
 
-                <div class="chips" role="group">
-                    <button type="button" class="chip is-active" data-bill-filter="all">Semua</button>
-                    <button type="button" class="chip" data-bill-filter="overdue">Menunggak</button>
-                    <button type="button" class="chip" data-bill-filter="isolated">Isolir</button>
+                <div class="chips" role="group" aria-label="Filter EWS">
+                    <button type="button" class="chip is-active" data-ews-filter="all">Semua ({{ count($billingItems) }})</button>
+                    <button type="button" class="chip" data-ews-filter="critical">Kritis/Isolir ({{ $ewsCounts['critical'] }})</button>
+                    <button type="button" class="chip" data-ews-filter="warning">Menunggak ({{ $ewsCounts['warning'] }})</button>
+                    <button type="button" class="chip" data-ews-filter="today">Hari Ini ({{ $ewsCounts['today'] }})</button>
+                    <button type="button" class="chip" data-ews-filter="soon">H-3 ({{ $ewsCounts['soon'] }})</button>
+                </div>
+
+                <div class="filter-row">
+                    <select id="dueDayFilter" class="filter-select" aria-label="Filter tanggal jatuh tempo">
+                        <option value="">Semua Tanggal JT</option>
+                        @foreach ($dueDayCounts as $day => $cnt)
+                            <option value="{{ $day }}">Tanggal {{ $day }} ({{ $cnt }})</option>
+                        @endforeach
+                    </select>
+                    <select id="billSort" class="filter-select" aria-label="Urutkan tagihan">
+                        <option value="urgent">Urut: Paling Mendesak</option>
+                        <option value="amount">Urut: Nominal Terbesar</option>
+                        <option value="name">Urut: Nama A–Z</option>
+                    </select>
+                </div>
+
+                <div class="live-summary">
+                    <span>Menampilkan <strong id="visibleBillCount">{{ count($billingItems) }}</strong> pelanggan</span>
+                    <span>Total <strong id="visibleBillTotal">{{ \App\Support\Money::formatRupiah($totalDue) }}</strong></span>
                 </div>
 
                 <div class="stack grid-2" id="billingGrid">
-                    @forelse ($unpaidCustomers as $cust)
-                        @php
-                            $due = (int) $cust->invoices->sum(fn ($i) => $i->remaining_amount);
-                            $isIso = $cust->status === \App\Enums\CustomerStatus::Isolated;
-                            $isOvd = $cust->invoices->contains(fn ($i) => $i->is_overdue);
-                            $key = mb_strtolower($cust->name.' '.$cust->code.' '.$cust->address.' '.($cust->area?->name ?? ''));
-                        @endphp
-                        <article class="card" data-search-item data-search="{{ $key }}" data-bill-card data-overdue="{{ $isOvd ? '1' : '0' }}" data-isolated="{{ $isIso ? '1' : '0' }}">
+                    @forelse ($billingItems as $item)
+                        @php $cust = $item['customer']; @endphp
+                        <article class="card ews-{{ $item['ews_level'] }}"
+                            data-search-item
+                            data-search="{{ $item['search_key'] }}"
+                            data-bill-card
+                            data-ews="{{ $item['ews_level'] }}"
+                            data-due-day="{{ $item['due_day'] }}"
+                            data-score="{{ $item['ews_score'] }}"
+                            data-amount="{{ $item['due_amount'] }}"
+                            data-name="{{ mb_strtolower($cust->name) }}">
                             <div class="card-top">
-                                <span class="code-pill">{{ $cust->code }}</span>
-                                <span class="status-pill {{ $isIso ? 'st-danger' : ($isOvd ? 'st-warn' : 'st-info') }}">
-                                    {{ $isIso ? 'Isolir' : ($isOvd ? 'Menunggak' : 'Belum lunas') }}
-                                </span>
+                                <span class="code-pill">{{ $cust->code }} · Tgl {{ $item['due_day'] }}</span>
+                                <span class="status-pill {{ $item['ews_pill_class'] }}">{{ $item['ews_label'] }}</span>
                             </div>
                             <div>
                                 <div class="card-title">{{ $cust->name }}</div>
                                 <div class="card-sub">{{ $cust->area?->name ?? '-' }} · {{ $cust->address }}</div>
-                                <div class="card-sub" style="margin-top: 2px;">{{ $cust->package?->name ?? '-' }} · {{ $cust->collector_id ? 'Penugasan langsung' : 'Sesuai wilayah' }}</div>
+                                <div class="card-sub" style="margin-top: 2px;">{{ $cust->package?->name ?? '-' }} · JT {{ $item['due_date_label'] }} ({{ $item['invoice_count'] }} tagihan)</div>
                             </div>
-                            <div class="card-amount">{{ \App\Support\Money::formatRupiah($due) }}</div>
+                            <div class="card-amount">{{ \App\Support\Money::formatRupiah($item['due_amount']) }}</div>
                             <div class="card-actions">
-                                <a class="btn btn-wa" href="https://wa.me/{{ $cust->phone }}" target="_blank" rel="noopener">WA</a>
+                                <a class="btn btn-wa" href="{{ $item['wa_url'] }}" target="_blank" rel="noopener">WA Ingatkan</a>
                                 @if ($cust->latitude && $cust->longitude)
                                     <a class="btn btn-soft" href="https://maps.google.com/?q={{ $cust->latitude }},{{ $cust->longitude }}" target="_blank" rel="noopener">Peta</a>
                                 @endif
@@ -962,7 +1067,7 @@
                                     data-pay-btn
                                     data-customer-id="{{ $cust->id }}"
                                     data-customer-name="{{ $cust->name }}"
-                                    data-amount="{{ $due }}">
+                                    data-amount="{{ $item['due_amount'] }}">
                                     Bayar
                                 </button>
                             </div>
@@ -973,6 +1078,10 @@
                             Tidak ada tagihan terbuka di daftar Anda.
                         </div>
                     @endforelse
+                </div>
+                <div class="empty" id="billingFilterEmpty" hidden>
+                    <strong>Tidak ada tagihan cocok.</strong>
+                    Coba ubah filter tanggal atau status EWS.
                 </div>
             </section>
 
@@ -1421,6 +1530,62 @@
         </div>
     @endif
 
+    {{-- Bottom Sheet Modal: Notifikasi & EWS --}}
+    <div class="sheet-backdrop" id="notifSheet" role="dialog" aria-modal="true" aria-labelledby="notifSheetTitle">
+        <div class="sheet">
+            <div class="sheet-handle" aria-hidden="true"></div>
+            <div class="sheet-head">
+                <h3 id="notifSheetTitle">Notifikasi &amp; Peringatan Dini</h3>
+                <button type="button" class="sheet-close" id="notifSheetClose" aria-label="Tutup">&times;</button>
+            </div>
+            @if ($canSeeBilling)
+                <button type="button" class="notif-item" data-notif-filter="critical">
+                    <div>
+                        <div class="notif-item-title">Kritis &amp; Isolir ({{ $ewsCounts['critical'] }})</div>
+                        <div class="notif-item-sub">Sudah isolir atau melewati masa tenggang {{ $graceDays }} hari</div>
+                    </div>
+                    <span class="status-pill st-danger">&rsaquo;</span>
+                </button>
+                <button type="button" class="notif-item" data-notif-filter="warning">
+                    <div>
+                        <div class="notif-item-title">Menunggak ({{ $ewsCounts['warning'] }})</div>
+                        <div class="notif-item-sub">Telat bayar, masih dalam masa tenggang sebelum isolir</div>
+                    </div>
+                    <span class="status-pill st-warn">&rsaquo;</span>
+                </button>
+                <button type="button" class="notif-item" data-notif-filter="today">
+                    <div>
+                        <div class="notif-item-title">Jatuh Tempo Hari Ini ({{ $ewsCounts['today'] }})</div>
+                        <div class="notif-item-sub">Prioritas kunjungan atau kirim pengingat WA hari ini</div>
+                    </div>
+                    <span class="status-pill st-warn">&rsaquo;</span>
+                </button>
+                <button type="button" class="notif-item" data-notif-filter="soon">
+                    <div>
+                        <div class="notif-item-title">Segera Jatuh Tempo H-3 ({{ $ewsCounts['soon'] }})</div>
+                        <div class="notif-item-sub">Pengingat proaktif sebelum pelanggan terlambat</div>
+                    </div>
+                    <span class="status-pill st-info">&rsaquo;</span>
+                </button>
+            @else
+                <button type="button" class="notif-item" data-notif-go="tiket">
+                    <div>
+                        <div class="notif-item-title">Tiket Darurat &amp; Tinggi ({{ $urgentTicketCount }})</div>
+                        <div class="notif-item-sub">Perlu segera ditangani teknisi</div>
+                    </div>
+                    <span class="status-pill st-danger">&rsaquo;</span>
+                </button>
+                <button type="button" class="notif-item" data-notif-go="pasang">
+                    <div>
+                        <div class="notif-item-title">Jadwal Pasang Hari Ini ({{ $todayInstallCount }})</div>
+                        <div class="notif-item-sub">Total terjadwal: {{ $installs->count() }} pemasangan</div>
+                    </div>
+                    <span class="status-pill st-ok">&rsaquo;</span>
+                </button>
+            @endif
+        </div>
+    </div>
+
     <x-tc-toast />
 
     <script>
@@ -1472,20 +1637,112 @@
                 });
             }
 
-            // Filter chip tagihan
-            const billChips = document.querySelectorAll('[data-bill-filter]');
-            const billCards = document.querySelectorAll('[data-bill-card]');
-            billChips.forEach((chip) => {
-                chip.addEventListener('click', function () {
-                    const mode = this.dataset.billFilter || 'all';
-                    billChips.forEach((c) => c.classList.toggle('is-active', c === this));
-                    billCards.forEach((card) => {
-                        const ovd = card.dataset.overdue === '1';
-                        const iso = card.dataset.isolated === '1';
-                        card.hidden = (mode === 'overdue' && !ovd) || (mode === 'isolated' && !iso);
+            // Filter EWS, Tanggal Jatuh Tempo, Pencarian, Sort, & Live Total
+            const ewsChips = document.querySelectorAll('[data-ews-filter]');
+            const dueDaySelect = document.getElementById('dueDayFilter');
+            const billSortSelect = document.getElementById('billSort');
+            const billingGrid = document.getElementById('billingGrid');
+            const billCards = Array.from(document.querySelectorAll('[data-bill-card]'));
+            const visibleCountEl = document.getElementById('visibleBillCount');
+            const visibleTotalEl = document.getElementById('visibleBillTotal');
+            const filterEmptyEl = document.getElementById('billingFilterEmpty');
+            let currentEws = 'all';
+
+            function formatRp(num) {
+                return 'Rp ' + Math.round(num).toLocaleString('id-ID');
+            }
+
+            function applyBillingFilters() {
+                const q = (globalSearch ? globalSearch.value : '').trim().toLowerCase();
+                const day = dueDaySelect ? dueDaySelect.value : '';
+                const sortBy = billSortSelect ? billSortSelect.value : 'urgent';
+
+                let count = 0;
+                let total = 0;
+
+                billCards.forEach((card) => {
+                    const level = card.dataset.ews || 'normal';
+                    const cardDay = card.dataset.dueDay || '';
+                    const hay = card.dataset.search || '';
+                    const matchEws = currentEws === 'all' || level === currentEws;
+                    const matchDay = day === '' || cardDay === day;
+                    const matchQ = q === '' || hay.includes(q);
+                    const show = matchEws && matchDay && matchQ;
+                    card.hidden = !show;
+                    if (show) {
+                        count++;
+                        total += parseInt(card.dataset.amount || '0', 10) || 0;
+                    }
+                });
+
+                if (billingGrid) {
+                    const sorted = billCards.slice().sort((a, b) => {
+                        if (sortBy === 'amount') {
+                            return (parseInt(b.dataset.amount || '0', 10) - parseInt(a.dataset.amount || '0', 10));
+                        }
+                        if (sortBy === 'name') {
+                            return (a.dataset.name || '').localeCompare(b.dataset.name || '', 'id');
+                        }
+                        return (parseInt(b.dataset.score || '0', 10) - parseInt(a.dataset.score || '0', 10))
+                            || (parseInt(b.dataset.amount || '0', 10) - parseInt(a.dataset.amount || '0', 10));
                     });
+                    sorted.forEach((el) => billingGrid.appendChild(el));
+                }
+
+                if (visibleCountEl) visibleCountEl.textContent = String(count);
+                if (visibleTotalEl) visibleTotalEl.textContent = formatRp(total);
+                if (filterEmptyEl) filterEmptyEl.hidden = count > 0 || billCards.length === 0;
+            }
+
+            function setEwsFilter(level) {
+                currentEws = level;
+                ewsChips.forEach((c) => c.classList.toggle('is-active', c.dataset.ewsFilter === level));
+                applyBillingFilters();
+            }
+
+            ewsChips.forEach((chip) => {
+                chip.addEventListener('click', () => setEwsFilter(chip.dataset.ewsFilter || 'all'));
+            });
+            if (dueDaySelect) dueDaySelect.addEventListener('change', applyBillingFilters);
+            if (billSortSelect) billSortSelect.addEventListener('change', applyBillingFilters);
+            if (globalSearch) globalSearch.addEventListener('input', applyBillingFilters);
+
+            // Notifikasi Bottom Sheet
+            const notifSheet = document.getElementById('notifSheet');
+            const openNotifBtn = document.getElementById('openNotifBtn');
+            const notifSheetClose = document.getElementById('notifSheetClose');
+            if (openNotifBtn && notifSheet) {
+                openNotifBtn.addEventListener('click', () => notifSheet.classList.add('is-open'));
+            }
+            if (notifSheetClose && notifSheet) {
+                notifSheetClose.addEventListener('click', () => notifSheet.classList.remove('is-open'));
+            }
+            if (notifSheet) {
+                notifSheet.addEventListener('click', (e) => {
+                    if (e.target === notifSheet) notifSheet.classList.remove('is-open');
+                });
+            }
+            document.querySelectorAll('[data-notif-filter]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    if (notifSheet) notifSheet.classList.remove('is-open');
+                    setEwsFilter(btn.dataset.notifFilter || 'all');
+                    showView('tagihan');
                 });
             });
+            document.querySelectorAll('[data-notif-go]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    if (notifSheet) notifSheet.classList.remove('is-open');
+                    showView(btn.dataset.notifGo || 'tiket');
+                });
+            });
+            const homeEwsBanner = document.getElementById('homeEwsBanner');
+            if (homeEwsBanner) {
+                homeEwsBanner.addEventListener('click', () => {
+                    const target = @json($ewsCounts['critical'] > 0 ? 'critical' : ($ewsCounts['warning'] > 0 ? 'warning' : ($ewsCounts['today'] > 0 ? 'today' : 'soon')));
+                    setEwsFilter(target);
+                    showView('tagihan');
+                });
+            }
 
             // Quick Cash Payment Modal
             const paySheet = document.getElementById('paySheet');

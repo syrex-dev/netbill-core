@@ -96,6 +96,92 @@ class FieldPwaController extends Controller
             fn (Customer $c): bool => $c->status === CustomerStatus::Isolated
         )->count();
 
+        // Hitung EWS (Early Warning System) & pesan pengingat WA siap kirim per pelanggan
+        $graceDays = max(0, (int) Setting::getValue('billing.isolation_grace_days', 7));
+        $businessName = (string) Setting::getValue('business.name', 'TantriCell');
+        $todayCarbon = now()->startOfDay();
+
+        $billingItems = [];
+        $dueDayCounts = [];
+        $ewsCounts = [
+            'critical' => 0,
+            'warning' => 0,
+            'today' => 0,
+            'soon' => 0,
+            'normal' => 0,
+        ];
+
+        foreach ($unpaidCustomers as $cust) {
+            $openInvs = $cust->invoices->sortBy('due_date')->values();
+            $oldestInv = $openInvs->first();
+            $dueAmount = (int) $openInvs->sum(fn ($i) => $i->remaining_amount);
+            $isIso = $cust->status === CustomerStatus::Isolated;
+            $dueDay = (int) $cust->due_day;
+            $dueDayCounts[$dueDay] = ($dueDayCounts[$dueDay] ?? 0) + 1;
+
+            $diffDays = $oldestInv && $oldestInv->due_date
+                ? (int) $todayCarbon->diffInDays($oldestInv->due_date->copy()->startOfDay(), false)
+                : 99;
+            // diffDays < 0 => sudah lewat N hari; diffDays === 0 => JT hari ini; diffDays > 0 => H-N lagi
+
+            if ($isIso || $diffDays <= -$graceDays) {
+                $ewsLevel = 'critical';
+                $ewsScore = 400 + abs($diffDays);
+                $ewsLabel = $isIso
+                    ? ($diffDays < 0 ? 'Isolir · telat '.abs($diffDays).' hr' : 'Isolir')
+                    : 'Kritis · telat '.abs($diffDays).' hr';
+                $ewsPillClass = 'st-danger';
+                $waMessage = "Halo {$cust->name}, kami dari {$businessName}. Mengingatkan tagihan internet ({$cust->code}) sebesar ".Money::formatRupiah($dueAmount).' telah melewati batas jatuh tempo'
+                    .($isIso ? ' dan layanan sedang terisolir.' : ' dan rawan terisolir.')
+                    .' Mohon segera konfirmasi pembayaran agar layanan aktif kembali. Terima kasih.';
+            } elseif ($diffDays < 0) {
+                $lateDays = abs($diffDays);
+                $daysToIso = max(0, $graceDays - $lateDays);
+                $ewsLevel = 'warning';
+                $ewsScore = 300 + $lateDays;
+                $ewsLabel = "Telat {$lateDays} hr · sisa {$daysToIso} hr isolir";
+                $ewsPillClass = 'st-warn';
+                $waMessage = "Halo {$cust->name}, pengingat dari {$businessName}. Tagihan internet ({$cust->code}) sebesar ".Money::formatRupiah($dueAmount)." sudah lewat {$lateDays} hari dari jatuh tempo. Mohon dibayarkan sebelum {$daysToIso} hari lagi agar layanan tidak terisolir. Terima kasih.";
+            } elseif ($diffDays === 0) {
+                $ewsLevel = 'today';
+                $ewsScore = 200;
+                $ewsLabel = 'Jatuh tempo hari ini';
+                $ewsPillClass = 'st-warn';
+                $waMessage = "Halo {$cust->name}, pengingat dari {$businessName}. Tagihan internet ({$cust->code}) sebesar ".Money::formatRupiah($dueAmount).' jatuh tempo hari ini. Pembayaran bisa lewat kolektor atau transfer resmi. Terima kasih.';
+            } elseif ($diffDays <= 3) {
+                $ewsLevel = 'soon';
+                $ewsScore = 100 + (3 - $diffDays);
+                $ewsLabel = "H-{$diffDays} · Segera JT";
+                $ewsPillClass = 'st-info';
+                $waMessage = "Halo {$cust->name}, pengingat awal dari {$businessName}. Tagihan internet ({$cust->code}) sebesar ".Money::formatRupiah($dueAmount)." akan jatuh tempo dalam {$diffDays} hari ({$oldestInv?->due_date?->translatedFormat('d M Y')}). Terima kasih.";
+            } else {
+                $ewsLevel = 'normal';
+                $ewsScore = 0;
+                $ewsLabel = $oldestInv?->due_date ? 'JT '.$oldestInv->due_date->translatedFormat('d M') : "Tgl {$dueDay}";
+                $ewsPillClass = 'st-ok';
+                $waMessage = "Halo {$cust->name}, informasi tagihan {$businessName} ({$cust->code}) sebesar ".Money::formatRupiah($dueAmount).($oldestInv?->due_date ? ' dengan jatuh tempo '.$oldestInv->due_date->translatedFormat('d M Y') : '').'. Terima kasih.';
+            }
+
+            $ewsCounts[$ewsLevel]++;
+            $billingItems[] = [
+                'customer' => $cust,
+                'due_amount' => $dueAmount,
+                'due_day' => $dueDay,
+                'due_date_label' => $oldestInv?->due_date?->translatedFormat('d M Y') ?? "Tgl {$dueDay}",
+                'period_label' => $oldestInv?->period ?? '-',
+                'invoice_count' => $openInvs->count(),
+                'ews_level' => $ewsLevel,
+                'ews_score' => $ewsScore,
+                'ews_label' => $ewsLabel,
+                'ews_pill_class' => $ewsPillClass,
+                'wa_url' => 'https://wa.me/'.$cust->phone.'?text='.rawurlencode($waMessage),
+                'search_key' => mb_strtolower($cust->name.' '.$cust->code.' '.$cust->address.' '.($cust->area?->name ?? '').' '.$cust->due_day),
+            ];
+        }
+
+        usort($billingItems, fn (array $a, array $b): int => ($b['ews_score'] <=> $a['ews_score']) ?: ($b['due_amount'] <=> $a['due_amount']));
+        ksort($dueDayCounts);
+
         $todayCashCollected = 0;
         $todayCashCount = 0;
         $monthCashCollected = 0;
@@ -171,21 +257,15 @@ class FieldPwaController extends Controller
 
         $firstName = trim(explode(' ', trim($user->name))[0] ?: $user->name);
         $initials = collect(explode(' ', trim($user->name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('') ?: 'TC';
-        $notifCount = $canSeeBilling ? $overdueCount : $urgentTicketCount;
+        $notifCount = $canSeeBilling
+            ? ($ewsCounts['critical'] + $ewsCounts['warning'] + $ewsCounts['today'])
+            : $urgentTicketCount;
 
-        // Sorotan 3 tagihan teratas (isolir/menunggak duluan, nominal terbesar)
-        $highlightBills = $unpaidCustomers
-            ->sortByDesc(function (Customer $c): int {
-                $score = ($c->status === CustomerStatus::Isolated ? 1_000_000_000 : 0)
-                    + ($c->invoices->contains(fn ($i) => $i->is_overdue) ? 100_000_000 : 0);
-
-                return $score + (int) $c->invoices->sum(fn ($i) => $i->remaining_amount);
-            })
-            ->take(3)
-            ->values();
+        // Sorotan 3 tagihan paling mendesak (berdasarkan skor EWS tertinggi)
+        $highlightItems = array_slice($billingItems, 0, 3);
 
         return view('field.pwa', [
-            'businessName' => (string) Setting::getValue('business.name', 'TantriCell'),
+            'businessName' => $businessName,
             'user' => $user,
             'firstName' => $firstName,
             'initials' => $initials,
@@ -199,7 +279,11 @@ class FieldPwaController extends Controller
             'installs' => $installs,
             'allMyCustomers' => $allMyCustomers,
             'unpaidCustomers' => $unpaidCustomers,
-            'highlightBills' => $highlightBills,
+            'billingItems' => $billingItems,
+            'highlightItems' => $highlightItems,
+            'dueDayCounts' => $dueDayCounts,
+            'ewsCounts' => $ewsCounts,
+            'graceDays' => $graceDays,
             'totalDue' => $totalDue,
             'overdueCount' => $overdueCount,
             'isolatedCount' => $isolatedCount,
