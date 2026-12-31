@@ -3,6 +3,7 @@
 namespace App\Services\Exports;
 
 use App\Enums\CustomerStatus;
+use App\Support\SpreadsheetSafeCell;
 use App\Models\Customer;
 use App\Models\User;
 use OpenSpout\Common\Entity\Row;
@@ -75,7 +76,7 @@ class CustomerExportService
                     ? $customer->status->label()
                     : (string) $customer->status;
 
-                $writer->addRow(Row::fromValues([
+                $writer->addRow(Row::fromValues(SpreadsheetSafeCell::sanitizeRow([
                     $customer->code,
                     $customer->name,
                     $customer->phone,
@@ -95,7 +96,7 @@ class CustomerExportService
                     $customer->isolation_exempt ? 'Ya' : 'Tidak',
                     $customer->broadcast_opt_out ? 'Ya' : 'Tidak',
                     $customer->notes ?? '',
-                ]));
+                ])));
             }
         });
 

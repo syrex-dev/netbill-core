@@ -3,6 +3,7 @@
 namespace App\Services\Exports;
 
 use App\Models\Payment;
+use App\Support\SpreadsheetSafeCell;
 use App\Models\User;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
@@ -64,7 +65,7 @@ class PaymentExportService
 
         $query->chunk(500, function ($payments) use ($writer): void {
             foreach ($payments as $payment) {
-                $writer->addRow(Row::fromValues([
+                $writer->addRow(Row::fromValues(SpreadsheetSafeCell::sanitizeRow([
                     $payment->receipt_number,
                     $payment->customer?->code ?? '',
                     $payment->customer?->name ?? '',
@@ -77,7 +78,7 @@ class PaymentExportService
                     $payment->isVoided() ? 'Dibatalkan' : 'Aktif',
                     $payment->void_reason ?? '',
                     $payment->notes ?? '',
-                ]));
+                ])));
             }
         });
 

@@ -85,6 +85,8 @@ class CustomerPortalController extends Controller
     public function logout(Request $request): RedirectResponse
     {
         $request->session()->forget([self::SESSION_KEY, 'portal_otp_phone', 'portal_otp_requested']);
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return redirect()->route('portal.login')->with('status', 'Anda telah keluar dari Portal Pelanggan.');
     }
@@ -181,6 +183,7 @@ class CustomerPortalController extends Controller
         if (! empty($validated['invoice_id'])) {
             $invoiceId = Invoice::query()
                 ->where('customer_id', $customer->id)
+                ->whereIn('status', [InvoiceStatus::Unpaid->value, InvoiceStatus::Partial->value])
                 ->whereKey((int) $validated['invoice_id'])
                 ->value('id');
         }

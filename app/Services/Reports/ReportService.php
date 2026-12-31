@@ -9,6 +9,7 @@ use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\User;
+use App\Support\SpreadsheetSafeCell;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Response;
@@ -228,10 +229,10 @@ class ReportService
 
         $writer = new XlsxWriter;
         $writer->openToFile($tmpPath);
-        $writer->addRow(Row::fromValues($headers, $headerStyle));
+        $writer->addRow(Row::fromValues(SpreadsheetSafeCell::sanitizeRow($headers), $headerStyle));
 
         foreach ($rows as $row) {
-            $writer->addRow(Row::fromValues($row));
+            $writer->addRow(Row::fromValues(SpreadsheetSafeCell::sanitizeRow($row)));
         }
 
         $writer->close();

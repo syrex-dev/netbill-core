@@ -59,7 +59,7 @@ class CustomerResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery()->with(['area', 'package']);
+        $query = parent::getEloquentQuery()->with(['area', 'package', 'router']);
         $user = auth()->user();
 
         if (! $user) {

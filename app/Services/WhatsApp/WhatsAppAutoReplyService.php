@@ -104,6 +104,20 @@ class WhatsAppAutoReplyService
                 return ['replied' => true, 'action' => 'report_incomplete', 'message' => $reply];
             }
 
+            $recentDuplicate = Ticket::query()
+                ->where('customer_id', $customer->id)
+                ->where('description', $desc)
+                ->where('created_at', '>=', now()->subMinutes(5))
+                ->orderByDesc('id')
+                ->first();
+
+            if ($recentDuplicate) {
+                $reply = "Laporan gangguan Anda sebelumnya sudah tercatat dengan kode tiket *{$recentDuplicate->code}*. Tim teknisi kami sedang menindaklanjuti.";
+                $this->safeSend($phone, $reply);
+
+                return ['replied' => true, 'action' => 'ticket_duplicate_skipped', 'message' => $reply];
+            }
+
             $ticket = Ticket::query()->create([
                 'customer_id' => $customer->id,
                 'category' => 'Laporan WhatsApp',

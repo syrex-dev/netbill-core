@@ -3,6 +3,7 @@
 namespace App\Services\Exports;
 
 use App\Models\Invoice;
+use App\Support\SpreadsheetSafeCell;
 use App\Models\User;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
@@ -62,7 +63,7 @@ class InvoiceExportService
 
         $query->chunk(500, function ($invoices) use ($writer): void {
             foreach ($invoices as $invoice) {
-                $writer->addRow(Row::fromValues([
+                $writer->addRow(Row::fromValues(SpreadsheetSafeCell::sanitizeRow([
                     $invoice->number,
                     $invoice->customer?->code ?? '',
                     $invoice->customer?->name ?? '',
@@ -77,7 +78,7 @@ class InvoiceExportService
                     (int) $invoice->remaining_amount,
                     $invoice->status?->label() ?? '',
                     $invoice->is_overdue ? 'Ya' : 'Tidak',
-                ]));
+                ])));
             }
         });
 

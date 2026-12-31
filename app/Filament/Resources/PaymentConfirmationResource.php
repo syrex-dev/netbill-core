@@ -47,6 +47,10 @@ class PaymentConfirmationResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
+        if (! static::canViewAny()) {
+            return null;
+        }
+
         $count = PaymentConfirmation::query()->where('status', 'pending')->count();
 
         return $count > 0 ? (string) $count : null;

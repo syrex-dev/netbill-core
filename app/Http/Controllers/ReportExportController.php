@@ -14,6 +14,7 @@ class ReportExportController extends Controller
     {
         abort_unless($request->user()?->can('reports.finance'), 403);
         $month = (string) $request->query('month', now()->format('Y-m'));
+        abort_unless((bool) preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month), 422, 'Format bulan harus YYYY-MM.');
         $data = $reports->profitAndLoss($month);
 
         $headers = ['Kategori Pengeluaran', 'Nominal (Rp)'];
@@ -82,6 +83,7 @@ class ReportExportController extends Controller
     {
         abort_unless($request->user()?->can('reports.finance'), 403);
         $month = (string) $request->query('month', now()->format('Y-m'));
+        abort_unless((bool) preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month), 422, 'Format bulan harus YYYY-MM.');
         $data = $reports->revenueByAreaAndPackage($month);
 
         $headers = ['Kelompok', 'Nama', 'Jumlah Transaksi', 'Total (Rp)'];
@@ -114,6 +116,7 @@ class ReportExportController extends Controller
 
         $from = (string) $request->query('from', now()->startOfMonth()->toDateString());
         $to = (string) $request->query('to', now()->toDateString());
+        abort_unless((bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) && (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $to), 422, 'Format tanggal harus YYYY-MM-DD.');
         $data = $reports->collectorDeposits($user, $from, $to);
 
         $headers = ['Kolektor / Penerima', 'Jumlah Pembayaran Tunai', 'Total Setoran (Rp)'];
