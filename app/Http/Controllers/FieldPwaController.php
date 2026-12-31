@@ -17,11 +17,14 @@ use App\Models\Setting;
 use App\Models\Ticket;
 use App\Services\Billing\PaymentService;
 use App\Support\Money;
+use App\Support\PaymentChannels;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
 class FieldPwaController extends Controller
@@ -284,8 +287,15 @@ class FieldPwaController extends Controller
         // Sorotan 3 tagihan paling mendesak (berdasarkan skor EWS tertinggi)
         $highlightItems = array_slice($billingItems, 0, 3);
 
+        $paymentChannels = PaymentChannels::all();
+        $qrisInfo = PaymentChannels::qrisInfo();
+        $paymentShareText = PaymentChannels::shareText($paymentChannels, $qrisInfo, $businessName);
+
         return view('field.pwa', [
             'businessName' => $businessName,
+            'paymentChannels' => $paymentChannels,
+            'qrisInfo' => $qrisInfo,
+            'paymentShareText' => $paymentShareText,
             'user' => $user,
             'firstName' => $firstName,
             'initials' => $initials,
@@ -419,6 +429,25 @@ class FieldPwaController extends Controller
         return redirect()
             ->to(route('field.pwa').'#daftar')
             ->with('status', "Pendaftaran {$lead->name} berhasil disimpan & diteruskan ke admin.");
+    }
+
+    public function qrisImage(Request $request): BinaryFileResponse
+    {
+        $user = $request->user();
+        abort_unless($user && $user->is_active, 403);
+
+        $qris = PaymentChannels::qrisInfo();
+        abort_unless($qris['has_image'] && $qris['path'] !== null, 404);
+
+        $disk = Storage::disk('local');
+        $absolutePath = $disk->path($qris['path']);
+        $mime = $disk->mimeType($qris['path']) ?: 'image/png';
+
+        return response()->file($absolutePath, [
+            'Content-Type' => $mime,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, max-age=300',
+        ]);
     }
 
     public function logout(Request $request): RedirectResponse

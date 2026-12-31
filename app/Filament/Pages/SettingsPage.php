@@ -3,14 +3,19 @@
 namespace App\Filament\Pages;
 
 use App\Models\Setting;
+use App\Support\PaymentChannels;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Storage;
+use Livewire\WithFileUploads;
 use UnitEnum;
 
 class SettingsPage extends Page
 {
+    use WithFileUploads;
+
     protected string $view = 'filament.pages.settings-page';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
@@ -34,6 +39,17 @@ class SettingsPage extends Page
     public string $billingBankAccounts = '';
 
     public string $billingDoorToDoorNote = '';
+
+    /** @var array<int, array{type: string, provider: string, account_number: string, account_name: string}> */
+    public array $paymentChannels = [];
+
+    public $qrisImage = null;
+
+    public ?string $existingQrisPath = null;
+
+    public string $qrisMerchantName = '';
+
+    public string $qrisNmid = '';
 
     public string $waStartHour = '08:00';
 
@@ -74,6 +90,11 @@ class SettingsPage extends Page
             'billing.door_to_door_note',
             'Pembayaran dapat dilakukan melalui tim penagihan (kolektor) langsung ke rumah atau transfer manual ke rekening resmi usaha.'
         );
+        $this->paymentChannels = PaymentChannels::all();
+        $qris = PaymentChannels::qrisInfo();
+        $this->existingQrisPath = $qris['path'];
+        $this->qrisMerchantName = $qris['merchant_name'];
+        $this->qrisNmid = $qris['nmid'];
         $this->waStartHour = (string) Setting::getValue('whatsapp.send_start_hour', '08:00');
         $this->waEndHour = (string) Setting::getValue('whatsapp.send_end_hour', '20:00');
         $this->waDelayMin = (int) Setting::getValue('whatsapp.delay_min_seconds', 8);
@@ -88,6 +109,38 @@ class SettingsPage extends Page
         $this->monitoringBackupRetentionDays = (int) Setting::getValue('monitoring.backup_retention_days', 30);
     }
 
+    public function addPaymentChannel(): void
+    {
+        $this->paymentChannels[] = [
+            'type' => 'bank',
+            'provider' => '',
+            'account_number' => '',
+            'account_name' => '',
+        ];
+    }
+
+    public function removePaymentChannel(int $index): void
+    {
+        unset($this->paymentChannels[$index]);
+        $this->paymentChannels = array_values($this->paymentChannels);
+    }
+
+    public function removeQris(): void
+    {
+        $current = PaymentChannels::qrisInfo();
+        if ($current['path'] !== null && Storage::disk('local')->exists($current['path'])) {
+            Storage::disk('local')->delete($current['path']);
+        }
+        Setting::setValue('billing.qris_image_path', '', 'billing');
+        $this->existingQrisPath = null;
+        $this->qrisImage = null;
+
+        Notification::make()
+            ->title('Gambar QRIS dihapus')
+            ->warning()
+            ->send();
+    }
+
     public function save(): void
     {
         $this->validate([
@@ -96,6 +149,14 @@ class SettingsPage extends Page
             'isolationGraceDays' => ['required', 'integer', 'min:1', 'max:60'],
             'billingBankAccounts' => ['nullable', 'string', 'max:1000'],
             'billingDoorToDoorNote' => ['nullable', 'string', 'max:500'],
+            'paymentChannels' => ['array', 'max:20'],
+            'paymentChannels.*.type' => ['required', 'in:bank,ewallet'],
+            'paymentChannels.*.provider' => ['nullable', 'string', 'max:60'],
+            'paymentChannels.*.account_number' => ['nullable', 'string', 'max:60'],
+            'paymentChannels.*.account_name' => ['nullable', 'string', 'max:120'],
+            'qrisImage' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
+            'qrisMerchantName' => ['nullable', 'string', 'max:120'],
+            'qrisNmid' => ['nullable', 'string', 'max:60'],
             'waStartHour' => ['required', 'regex:/^\d{2}:\d{2}$/'],
             'waEndHour' => ['required', 'regex:/^\d{2}:\d{2}$/'],
             'waDelayMin' => ['required', 'integer', 'min:0', 'max:120'],
@@ -109,10 +170,46 @@ class SettingsPage extends Page
             'monitoringBackupRetentionDays' => ['required', 'integer', 'min:1', 'max:365'],
         ]);
 
+        $cleanChannels = [];
+        foreach ($this->paymentChannels as $ch) {
+            $provider = trim((string) ($ch['provider'] ?? ''));
+            $number = trim((string) ($ch['account_number'] ?? ''));
+            $name = trim((string) ($ch['account_name'] ?? ''));
+            if ($provider === '' && $number === '') {
+                continue;
+            }
+            $cleanChannels[] = [
+                'type' => (($ch['type'] ?? 'bank') === 'ewallet') ? 'ewallet' : 'bank',
+                'provider' => $provider,
+                'account_number' => $number,
+                'account_name' => $name,
+            ];
+        }
+        $this->paymentChannels = $cleanChannels;
+
+        Setting::setValue('billing.payment_channels', $cleanChannels, 'billing', 'Daftar rekening bank & e-wallet resmi (manual, tanpa payment gateway).');
+        $syncedBankText = $cleanChannels !== []
+            ? PaymentChannels::toLinesText($cleanChannels)
+            : trim($this->billingBankAccounts);
+        $this->billingBankAccounts = $syncedBankText;
+
+        if ($this->qrisImage) {
+            $oldQris = PaymentChannels::qrisInfo();
+            if ($oldQris['path'] !== null && Storage::disk('local')->exists($oldQris['path'])) {
+                Storage::disk('local')->delete($oldQris['path']);
+            }
+            $storedPath = $this->qrisImage->store('settings/qris', 'local');
+            Setting::setValue('billing.qris_image_path', $storedPath, 'billing', 'Path gambar QRIS statis di disk privat.');
+            $this->existingQrisPath = $storedPath;
+            $this->qrisImage = null;
+        }
+        Setting::setValue('billing.qris_merchant_name', trim($this->qrisMerchantName), 'billing');
+        Setting::setValue('billing.qris_nmid', trim($this->qrisNmid), 'billing');
+
         Setting::setValue('business.name', trim($this->businessName), 'business');
         Setting::setValue('billing.issue_days_before_due', (int) $this->issueDaysBeforeDue, 'billing');
         Setting::setValue('billing.isolation_grace_days', (int) $this->isolationGraceDays, 'billing');
-        Setting::setValue('billing.bank_accounts', trim($this->billingBankAccounts), 'billing');
+        Setting::setValue('billing.bank_accounts', $syncedBankText, 'billing');
         Setting::setValue('billing.door_to_door_note', trim($this->billingDoorToDoorNote), 'billing');
         Setting::setValue('whatsapp.send_start_hour', trim($this->waStartHour), 'whatsapp');
         Setting::setValue('whatsapp.send_end_hour', trim($this->waEndHour), 'whatsapp');

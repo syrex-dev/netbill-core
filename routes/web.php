@@ -52,6 +52,10 @@ Route::post('/lapangan/logout', [FieldPwaController::class, 'logout'])
     ->middleware('auth')
     ->name('field.pwa.logout');
 
+Route::get('/lapangan/qris', [FieldPwaController::class, 'qrisImage'])
+    ->middleware('auth')
+    ->name('field.pwa.qris');
+
 // Portal Pelanggan (login OTP WhatsApp, tanpa payment gateway)
 Route::prefix('portal')->name('portal.')->group(function (): void {
     Route::get('/login', [CustomerPortalController::class, 'showLogin'])->name('login');

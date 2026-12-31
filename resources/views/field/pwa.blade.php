@@ -1264,6 +1264,153 @@
         .pay-preview.is-paid { background: var(--ok-soft); color: var(--ok); }
         .pay-preview.is-partial { background: var(--warn-soft); color: var(--warn); }
         .pay-preview.is-credit { background: var(--primary-soft); color: var(--primary); }
+
+        /* QRIS & Manual Transfer Channels (collector convenience, zero gateway) */
+        .pay-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+            padding: 4px;
+            border-radius: 11px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+        }
+        .pay-tab {
+            height: 36px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--muted);
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.14s ease, color 0.14s ease;
+        }
+        .pay-tab.is-active {
+            background: var(--surface);
+            color: var(--text);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        }
+        [data-theme="dark"] .pay-tab.is-active {
+            background: #0f766e;
+            color: #ffffff;
+            box-shadow: none;
+        }
+        .rekening-layout { display: grid; gap: 16px; min-width: 0; }
+        @media (min-width: 1024px) {
+            .rekening-layout {
+                grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+                align-items: start;
+            }
+        }
+        .qris-frame {
+            background: #ffffff !important;
+            border: 1px solid var(--border-strong);
+            border-radius: 14px;
+            padding: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            width: 100%;
+            max-width: 260px;
+        }
+        .qris-frame img {
+            width: 100%;
+            height: auto;
+            max-height: 280px;
+            object-fit: contain;
+            display: block;
+        }
+        .qris-meta { text-align: center; display: grid; gap: 2px; }
+        .qris-merchant { font-size: 14px; font-weight: 800; color: var(--text); }
+        .qris-nmid { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: var(--muted); }
+        .channel-card {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 13px;
+            display: grid;
+            gap: 6px;
+        }
+        .channel-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .channel-provider { font-size: 13.5px; font-weight: 800; color: var(--text); }
+        .channel-badge {
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            background: var(--primary-soft);
+            color: var(--primary);
+        }
+        .channel-badge.is-ewallet {
+            background: var(--warn-soft);
+            color: var(--warn);
+        }
+        .channel-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .channel-number {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text);
+            letter-spacing: 0.02em;
+            word-break: break-all;
+        }
+        .channel-name { font-size: 12px; color: var(--muted); }
+        .channel-copy-btn {
+            height: 32px;
+            padding: 0 11px;
+            border-radius: 8px;
+            border: 1px solid var(--border-strong);
+            background: var(--surface);
+            color: var(--text);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .channel-copy-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .channel-copy-btn.is-copied {
+            background: var(--ok-soft);
+            border-color: var(--ok);
+            color: var(--ok);
+        }
+        .sheet-due-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: var(--primary-soft);
+            border: 1px solid rgba(15, 118, 110, 0.22);
+        }
+        [data-theme="dark"] .sheet-due-banner { border-color: rgba(45, 212, 191, 0.28); }
+        .sheet-due-lbl { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+        .sheet-due-val { font-size: 16px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+        .pay-transfer-note {
+            font-size: 11.5px;
+            color: var(--muted);
+            line-height: 1.4;
+            padding: 9px 11px;
+            border-radius: 9px;
+            background: var(--bg);
+            border: 1px dashed var(--border-strong);
+        }
+        .back-row-spacer { flex: 1 1 auto; }
         [hidden] { display: none !important; }
 
         /* ==================================================================
@@ -1609,6 +1756,12 @@
                             <span>Rute Peta</span>
                         </span>
                     </button>
+                    <button type="button" class="side-nav-item" data-go="rekening">
+                        <span class="side-nav-left">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"/></svg>
+                            <span>QRIS &amp; Rekening</span>
+                        </span>
+                    </button>
                 @endif
 
                 @if ($canSeeTickets)
@@ -1854,6 +2007,10 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
                             <span>Rute Peta</span>
                         </button>
+                        <button type="button" class="desk-action-btn" data-go="rekening" style="grid-column: 1 / -1;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>
+                            <span>QRIS &amp; Rekening Transfer</span>
+                        </button>
                     </div>
                     @if ($ewsTotalCount > 0)
                         <button type="button" class="ews-strip ews-inline {{ $ewsIsCritical ? 'is-critical' : '' }}" data-open-ews-banner>
@@ -2081,6 +2238,8 @@
                 <div class="back-row">
                     <button type="button" class="back-btn" data-go="beranda" aria-label="Kembali">&larr;</button>
                     <h2>Tagihan &amp; EWS</h2>
+                    <span class="back-row-spacer"></span>
+                    <button type="button" class="sec-pill" data-go="rekening">QRIS &amp; Rek</button>
                 </div>
 
                 <div class="tagihan-toolbar">
@@ -2168,6 +2327,8 @@
                 <div class="back-row">
                     <button type="button" class="back-btn" data-go="beranda" aria-label="Kembali">&larr;</button>
                     <h2>Ringkasan Setoran</h2>
+                    <span class="back-row-spacer"></span>
+                    <button type="button" class="sec-pill" data-go="rekening">QRIS &amp; Rek</button>
                 </div>
 
                 <div class="setoran-top-grid">
@@ -2385,6 +2546,90 @@
                             Tambahkan koordinat GPS di data pelanggan agar muncul di rute penagihan.
                         </div>
                     @endforelse
+                </div>
+            </section>
+        @endif
+
+        {{-- ==================== VIEW: QRIS & REKENING (KOLEKTOR) ==================== --}}
+        @if ($canSeeBilling)
+            <section class="view" data-view="rekening">
+                <div class="back-row">
+                    <button type="button" class="back-btn" data-go="beranda" aria-label="Kembali">&larr;</button>
+                    <h2>QRIS &amp; Rekening Resmi</h2>
+                    <span class="back-row-spacer"></span>
+                    @if (! empty($paymentChannels) || $qrisInfo['has_image'])
+                        <button type="button" class="channel-copy-btn" data-copy-text="{{ $paymentShareText }}" data-copy-label="Salin Semua">Salin Semua</button>
+                    @endif
+                </div>
+
+                <div class="rekening-layout">
+                    <div class="card" style="padding: 18px; justify-items: center;">
+                        <div class="sec-head" style="width: 100%;">
+                            <h2>QRIS Statis</h2>
+                            <span class="status-dot-text {{ $qrisInfo['has_image'] ? 'st-ok' : 'st-warn' }}">
+                                {{ $qrisInfo['has_image'] ? 'Siap Scan' : 'Belum diunggah' }}
+                            </span>
+                        </div>
+                        @if ($qrisInfo['has_image'])
+                            <div class="qris-frame">
+                                <img src="{{ route('field.pwa.qris') }}" alt="QRIS {{ $qrisInfo['merchant_name'] ?: $businessName }}">
+                            </div>
+                            <div class="qris-meta">
+                                <div class="qris-merchant">{{ $qrisInfo['merchant_name'] ?: $businessName }}</div>
+                                @if ($qrisInfo['nmid'] !== '')
+                                    <div class="qris-nmid">NMID: {{ $qrisInfo['nmid'] }}</div>
+                                @endif
+                            </div>
+                            <div class="pay-transfer-note" style="width: 100%; text-align: center;">
+                                Arahkan kamera pelanggan ke kode QR di atas, lalu minta foto bukti bayar untuk verifikasi Admin.
+                            </div>
+                        @else
+                            <div class="empty" style="width: 100%;">
+                                <strong>Gambar QRIS belum tersedia.</strong>
+                                Owner atau Admin dapat mengunggah gambar QRIS statis melalui menu Pengaturan Sistem.
+                            </div>
+                        @endif
+                    </div>
+
+                    <div class="card" style="padding: 16px;">
+                        <div class="sec-head">
+                            <h2>Transfer Bank &amp; E-Wallet</h2>
+                            <span class="card-sub">{{ count($paymentChannels) }} kanal</span>
+                        </div>
+                        @if (! empty($paymentChannels))
+                            <div class="stack">
+                                @foreach ($paymentChannels as $ch)
+                                    <div class="channel-card">
+                                        <div class="channel-top">
+                                            <span class="channel-provider">{{ $ch['provider'] }}</span>
+                                            <span class="channel-badge {{ $ch['type'] === 'ewallet' ? 'is-ewallet' : '' }}">
+                                                {{ $ch['type'] === 'ewallet' ? 'E-Wallet' : 'Bank' }}
+                                            </span>
+                                        </div>
+                                        <div class="channel-row">
+                                            <div style="min-width: 0;">
+                                                <div class="channel-number">{{ $ch['account_number'] !== '' ? $ch['account_number'] : '-' }}</div>
+                                                @if ($ch['account_name'] !== '')
+                                                    <div class="channel-name">a.n. {{ $ch['account_name'] }}</div>
+                                                @endif
+                                            </div>
+                                            @if ($ch['account_number'] !== '')
+                                                <button type="button" class="channel-copy-btn" data-copy-text="{{ $ch['account_number'] }}" data-copy-label="Salin">Salin</button>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                            <div class="pay-transfer-note">
+                                Setelah pelanggan transfer, simpan bukti dan arahkan konfirmasi ke Admin atau Portal Pelanggan agar kwitansi resmi terbit.
+                            </div>
+                        @else
+                            <div class="empty">
+                                <strong>Belum ada rekening atau e-wallet.</strong>
+                                Tambahkan nomor rekening &amp; e-wallet di Pengaturan Sistem agar kolektor tidak perlu mencari manual.
+                            </div>
+                        @endif
+                    </div>
                 </div>
             </section>
         @endif
@@ -2718,6 +2963,12 @@
                     <input type="hidden" id="pay_customer_id" name="customer_id" required>
 
                     <div class="sheet-body">
+                        <div class="pay-tabs" role="tablist" aria-label="Metode pembayaran">
+                            <button type="button" class="pay-tab is-active" role="tab" aria-selected="true" data-pay-tab="cash">Catat Tunai</button>
+                            <button type="button" class="pay-tab" role="tab" aria-selected="false" data-pay-tab="transfer">QRIS / Transfer</button>
+                        </div>
+
+                        <div id="payTabCash" style="display: grid; gap: 12px;">
                         <div class="field">
                             <label for="pay_customer_search">Pelanggan</label>
                             <div class="pay-selected-card" id="paySelectedCard" hidden>
@@ -2742,6 +2993,7 @@
                                             data-id="{{ $cust->id }}"
                                             data-name="{{ $cust->name }}"
                                             data-code="{{ $cust->code }}"
+                                            data-phone="{{ $cust->phone }}"
                                             data-package="{{ $cust->package?->name ?? '-' }}"
                                             data-status="{{ $cust->status->label() }}"
                                             data-due="{{ $custDue }}"
@@ -2785,10 +3037,76 @@
                                 <button type="button" class="mini-chip" data-quick-note="Bayar 2 bulan">Bayar 2 bulan</button>
                             </div>
                         </div>
+                        </div>
+
+                        {{-- Tab 2: QRIS & Transfer Manual (siap scan / salin / kirim ke WA pelanggan) --}}
+                        <div id="payTabTransfer" style="display: grid; gap: 11px;" hidden>
+                            <div class="sheet-due-banner" id="transferDueBanner" hidden>
+                                <div style="min-width: 0;">
+                                    <div class="sheet-due-lbl" id="transferCustLabel">Tagihan</div>
+                                    <div class="sheet-due-val" id="transferAmtLabel">Rp 0</div>
+                                </div>
+                                <a href="#" target="_blank" rel="noopener" class="btn btn-wa-outline" id="transferSendWaBtn" style="height: 34px; padding: 0 12px; font-size: 12px; flex-shrink: 0;">Kirim WA</a>
+                            </div>
+
+                            @if ($qrisInfo['has_image'])
+                                <div style="display: grid; gap: 6px; justify-items: center;">
+                                    <div class="qris-frame" style="max-width: 210px; padding: 10px;">
+                                        <img src="{{ route('field.pwa.qris') }}" alt="QRIS {{ $qrisInfo['merchant_name'] ?: $businessName }}">
+                                    </div>
+                                    <div class="qris-meta">
+                                        <div class="qris-merchant" style="font-size: 13px;">{{ $qrisInfo['merchant_name'] ?: $businessName }}</div>
+                                        @if ($qrisInfo['nmid'] !== '')
+                                            <div class="qris-nmid">NMID: {{ $qrisInfo['nmid'] }}</div>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endif
+
+                            @if (! empty($paymentChannels))
+                                <div style="display: grid; gap: 8px;">
+                                    @foreach ($paymentChannels as $ch)
+                                        <div class="channel-card">
+                                            <div class="channel-top">
+                                                <span class="channel-provider">{{ $ch['provider'] }}</span>
+                                                <span class="channel-badge {{ $ch['type'] === 'ewallet' ? 'is-ewallet' : '' }}">
+                                                    {{ $ch['type'] === 'ewallet' ? 'E-Wallet' : 'Bank' }}
+                                                </span>
+                                            </div>
+                                            <div class="channel-row">
+                                                <div style="min-width: 0;">
+                                                    <div class="channel-number" style="font-size: 15px;">{{ $ch['account_number'] !== '' ? $ch['account_number'] : '-' }}</div>
+                                                    @if ($ch['account_name'] !== '')
+                                                        <div class="channel-name">a.n. {{ $ch['account_name'] }}</div>
+                                                    @endif
+                                                </div>
+                                                @if ($ch['account_number'] !== '')
+                                                    <button type="button" class="channel-copy-btn" data-copy-text="{{ $ch['account_number'] }}" data-copy-label="Salin">Salin</button>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @elseif (! $qrisInfo['has_image'])
+                                <div class="empty">
+                                    <strong>Info QRIS &amp; rekening belum diatur.</strong>
+                                    Owner/Admin dapat menambahkan nomor bank, e-wallet, dan QRIS di Pengaturan Sistem.
+                                </div>
+                            @endif
+
+                            @if (! empty($paymentChannels) || $qrisInfo['has_image'])
+                                <button type="button" class="btn btn-soft" style="height: 38px; width: 100%;" data-copy-text="{{ $paymentShareText }}" data-copy-label="Salin Semua Info Pembayaran">Salin Semua Info Pembayaran</button>
+                            @endif
+
+                            <div class="pay-transfer-note">
+                                Setelah pelanggan scan QRIS / transfer, minta foto bukti bayar untuk diverifikasi Admin (tidak otomatis tercatat sebagai tunai).
+                            </div>
+                        </div>
                     </div>
 
                     <div class="sheet-foot">
                         <button type="submit" class="btn btn-pay" id="paySubmitBtn" style="height: 46px; width: 100%; font-size: 14px;">Simpan Pembayaran Tunai</button>
+                        <button type="button" class="btn btn-soft" id="payTransferCloseBtn" style="height: 44px; width: 100%; font-size: 13.5px;" hidden>Tutup</button>
                     </div>
                 </form>
             </div>
@@ -2874,6 +3192,7 @@
                         || (name === 'setoran' && t.dataset.go === 'beranda')
                         || (name === 'pelanggan' && t.dataset.go === 'beranda')
                         || (name === 'rute' && t.dataset.go === 'beranda')
+                        || (name === 'rekening' && t.dataset.go === 'beranda')
                         || (name === 'riwayat' && t.dataset.go === 'beranda');
                     t.classList.toggle('is-active', active);
                 });
@@ -3035,7 +3354,95 @@
             const payExactBtn = document.getElementById('payExactBtn');
             const payPreview = document.getElementById('payPreview');
             const paySubmitBtn = document.getElementById('paySubmitBtn');
+            const payTransferCloseBtn = document.getElementById('payTransferCloseBtn');
+            const payTabBtns = document.querySelectorAll('[data-pay-tab]');
+            const payTabCash = document.getElementById('payTabCash');
+            const payTabTransfer = document.getElementById('payTabTransfer');
+            const transferDueBanner = document.getElementById('transferDueBanner');
+            const transferCustLabel = document.getElementById('transferCustLabel');
+            const transferAmtLabel = document.getElementById('transferAmtLabel');
+            const transferSendWaBtn = document.getElementById('transferSendWaBtn');
+            const baseShareText = @json($paymentShareText);
             let selectedDue = 0;
+            let selectedPhone = '';
+            let selectedName = '';
+            let selectedCode = '';
+
+            function switchPayTab(mode) {
+                const isTransfer = mode === 'transfer';
+                payTabBtns.forEach((b) => {
+                    const active = b.dataset.payTab === mode;
+                    b.classList.toggle('is-active', active);
+                    b.setAttribute('aria-selected', active ? 'true' : 'false');
+                });
+                if (payTabCash) payTabCash.hidden = isTransfer;
+                if (payTabTransfer) payTabTransfer.hidden = !isTransfer;
+                if (paySubmitBtn) paySubmitBtn.hidden = isTransfer;
+                if (payTransferCloseBtn) payTransferCloseBtn.hidden = !isTransfer;
+            }
+            payTabBtns.forEach((btn) => {
+                btn.addEventListener('click', () => switchPayTab(btn.dataset.payTab || 'cash'));
+            });
+            if (payTransferCloseBtn && paySheet) {
+                payTransferCloseBtn.addEventListener('click', () => paySheet.classList.remove('is-open'));
+            }
+
+            function syncTransferBanner() {
+                if (!transferDueBanner) return;
+                if (!selectedName) {
+                    transferDueBanner.hidden = true;
+                    return;
+                }
+                const amt = parseInt(payAmt ? payAmt.value : '0', 10) || selectedDue || 0;
+                transferDueBanner.hidden = false;
+                if (transferCustLabel) transferCustLabel.textContent = selectedName + (selectedCode ? ' (' + selectedCode + ')' : '');
+                if (transferAmtLabel) transferAmtLabel.textContent = amt > 0 ? formatRp(amt) : 'Sesuai tagihan';
+                if (transferSendWaBtn) {
+                    if (selectedPhone) {
+                        const header = 'Halo ' + selectedName + (selectedCode ? ' (' + selectedCode + ')' : '') + ','
+                            + (amt > 0 ? '\nTotal tagihan: ' + formatRp(amt) : '') + '\n\n';
+                        transferSendWaBtn.href = 'https://wa.me/' + selectedPhone + '?text=' + encodeURIComponent(header + baseShareText);
+                        transferSendWaBtn.hidden = false;
+                    } else {
+                        transferSendWaBtn.hidden = true;
+                    }
+                }
+            }
+
+            // HTTP-safe 1-tap copy helper (works on http://tantricell.test and HTTPS)
+            function fallbackCopy(text) {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                let ok = false;
+                try { ok = document.execCommand('copy'); } catch (e) {}
+                document.body.removeChild(ta);
+                return ok;
+            }
+            document.querySelectorAll('[data-copy-text]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const txt = btn.getAttribute('data-copy-text') || '';
+                    const orig = btn.getAttribute('data-copy-label') || 'Salin';
+                    if (!txt) return;
+                    const done = () => {
+                        btn.classList.add('is-copied');
+                        btn.textContent = 'Tersalin';
+                        setTimeout(() => {
+                            btn.classList.remove('is-copied');
+                            btn.textContent = orig;
+                        }, 1600);
+                    };
+                    if (navigator.clipboard && window.isSecureContext) {
+                        navigator.clipboard.writeText(txt).then(done).catch(() => { if (fallbackCopy(txt)) done(); });
+                    } else if (fallbackCopy(txt)) {
+                        done();
+                    }
+                });
+            });
 
             function updatePayPreview() {
                 if (!payPreview || !payCust) return;
@@ -3073,6 +3480,9 @@
 
                 payCust.value = id;
                 selectedDue = due;
+                selectedPhone = item.dataset.phone || '';
+                selectedName = name;
+                selectedCode = code;
                 if (paySelectedName) paySelectedName.textContent = name + ' (' + code + ')';
                 if (paySelectedMeta) {
                     paySelectedMeta.textContent = pkg + ' · ' + status + ' · ' + (due > 0 ? ('Tunggakan ' + formatRp(due) + ' (' + invCnt + ' tagihan)') : 'Tidak ada tunggakan');
@@ -3086,11 +3496,15 @@
                 if (payAmt && due > 0) payAmt.value = String(due);
                 if (payTitle) payTitle.textContent = 'Bayar: ' + name;
                 updatePayPreview();
+                syncTransferBanner();
             }
 
             function clearCustomerSelection() {
                 if (payCust) payCust.value = '';
                 selectedDue = 0;
+                selectedPhone = '';
+                selectedName = '';
+                selectedCode = '';
                 if (paySelectedCard) paySelectedCard.hidden = true;
                 if (payPickerWrap) payPickerWrap.hidden = false;
                 if (payExactBtn) payExactBtn.hidden = true;
@@ -3100,10 +3514,12 @@
                     payPickerItems.forEach((it) => { it.hidden = false; });
                 }
                 updatePayPreview();
+                syncTransferBanner();
             }
 
             function openPaySheet(custId, custName, amount) {
                 if (!paySheet) return;
+                switchPayTab('cash');
                 if (paySubmitBtn) {
                     paySubmitBtn.disabled = false;
                     paySubmitBtn.textContent = 'Simpan Pembayaran Tunai';
@@ -3161,7 +3577,7 @@
                     if (payNotes) payNotes.value = btn.dataset.quickNote || '';
                 });
             });
-            if (payAmt) payAmt.addEventListener('input', updatePayPreview);
+            if (payAmt) payAmt.addEventListener('input', () => { updatePayPreview(); syncTransferBanner(); });
             if (paySheetForm) {
                 paySheetForm.addEventListener('submit', function (e) {
                     if (!payCust || !payCust.value) {
