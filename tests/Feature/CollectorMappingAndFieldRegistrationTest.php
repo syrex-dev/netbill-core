@@ -257,9 +257,9 @@ test('field app computes EWS levels, due-day filter options, notification sheet,
         ->assertSee('Telat 3 hr · sisa 4 hr isolir')
         ->assertSee('Jatuh tempo hari ini')
         ->assertSee('H-2 · Segera JT')
-        ->assertSee('Tanggal 5 (1)')
-        ->assertSee('Tanggal 10 (1)')
-        ->assertSee('Tanggal 25 (1)')
+        ->assertSee('Tgl 5 (1)')
+        ->assertSee('Tgl 10 (1)')
+        ->assertSee('Tgl 25 (1)')
         ->assertSee('?text=', false)
         ->assertSee('Notifikasi &amp; Peringatan Dini', false);
 });

@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#0c2f34">
     <link rel="manifest" href="/manifest.webmanifest">
     <title>{{ $businessName }}</title>
+    <link rel="stylesheet" href="{{ asset('css/tantricell-select.css') }}?v=1">
     <script>
         (function () {
             try {
@@ -39,6 +40,16 @@
             --danger-soft: #fee2e2;
             --shadow-card: 0 2px 10px rgba(7, 30, 34, 0.045);
             --nav-bg: rgba(255, 255, 255, 0.98);
+            --tcs-bg: #ffffff;
+            --tcs-panel-bg: #ffffff;
+            --tcs-border: #c5d6d6;
+            --tcs-border-hover: #0f766e;
+            --tcs-primary: #0f766e;
+            --tcs-primary-soft: #e0f5f2;
+            --tcs-primary-text: #0c2f34;
+            --tcs-text: #0d2124;
+            --tcs-text-muted: #5b7275;
+            --tcs-hover: #edf5f4;
         }
         [data-theme="dark"] {
             --bg: #081214;
@@ -61,6 +72,16 @@
             --danger-soft: rgba(239, 68, 68, 0.22);
             --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.34);
             --nav-bg: rgba(15, 29, 32, 0.98);
+            --tcs-bg: #0f1d20;
+            --tcs-panel-bg: #14282c;
+            --tcs-border: #2b4a50;
+            --tcs-border-hover: #2dd4bf;
+            --tcs-primary: #14b8a6;
+            --tcs-primary-soft: rgba(45, 212, 191, 0.16);
+            --tcs-primary-text: #99f6e4;
+            --tcs-text: #ecfeff;
+            --tcs-text-muted: #84a7ab;
+            --tcs-hover: #1b363c;
         }
 
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -71,7 +92,7 @@
             color: var(--text);
             font-size: 14px;
             line-height: 1.45;
-            padding-bottom: calc(82px + env(safe-area-inset-bottom));
+            padding-bottom: calc(96px + env(safe-area-inset-bottom));
         }
         a { color: inherit; text-decoration: none; }
         button { font-family: inherit; }
@@ -579,15 +600,78 @@
             align-items: center;
             justify-content: space-between;
             gap: 8px;
-            padding: 9px 12px;
-            border-radius: 10px;
-            background: var(--tile);
-            border: 1px solid var(--border);
-            font-size: 12.5px;
+            padding: 6px 2px 2px;
+            font-size: 12px;
             color: var(--muted);
             font-variant-numeric: tabular-nums;
+            border-top: 1px solid var(--border);
         }
-        .live-summary strong { color: var(--text); font-weight: 800; }
+        .live-summary strong { color: var(--text); font-weight: 700; }
+        /* Custom dropdown tuning inside mobile field app */
+        .filter-row .tc-select-trigger {
+            min-height: 38px;
+            padding: 0.42rem 0.72rem;
+            border-radius: 10px;
+            font-size: 12.5px;
+            font-weight: 600;
+            border-color: var(--border-strong);
+            box-shadow: none;
+        }
+        .tc-select-menu {
+            max-width: calc(100vw - 24px);
+            border-radius: 12px !important;
+        }
+        .field .tc-select-trigger {
+            min-height: 42px;
+            border-radius: 10px;
+            background: var(--bg);
+            box-shadow: none;
+        }
+        .btn-wa-outline {
+            background: var(--surface);
+            color: var(--ok);
+            border: 1px solid var(--border-strong);
+        }
+        .btn-wa-outline:hover { background: var(--ok-soft); border-color: var(--ok); }
+        .bill-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-top: 9px;
+            border-top: 1px solid var(--border);
+        }
+        .bill-actions-compact {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .bill-actions-compact .btn {
+            height: 34px;
+            padding: 0 12px;
+            border-radius: 8px;
+            font-size: 12px;
+        }
+        .status-dot-text {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11.5px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .status-dot-text::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 999px;
+            background: currentColor;
+        }
+        .status-dot-text.st-danger { background: transparent; color: var(--danger); }
+        .status-dot-text.st-warn { background: transparent; color: var(--warn); }
+        .status-dot-text.st-info { background: transparent; color: var(--primary); }
+        .status-dot-text.st-ok { background: transparent; color: var(--ok); }
         .ews-strip {
             display: flex;
             align-items: center;
@@ -623,10 +707,7 @@
         }
         .notif-item-title { font-size: 13.5px; font-weight: 700; }
         .notif-item-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-        .card.ews-critical { border-left: 4px solid var(--danger); }
-        .card.ews-warning { border-left: 4px solid var(--warn); }
-        .card.ews-today { border-left: 4px solid #d97706; }
-        .card.ews-soon { border-left: 4px solid var(--primary); }
+        /* Clean hairline cards — subtle status dots instead of heavy thick left stripes */
 
         /* Empty box */
         .empty {
@@ -649,7 +730,7 @@
             z-index: 30;
             background: var(--nav-bg);
             border-top: 1px solid var(--border);
-            padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+            padding: 9px 10px calc(16px + env(safe-area-inset-bottom));
         }
         .bottom-nav-inner {
             max-width: 560px;
@@ -1087,9 +1168,9 @@
                 </div>
 
                 <div class="chips" role="group" aria-label="Filter EWS">
-                    <button type="button" class="chip is-active" data-ews-filter="all">Semua ({{ count($billingItems) }})</button>
-                    <button type="button" class="chip" data-ews-filter="critical">Kritis/Isolir ({{ $ewsCounts['critical'] }})</button>
-                    <button type="button" class="chip" data-ews-filter="warning">Menunggak ({{ $ewsCounts['warning'] }})</button>
+                    <button type="button" class="chip is-active" data-ews-filter="all">Semua</button>
+                    <button type="button" class="chip" data-ews-filter="critical">Kritis ({{ $ewsCounts['critical'] }})</button>
+                    <button type="button" class="chip" data-ews-filter="warning">Telat ({{ $ewsCounts['warning'] }})</button>
                     <button type="button" class="chip" data-ews-filter="today">Hari Ini ({{ $ewsCounts['today'] }})</button>
                     <button type="button" class="chip" data-ews-filter="soon">H-3 ({{ $ewsCounts['soon'] }})</button>
                 </div>
@@ -1098,25 +1179,25 @@
                     <select id="dueDayFilter" class="filter-select" aria-label="Filter tanggal jatuh tempo">
                         <option value="">Semua Tanggal JT</option>
                         @foreach ($dueDayCounts as $day => $cnt)
-                            <option value="{{ $day }}">Tanggal {{ $day }} ({{ $cnt }})</option>
+                            <option value="{{ $day }}">Tgl {{ $day }} ({{ $cnt }})</option>
                         @endforeach
                     </select>
                     <select id="billSort" class="filter-select" aria-label="Urutkan tagihan">
-                        <option value="urgent">Urut: Paling Mendesak</option>
-                        <option value="amount">Urut: Nominal Terbesar</option>
-                        <option value="name">Urut: Nama A–Z</option>
+                        <option value="urgent">Paling Mendesak</option>
+                        <option value="amount">Nominal Terbesar</option>
+                        <option value="name">Nama A–Z</option>
                     </select>
                 </div>
 
                 <div class="live-summary">
-                    <span>Menampilkan <strong id="visibleBillCount">{{ count($billingItems) }}</strong> pelanggan</span>
+                    <span><strong id="visibleBillCount">{{ count($billingItems) }}</strong> pelanggan</span>
                     <span>Total <strong id="visibleBillTotal">{{ \App\Support\Money::formatRupiah($totalDue) }}</strong></span>
                 </div>
 
                 <div class="stack grid-2" id="billingGrid">
                     @forelse ($billingItems as $item)
                         @php $cust = $item['customer']; @endphp
-                        <article class="card ews-{{ $item['ews_level'] }}"
+                        <article class="card"
                             data-search-item
                             data-search="{{ $item['search_key'] }}"
                             data-bill-card
@@ -1126,27 +1207,29 @@
                             data-amount="{{ $item['due_amount'] }}"
                             data-name="{{ mb_strtolower($cust->name) }}">
                             <div class="card-top">
-                                <span class="code-pill">{{ $cust->code }} · Tgl {{ $item['due_day'] }}</span>
-                                <span class="status-pill {{ $item['ews_pill_class'] }}">{{ $item['ews_label'] }}</span>
+                                <span class="card-sub" style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;">{{ $cust->code }} · Tgl {{ $item['due_day'] }}</span>
+                                <span class="status-dot-text {{ $item['ews_pill_class'] }}">{{ $item['ews_label'] }}</span>
                             </div>
                             <div>
                                 <div class="card-title">{{ $cust->name }}</div>
                                 <div class="card-sub">{{ $cust->area?->name ?? '-' }} · {{ $cust->address }}</div>
-                                <div class="card-sub" style="margin-top: 2px;">{{ $cust->package?->name ?? '-' }} · JT {{ $item['due_date_label'] }} ({{ $item['invoice_count'] }} tagihan)</div>
+                                <div class="card-sub" style="margin-top: 2px;">{{ $cust->package?->name ?? '-' }} · JT {{ $item['due_date_label'] }}</div>
                             </div>
-                            <div class="card-amount">{{ \App\Support\Money::formatRupiah($item['due_amount']) }}</div>
-                            <div class="card-actions">
-                                <a class="btn btn-wa" href="{{ $item['wa_url'] }}" target="_blank" rel="noopener">WA Ingatkan</a>
-                                @if ($cust->latitude && $cust->longitude)
-                                    <a class="btn btn-soft" href="https://maps.google.com/?q={{ $cust->latitude }},{{ $cust->longitude }}" target="_blank" rel="noopener">Peta</a>
-                                @endif
-                                <button type="button" class="btn btn-pay"
-                                    data-pay-btn
-                                    data-customer-id="{{ $cust->id }}"
-                                    data-customer-name="{{ $cust->name }}"
-                                    data-amount="{{ $item['due_amount'] }}">
-                                    Bayar
-                                </button>
+                            <div class="bill-foot">
+                                <span class="card-amount">{{ \App\Support\Money::formatRupiah($item['due_amount']) }}</span>
+                                <div class="bill-actions-compact">
+                                    @if ($cust->latitude && $cust->longitude)
+                                        <a class="btn btn-soft" href="https://maps.google.com/?q={{ $cust->latitude }},{{ $cust->longitude }}" target="_blank" rel="noopener">Peta</a>
+                                    @endif
+                                    <a class="btn btn-wa-outline" href="{{ $item['wa_url'] }}" target="_blank" rel="noopener">WA</a>
+                                    <button type="button" class="btn btn-pay"
+                                        data-pay-btn
+                                        data-customer-id="{{ $cust->id }}"
+                                        data-customer-name="{{ $cust->name }}"
+                                        data-amount="{{ $item['due_amount'] }}">
+                                        Bayar
+                                    </button>
+                                </div>
                             </div>
                         </article>
                     @empty
@@ -1717,6 +1800,7 @@
     </div>
 
     <x-tc-toast />
+    <script src="{{ asset('js/tantricell-select.js') }}?v=2" defer></script>
 
     <script>
         (function () {
