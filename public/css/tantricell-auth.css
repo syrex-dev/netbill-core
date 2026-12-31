@@ -158,6 +158,49 @@
     background-color: var(--tca-primary-hover) !important;
 }
 
+/* Dev-only quick login grid */
+.tc-auth-dev {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px dashed var(--tca-border);
+}
+
+.tc-auth-dev-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--tca-muted);
+    margin-bottom: 0.55rem;
+}
+
+.tc-auth-dev-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+}
+
+.tc-auth-dev-grid form {
+    margin: 0;
+}
+
+.tc-auth-dev-btn {
+    width: 100%;
+    padding: 0.46rem 0.65rem;
+    border-radius: 0.45rem;
+    border: 1px solid var(--tca-border-strong);
+    background-color: var(--tca-bg);
+    color: var(--tca-text);
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.tc-auth-dev-btn:hover {
+    background-color: var(--tca-surface);
+    border-color: var(--tca-primary);
+    color: var(--tca-primary);
+}
+
 /* Subtle footer links */
 .tc-auth-foot {
     margin-top: 1.35rem;

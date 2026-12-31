@@ -44,7 +44,7 @@ class AdminPanelProvider extends PanelProvider
                 fn (): HtmlString => new HtmlString(
                     '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=13" />'
                     .'<link rel="stylesheet" href="'.asset('css/tantricell-select.css').'?v=1" />'
-                    .'<link rel="stylesheet" href="'.asset('css/tantricell-auth.css').'?v=2" />'
+                    .'<link rel="stylesheet" href="'.asset('css/tantricell-auth.css').'?v=3" />'
                 ),
             )
             ->renderHook(

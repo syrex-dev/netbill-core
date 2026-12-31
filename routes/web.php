@@ -3,6 +3,7 @@
 use App\Http\Controllers\BillingDocumentController;
 use App\Http\Controllers\CustomerPortalController;
 use App\Http\Controllers\DataTransferController;
+use App\Http\Controllers\DevQuickLoginController;
 use App\Http\Controllers\FieldPwaController;
 use App\Http\Controllers\HotspotBatchPrintController;
 use App\Http\Controllers\PublicInvoiceController;
@@ -13,6 +14,11 @@ use App\Http\Controllers\TicketAttachmentController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/admin');
+
+// Quick login khusus pengembangan lokal (403 otomatis di luar APP_ENV=local)
+Route::post('/dev/quick-login', DevQuickLoginController::class)
+    ->middleware('throttle:30,1')
+    ->name('dev.quick-login');
 
 // Halaman publik tagihan lewat token acak (tanpa login, rate limited)
 Route::get('/tagihan/{token}', [PublicInvoiceController::class, 'show'])
