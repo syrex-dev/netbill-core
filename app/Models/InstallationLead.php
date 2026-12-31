@@ -20,6 +20,8 @@ class InstallationLead extends Model
         'status',
         'scheduled_at',
         'technician_id',
+        'registered_by',
+        'collector_id',
         'customer_id',
     ];
 
@@ -52,6 +54,16 @@ class InstallationLead extends Model
     public function technician(): BelongsTo
     {
         return $this->belongsTo(User::class, 'technician_id');
+    }
+
+    public function registeredBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'registered_by');
+    }
+
+    public function collector(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'collector_id');
     }
 
     public function customer(): BelongsTo

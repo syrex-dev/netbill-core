@@ -88,16 +88,12 @@ class Payment extends Model
         }
 
         if ($user->isCollectorOnly()) {
-            $areaIds = $user->assignedAreas()->pluck('areas.id');
-
-            return $query->whereHas('customer', fn (Builder $q) => $q->whereIn('area_id', $areaIds));
+            return $query->whereHas('customer', fn (Builder $q) => Customer::applyCollectorVisibility($q, $user));
         }
 
         if ($user->can('payments.record') || $user->can('payments.record_cash')) {
             if ($user->isAreaScoped()) {
-                $areaIds = $user->assignedAreas()->pluck('areas.id');
-
-                return $query->whereHas('customer', fn (Builder $q) => $q->whereIn('area_id', $areaIds));
+                return $query->whereHas('customer', fn (Builder $q) => Customer::applyCollectorVisibility($q, $user));
             }
 
             return $query;

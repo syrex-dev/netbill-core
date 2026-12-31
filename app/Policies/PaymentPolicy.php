@@ -19,9 +19,7 @@ class PaymentPolicy
         }
 
         if ($user->can('payments.record_cash')) {
-            $areaId = $payment->customer?->area_id;
-
-            return $areaId !== null && $user->assignedAreas()->whereKey($areaId)->exists();
+            return $payment->customer !== null && $payment->customer->isAssignedToCollector($user);
         }
 
         return false;

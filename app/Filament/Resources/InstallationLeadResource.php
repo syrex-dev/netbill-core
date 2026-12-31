@@ -50,6 +50,10 @@ class InstallationLeadResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
+        if (! static::canViewAny()) {
+            return null;
+        }
+
         $count = InstallationLead::query()->where('status', 'new')->count();
 
         return $count > 0 ? (string) $count : null;
@@ -67,6 +71,8 @@ class InstallationLeadResource extends Resource
                 TextColumn::make('phone')->label('WhatsApp')->copyable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('area.name')->label('Wilayah')->placeholder('-'),
                 TextColumn::make('package.name')->label('Paket')->placeholder('-'),
+                TextColumn::make('registeredBy.name')->label('Didaftarkan')->placeholder('Mandiri')->toggleable(),
+                TextColumn::make('collector.name')->label('Kolektor')->placeholder('-')->toggleable(),
                 TextColumn::make('scheduled_at')->label('Jadwal Pasang')->dateTime('d M Y H:i')->placeholder('Belum dijadwalkan'),
                 TextColumn::make('technician.name')->label('Teknisi')->placeholder('-'),
                 TextColumn::make('status')
@@ -130,6 +136,17 @@ class InstallationLeadResource extends Resource
                             ->options(fn (): array => Package::query()->where('is_active', true)->pluck('name', 'id')->all())
                             ->default(fn (InstallationLead $record) => $record->package_id)
                             ->required(),
+                        Select::make('collector_id')
+                            ->label('Kolektor Penagihan (Opsional)')
+                            ->options(fn (): array => User::query()
+                                ->where('is_active', true)
+                                ->whereHas('roles', fn ($q) => $q->where('name', UserRole::Collector->value))
+                                ->orderBy('name')
+                                ->pluck('name', 'id')
+                                ->all())
+                            ->default(fn (InstallationLead $record) => $record->collector_id)
+                            ->searchable()
+                            ->placeholder('Ikuti pemetaan wilayah'),
                         TextInput::make('due_day')->label('Tanggal Jatuh Tempo')->numeric()->integer()->minValue(1)->maxValue(31)->default(now()->day)->required(),
                         TextInput::make('pppoe_username')->label('Username PPPoE (Opsional)')->maxLength(100),
                     ])
@@ -140,6 +157,7 @@ class InstallationLeadResource extends Resource
                             'phone' => $record->phone,
                             'address' => $record->address,
                             'area_id' => $record->area_id,
+                            'collector_id' => ! empty($data['collector_id']) ? (int) $data['collector_id'] : $record->collector_id,
                             'package_id' => $data['package_id'],
                             'pppoe_username' => $data['pppoe_username'] ?? null,
                             'latitude' => $record->latitude,

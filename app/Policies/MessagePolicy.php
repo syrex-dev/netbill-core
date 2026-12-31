@@ -19,9 +19,7 @@ class MessagePolicy
         }
 
         if ($user->can('whatsapp.send_invoice')) {
-            $areaId = $message->customer?->area_id;
-
-            return $areaId !== null && $user->assignedAreas()->whereKey($areaId)->exists();
+            return $message->customer !== null && $message->customer->isAssignedToCollector($user);
         }
 
         return false;

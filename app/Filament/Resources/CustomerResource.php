@@ -59,7 +59,7 @@ class CustomerResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery()->with(['area', 'package', 'router']);
+        $query = parent::getEloquentQuery()->with(['area', 'collector', 'package', 'router']);
         $user = auth()->user();
 
         if (! $user) {
@@ -105,6 +105,18 @@ class CustomerResource extends Resource
                         ->getOptionLabelFromRecordUsing(fn (Area $record): string => $record->display_name)
                         ->searchable()
                         ->preload(),
+                    Select::make('collector_id')
+                        ->label('Kolektor Penagihan (Opsional)')
+                        ->options(fn (): array => \App\Models\User::query()
+                            ->where('is_active', true)
+                            ->whereHas('roles', fn (Builder $q) => $q->where('name', \App\Enums\UserRole::Collector->value))
+                            ->orderBy('name')
+                            ->pluck('name', 'id')
+                            ->all())
+                        ->searchable()
+                        ->preload()
+                        ->placeholder('Ikuti pemetaan wilayah')
+                        ->helperText('Bila diisi, pelanggan ini langsung masuk daftar door-to-door kolektor tersebut (mengungguli wilayah).'),
                     Select::make('odp_id')
                         ->label('ODP Terhubung')
                         ->relationship('odp', 'name')
@@ -341,6 +353,11 @@ class CustomerResource extends Resource
                                 ->url(fn (Customer $record): string => 'https://wa.me/'.$record->phone, shouldOpenInNewTab: true)
                                 ->color('success'),
                             TextEntry::make('area.display_name')->label('Wilayah')->placeholder('-'),
+                            TextEntry::make('collector.name')
+                                ->label('Kolektor Penagihan')
+                                ->placeholder('Ikuti pemetaan wilayah')
+                                ->badge(fn (Customer $record): bool => $record->collector_id !== null)
+                                ->color('info'),
                             TextEntry::make('odp_summary')
                                 ->label('ODP & Port')
                                 ->state(fn (Customer $record): string => $record->odp
@@ -433,6 +450,11 @@ class CustomerResource extends Resource
                     ->label('Wilayah')
                     ->sortable()
                     ->placeholder('-')
+                    ->toggleable(),
+                TextColumn::make('collector.name')
+                    ->label('Kolektor')
+                    ->sortable()
+                    ->placeholder('Ikut wilayah')
                     ->toggleable(),
                 TextColumn::make('package.name')
                     ->label('Paket')
@@ -649,6 +671,39 @@ class CustomerResource extends Resource
 
                             Notification::make()
                                 ->title("Wilayah {$records->count()} pelanggan berhasil diperbarui.")
+                                ->success()
+                                ->send();
+                        })
+                        ->deselectRecordsAfterCompletion(),
+
+                    BulkAction::make('assign_collector')
+                        ->label('Tugaskan Kolektor')
+                        ->icon(Heroicon::OutlinedUserCircle)
+                        ->authorize(fn (): bool => auth()->user()?->can('customers.update') ?? false)
+                        ->visible(fn (): bool => auth()->user()?->can('customers.update') ?? false)
+                        ->form([
+                            Select::make('collector_id')
+                                ->label('Kolektor Penagihan')
+                                ->options(fn (): array => \App\Models\User::query()
+                                    ->where('is_active', true)
+                                    ->whereHas('roles', fn (Builder $q) => $q->where('name', \App\Enums\UserRole::Collector->value))
+                                    ->orderBy('name')
+                                    ->pluck('name', 'id')
+                                    ->all())
+                                ->searchable()
+                                ->placeholder('Kosongkan (kembali ikuti wilayah)'),
+                        ])
+                        ->action(function (Collection $records, array $data): void {
+                            abort_unless(auth()->user()?->can('customers.update') ?? false, 403);
+                            $collectorId = ! empty($data['collector_id']) ? (int) $data['collector_id'] : null;
+                            $records->each(function (Customer $customer) use ($collectorId): void {
+                                $customer->update(['collector_id' => $collectorId]);
+                            });
+
+                            Notification::make()
+                                ->title($collectorId
+                                    ? "Kolektor berhasil ditugaskan ke {$records->count()} pelanggan."
+                                    : "{$records->count()} pelanggan dikembalikan ke pemetaan wilayah.")
                                 ->success()
                                 ->send();
                         })

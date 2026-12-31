@@ -7,11 +7,15 @@ use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
+use App\Enums\UserRole;
+use App\Models\Area;
 use App\Models\Customer;
 use App\Models\InstallationLead;
+use App\Models\Package;
 use App\Models\Payment;
 use App\Models\Setting;
 use App\Models\Ticket;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -22,10 +26,11 @@ class FieldPwaController extends Controller
         $user = $request->user();
         abort_unless($user && $user->is_active, 403);
 
-        $canSeeTickets = $user->hasAnyRole(['owner', 'admin', 'technician']) || $user->can('tickets.manage');
-        $canSeeBilling = $user->hasAnyRole(['owner', 'admin', 'collector'])
+        $canSeeTickets = $user->hasAnyRole(['owner', 'admin', 'technician', 'teknisi']) || $user->can('tickets.manage');
+        $canSeeBilling = $user->hasAnyRole(['owner', 'admin', 'collector', 'kolektor'])
             || $user->can('invoices.view')
             || $user->can('payments.record_cash');
+        $isCollectorRole = $user->hasRole(UserRole::Collector->value);
 
         $tickets = $canSeeTickets
             ? Ticket::query()
@@ -95,14 +100,29 @@ class FieldPwaController extends Controller
             fn (InstallationLead $l): bool => $l->scheduled_at !== null && $l->scheduled_at->isToday()
         )->count();
 
+        $myLeads = InstallationLead::query()
+            ->with(['area', 'package'])
+            ->where(function ($q) use ($user): void {
+                $q->where('registered_by', $user->id)
+                    ->orWhere('collector_id', $user->id);
+            })
+            ->orderByDesc('id')
+            ->limit(20)
+            ->get();
+
+        $areas = Area::query()->orderBy('name')->get();
+        $defaultAreaId = $user->assignedAreas()->orderBy('areas.id')->value('areas.id');
+        $packages = Package::query()->where('is_active', true)->orderBy('speed_mbps')->get();
+
         $roleLabel = $user->roles->first()?->name
-            ? (\App\Enums\UserRole::tryFrom((string) $user->roles->first()->name)?->label() ?? ucfirst((string) $user->roles->first()->name))
+            ? (UserRole::tryFrom((string) $user->roles->first()->name)?->label() ?? ucfirst((string) $user->roles->first()->name))
             : 'Petugas';
 
         return view('field.pwa', [
             'businessName' => (string) Setting::getValue('business.name', 'TantriCell'),
             'user' => $user,
             'roleLabel' => $roleLabel,
+            'isCollectorRole' => $isCollectorRole,
             'canSeeTickets' => $canSeeTickets,
             'canSeeBilling' => $canSeeBilling,
             'tickets' => $tickets,
@@ -115,6 +135,51 @@ class FieldPwaController extends Controller
             'todayCashCount' => $todayCashCount,
             'urgentTicketCount' => $urgentTicketCount,
             'todayInstallCount' => $todayInstallCount,
+            'myLeads' => $myLeads,
+            'areas' => $areas,
+            'defaultAreaId' => $defaultAreaId,
+            'packages' => $packages,
         ]);
+    }
+
+    public function registerLead(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user && $user->is_active, 403);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'phone' => ['required', 'string', 'max:25'],
+            'address' => ['required', 'string', 'max:500'],
+            'area_id' => ['nullable', 'integer', 'exists:areas,id'],
+            'package_id' => ['nullable', 'integer', 'exists:packages,id'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ], [
+            'name.required' => 'Nama lengkap calon pelanggan wajib diisi.',
+            'phone.required' => 'Nomor WhatsApp wajib diisi.',
+            'address.required' => 'Alamat pemasangan wajib diisi.',
+        ]);
+
+        $isCollector = $user->hasRole(UserRole::Collector->value);
+
+        $lead = InstallationLead::query()->create([
+            'name' => trim($validated['name']),
+            'phone' => trim($validated['phone']),
+            'address' => trim($validated['address']),
+            'area_id' => $validated['area_id'] ?? null,
+            'package_id' => $validated['package_id'] ?? null,
+            'latitude' => $validated['latitude'] ?? null,
+            'longitude' => $validated['longitude'] ?? null,
+            'notes' => isset($validated['notes']) ? trim($validated['notes']) : null,
+            'registered_by' => $user->id,
+            'collector_id' => $isCollector ? $user->id : null,
+            'status' => 'new',
+        ]);
+
+        return redirect()
+            ->to(route('field.pwa').'#daftar-baru')
+            ->with('status', "Pendaftaran {$lead->name} berhasil disimpan & diteruskan ke admin untuk jadwal pemasangan.");
     }
 }

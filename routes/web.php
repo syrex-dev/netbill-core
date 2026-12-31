@@ -40,6 +40,10 @@ Route::get('/lapangan', FieldPwaController::class)
     ->middleware('auth')
     ->name('field.pwa');
 
+Route::post('/lapangan/register', [FieldPwaController::class, 'registerLead'])
+    ->middleware(['auth', 'throttle:20,1'])
+    ->name('field.pwa.register');
+
 // Portal Pelanggan (login OTP WhatsApp, tanpa payment gateway)
 Route::prefix('portal')->name('portal.')->group(function (): void {
     Route::get('/login', [CustomerPortalController::class, 'showLogin'])->name('login');

@@ -19,8 +19,7 @@ class CustomerPolicy
         }
 
         if ($user->isCollectorOnly()) {
-            return $customer->area_id !== null
-                && $user->assignedAreas()->whereKey($customer->area_id)->exists();
+            return $customer->isAssignedToCollector($user);
         }
 
         return true;

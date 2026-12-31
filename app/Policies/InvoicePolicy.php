@@ -19,9 +19,7 @@ class InvoicePolicy
         }
 
         if ($user->isCollectorOnly()) {
-            $areaId = $invoice->customer?->area_id;
-
-            return $areaId !== null && $user->assignedAreas()->whereKey($areaId)->exists();
+            return $invoice->customer !== null && $invoice->customer->isAssignedToCollector($user);
         }
 
         return true;

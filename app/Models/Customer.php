@@ -28,6 +28,7 @@ class Customer extends Model
         'phone',
         'address',
         'area_id',
+        'collector_id',
         'odp_id',
         'odp_port',
         'latitude',
@@ -108,6 +109,7 @@ class Customer extends Model
                 'phone',
                 'address',
                 'area_id',
+                'collector_id',
                 'package_id',
                 'router_id',
                 'pppoe_username',
@@ -128,6 +130,11 @@ class Customer extends Model
     public function area(): BelongsTo
     {
         return $this->belongsTo(Area::class);
+    }
+
+    public function collector(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'collector_id');
     }
 
     public function odp(): BelongsTo
@@ -186,7 +193,33 @@ class Customer extends Model
     }
 
     /**
-     * Batasi daftar pelanggan sesuai hak wilayah kolektor.
+     * Cek apakah pelanggan ini ditugaskan ke kolektor tersebut (prioritas pemetaan langsung, fallback wilayah).
+     */
+    public function isAssignedToCollector(User $user): bool
+    {
+        if ($this->collector_id !== null) {
+            return (int) $this->collector_id === (int) $user->id;
+        }
+
+        return $this->area_id !== null
+            && $user->assignedAreas()->whereKey($this->area_id)->exists();
+    }
+
+    public static function applyCollectorVisibility(Builder $query, User $user): Builder
+    {
+        $areaIds = $user->assignedAreas()->pluck('areas.id');
+
+        return $query->where(function (Builder $q) use ($user, $areaIds): void {
+            $q->where('collector_id', $user->id)
+                ->orWhere(function (Builder $sub) use ($areaIds): void {
+                    $sub->whereNull('collector_id')
+                        ->whereIn('area_id', $areaIds);
+                });
+        });
+    }
+
+    /**
+     * Batasi daftar pelanggan sesuai pemetaan langsung kolektor atau wilayah tugas.
      */
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
@@ -195,14 +228,12 @@ class Customer extends Model
         }
 
         if ($user->isCollectorOnly()) {
-            $areaIds = $user->assignedAreas()->pluck('areas.id');
-
-            return $query->whereIn('area_id', $areaIds);
+            return self::applyCollectorVisibility($query, $user);
         }
 
         if ($user->can('customers.view')) {
             if ($user->isAreaScoped()) {
-                return $query->whereIn('area_id', $user->assignedAreas()->pluck('areas.id'));
+                return self::applyCollectorVisibility($query, $user);
             }
 
             return $query;

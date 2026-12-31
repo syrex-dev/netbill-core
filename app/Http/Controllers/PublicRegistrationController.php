@@ -38,6 +38,9 @@ class PublicRegistrationController extends Controller
             'address.required' => 'Alamat pemasangan wajib diisi.',
         ]);
 
+        $authUser = $request->user();
+        $isCollector = $authUser && $authUser->hasRole(\App\Enums\UserRole::Collector->value);
+
         InstallationLead::query()->create([
             'name' => trim($validated['name']),
             'phone' => trim($validated['phone']),
@@ -47,6 +50,8 @@ class PublicRegistrationController extends Controller
             'latitude' => $validated['latitude'] ?? null,
             'longitude' => $validated['longitude'] ?? null,
             'notes' => isset($validated['notes']) ? trim($validated['notes']) : null,
+            'registered_by' => $authUser?->id,
+            'collector_id' => $isCollector ? $authUser->id : null,
             'status' => 'new',
         ]);
 

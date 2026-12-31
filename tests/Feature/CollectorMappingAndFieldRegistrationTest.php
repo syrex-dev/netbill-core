@@ -1,0 +1,171 @@
+<?php
+
+use App\Enums\InvoiceStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\UserRole;
+use App\Models\Area;
+use App\Models\Customer;
+use App\Models\InstallationLead;
+use App\Models\Invoice;
+use App\Models\Package;
+use App\Models\Payment;
+use App\Models\User;
+use App\Services\Billing\PaymentService;
+use Database\Seeders\MessageTemplateSeeder;
+use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\SettingSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->seed([RolePermissionSeeder::class, SettingSeeder::class, MessageTemplateSeeder::class]);
+});
+
+function cmUser(UserRole $role): User
+{
+    $user = User::factory()->create(['is_active' => true]);
+    $user->assignRole($role->value);
+
+    return $user;
+}
+
+test('direct collector_id mapping overrides area mapping across scopes, policies, and payment recording', function () {
+    $areaA = Area::factory()->create(['name' => 'Area A']);
+    $pkg = Package::factory()->create(['price' => 150000]);
+
+    $collectorA = cmUser(UserRole::Collector);
+    $collectorA->assignedAreas()->attach($areaA);
+
+    $collectorB = cmUser(UserRole::Collector);
+    // Collector B tidak punya wilayah Area A, tetapi diberi pelanggan khusus di Area A
+
+    // Pelanggan 1: di Area A, tanpa collector_id -> mengikuti wilayah (Collector A)
+    $custArea = Customer::factory()->create([
+        'name' => 'Pelanggan Ikut Wilayah',
+        'area_id' => $areaA->id,
+        'collector_id' => null,
+        'package_id' => $pkg->id,
+    ]);
+
+    // Pelanggan 2: di Area A, tetapi ditugaskan langsung ke Collector B
+    $custDirectB = Customer::factory()->create([
+        'name' => 'Pelanggan Khusus B',
+        'area_id' => $areaA->id,
+        'collector_id' => $collectorB->id,
+        'package_id' => $pkg->id,
+    ]);
+
+    $invArea = Invoice::query()->create([
+        'number' => 'INV/2027/01/0001',
+        'customer_id' => $custArea->id,
+        'type' => 'monthly',
+        'period' => '2027-01',
+        'due_date' => now()->toDateString(),
+        'subtotal' => 150000,
+        'discount_amount' => 0,
+        'total' => 150000,
+        'paid_amount' => 0,
+        'status' => InvoiceStatus::Unpaid,
+        'public_token' => 'tok_cm_0001',
+        'issued_at' => now(),
+    ]);
+    $invDirectB = Invoice::query()->create([
+        'number' => 'INV/2027/01/0002',
+        'customer_id' => $custDirectB->id,
+        'type' => 'monthly',
+        'period' => '2027-01',
+        'due_date' => now()->toDateString(),
+        'subtotal' => 150000,
+        'discount_amount' => 0,
+        'total' => 150000,
+        'paid_amount' => 0,
+        'status' => InvoiceStatus::Unpaid,
+        'public_token' => 'tok_cm_0002',
+        'issued_at' => now(),
+    ]);
+
+    // Visibilitas Customer & Invoice
+    $visibleA = Customer::query()->visibleTo($collectorA)->pluck('id')->all();
+    $visibleB = Customer::query()->visibleTo($collectorB)->pluck('id')->all();
+
+    expect($visibleA)->toContain($custArea->id)->not->toContain($custDirectB->id)
+        ->and($visibleB)->toContain($custDirectB->id)->not->toContain($custArea->id)
+        ->and(Invoice::query()->visibleTo($collectorA)->pluck('id')->all())->toBe([$invArea->id])
+        ->and(Invoice::query()->visibleTo($collectorB)->pluck('id')->all())->toBe([$invDirectB->id]);
+
+    // Policy check
+    expect($collectorA->can('view', $custArea))->toBeTrue()
+        ->and($collectorA->can('view', $custDirectB))->toBeFalse()
+        ->and($collectorB->can('view', $custDirectB))->toBeTrue()
+        ->and($collectorB->can('view', $custArea))->toBeFalse();
+
+    // Collector A ditolak mencatat pembayaran untuk Pelanggan Khusus B meski satu wilayah
+    $payments = app(PaymentService::class);
+    expect(fn () => $payments->recordPayment($custDirectB, 150000, PaymentMethod::Cash, $collectorA))
+        ->toThrow(InvalidArgumentException::class);
+
+    // Collector B BERHASIL mencatat pembayaran untuk Pelanggan Khusus B
+    $payB = $payments->recordPayment($custDirectB, 150000, PaymentMethod::Cash, $collectorB);
+    expect($payB->id)->not->toBeNull()
+        ->and(Payment::query()->visibleTo($collectorB)->pluck('id')->all())->toBe([$payB->id])
+        ->and(Payment::query()->visibleTo($collectorA)->pluck('id')->all())->toBe([]);
+});
+
+test('collector can assist new customer registration directly from /lapangan and guest is blocked', function () {
+    $area = Area::factory()->create(['name' => 'Griya Asri']);
+    $pkg = Package::factory()->create(['name' => 'Rumah 20 Mbps', 'price' => 200000]);
+    $collector = cmUser(UserRole::Collector);
+    $collector->assignedAreas()->attach($area);
+
+    // Guest ditolak
+    $this->post(route('field.pwa.register'), [
+        'name' => 'Calon Tanpa Login',
+        'phone' => '081234567890',
+        'address' => 'Jl. Test',
+    ])->assertRedirect(route('filament.admin.auth.login'));
+
+    // Kolektor mendaftarkan calon pelanggan lewat /lapangan
+    $this->actingAs($collector)
+        ->post(route('field.pwa.register'), [
+            'name' => 'Bu Rina Tetangga',
+            'phone' => '081299990001',
+            'address' => 'Jl. Melati No. 7',
+            'area_id' => $area->id,
+            'package_id' => $pkg->id,
+            'latitude' => -6.201234,
+            'longitude' => 106.812345,
+            'notes' => 'Minta dipasang sore',
+        ])
+        ->assertRedirect(route('field.pwa').'#daftar-baru');
+
+    $lead = InstallationLead::query()->where('name', 'Bu Rina Tetangga')->first();
+    expect($lead)->not->toBeNull()
+        ->and($lead->registered_by)->toBe($collector->id)
+        ->and($lead->collector_id)->toBe($collector->id)
+        ->and($lead->phone)->toBe('6281299990001');
+
+    // Tampil di bagian Pendaftaran Saya pada /lapangan
+    $this->actingAs($collector)
+        ->get('/lapangan')
+        ->assertSuccessful()
+        ->assertSee('Bu Rina Tetangga')
+        ->assertSee('Pendaftaran Saya');
+});
+
+test('logged-in collector submitting /daftar records registered_by and collector_id', function () {
+    $collector = cmUser(UserRole::Collector);
+
+    $this->actingAs($collector)
+        ->post(route('public.register.store'), [
+            'name' => 'Pak Doni Daftar',
+            'phone' => '081299990002',
+            'address' => 'Jl. Kenanga No. 12',
+        ])
+        ->assertRedirect();
+
+    $lead = InstallationLead::query()->where('name', 'Pak Doni Daftar')->first();
+    expect($lead)->not->toBeNull()
+        ->and($lead->registered_by)->toBe($collector->id)
+        ->and($lead->collector_id)->toBe($collector->id);
+});

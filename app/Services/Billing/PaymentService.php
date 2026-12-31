@@ -45,10 +45,8 @@ class PaymentService
                 throw new InvalidArgumentException('Kolektor hanya diperbolehkan mencatat pembayaran tunai.');
             }
 
-            $inArea = $customer->area_id !== null
-                && $receiver->assignedAreas()->whereKey($customer->area_id)->exists();
-            if (! $inArea) {
-                throw new InvalidArgumentException('Kolektor hanya diperbolehkan mencatat pembayaran di wilayah tugasnya.');
+            if (! $customer->isAssignedToCollector($receiver)) {
+                throw new InvalidArgumentException('Kolektor hanya diperbolehkan mencatat pembayaran untuk pelanggan yang ditugaskan kepadanya.');
             }
         }
 

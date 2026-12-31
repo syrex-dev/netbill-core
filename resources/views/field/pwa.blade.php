@@ -393,6 +393,91 @@
         }
         .empty-card strong { display: block; color: var(--text); margin-bottom: 4px; }
 
+        /* Form pendaftaran lapangan (mobile-first) */
+        .form-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: var(--shadow);
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+        @media (min-width: 680px) {
+            .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .span-full { grid-column: 1 / -1; }
+        }
+        .field { display: flex; flex-direction: column; gap: 5px; }
+        .field label { font-size: 12px; font-weight: 600; color: var(--text); }
+        .field input,
+        .field select,
+        .field textarea {
+            width: 100%;
+            min-height: 42px;
+            padding: 9px 12px;
+            border-radius: 9px;
+            border: 1px solid var(--border-strong);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+            font-family: inherit;
+        }
+        .field textarea { min-height: 76px; resize: vertical; }
+        .field input:focus,
+        .field select:focus,
+        .field textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--primary-soft);
+        }
+        .gps-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .form-footer {
+            margin-top: 14px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .btn-submit {
+            flex: 1 1 200px;
+            height: 44px;
+            border: none;
+            border-radius: 10px;
+            background: var(--primary);
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-gps {
+            height: 44px;
+            padding: 0 14px;
+            border: 1px solid var(--border-strong);
+            border-radius: 10px;
+            background: var(--subtle);
+            color: var(--text);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .map-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 7px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 600;
+            background: var(--subtle);
+            border: 1px solid var(--border);
+            color: var(--muted);
+        }
+
         /* Bottom Mobile Nav */
         nav.bottom-nav {
             position: fixed;
@@ -441,6 +526,7 @@
                     @if ($canSeeBilling)
                         <a class="nav-pill" href="#tagihan">Tagihan</a>
                     @endif
+                    <a class="nav-pill" href="#daftar-baru">Pasang Baru</a>
                     @if ($canSeeTickets)
                         <a class="nav-pill" href="#tiket">Tiket</a>
                         <a class="nav-pill" href="#pasang">Pemasangan</a>
@@ -595,6 +681,7 @@
                                     <div class="meta-line">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
                                         <span>{{ $cust->invoices->count() }} tagihan terbuka · JT tgl {{ $cust->due_day }}</span>
+                                        <span class="map-chip">{{ $cust->collector_id !== null ? 'Penugasan Langsung' : 'Wilayah' }}</span>
                                     </div>
                                 </div>
 
@@ -750,6 +837,113 @@
                 @endif
             </section>
         @endif
+
+        {{-- Section: Form Bantu Daftar Pasang Baru (Kolektor / Petugas) --}}
+        <section id="daftar-baru">
+            <div class="section-head">
+                <h2 class="section-title">
+                    Daftar Pasang Baru
+                    <span class="count-pill">Bantu Pelanggan</span>
+                </h2>
+            </div>
+
+            <div class="form-card">
+                <form method="POST" action="{{ route('field.pwa.register') }}">
+                    @csrf
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="lead_name">Nama Lengkap Calon Pelanggan</label>
+                            <input id="lead_name" name="name" type="text" value="{{ old('name') }}" placeholder="Contoh: Budi Santoso" required>
+                        </div>
+                        <div class="field">
+                            <label for="lead_phone">Nomor WhatsApp Aktif</label>
+                            <input id="lead_phone" name="phone" type="tel" value="{{ old('phone') }}" placeholder="081234567890" required>
+                        </div>
+                        <div class="field">
+                            <label for="lead_area_id">Wilayah</label>
+                            <select id="lead_area_id" name="area_id">
+                                <option value="">-- Pilih wilayah --</option>
+                                @foreach ($areas as $area)
+                                    <option value="{{ $area->id }}" @selected(old('area_id', $defaultAreaId) == $area->id)>
+                                        {{ $area->display_name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="lead_package_id">Pilihan Paket</label>
+                            <select id="lead_package_id" name="package_id">
+                                <option value="">-- Pilih paket --</option>
+                                @foreach ($packages as $pkg)
+                                    <option value="{{ $pkg->id }}" @selected(old('package_id') == $pkg->id)>
+                                        {{ $pkg->name }} ({{ $pkg->speed_mbps }} Mbps · {{ \App\Support\Money::formatRupiah($pkg->price) }}/bln)
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="field span-full">
+                            <label for="lead_address">Alamat Pemasangan Lengkap</label>
+                            <textarea id="lead_address" name="address" placeholder="Nama jalan, nomor rumah, RT/RW, patokan..." required>{{ old('address') }}</textarea>
+                        </div>
+                        <div class="field">
+                            <label>Koordinat GPS (opsional)</label>
+                            <div class="gps-row">
+                                <input id="lead_lat" name="latitude" type="text" value="{{ old('latitude') }}" placeholder="Latitude">
+                                <input id="lead_lng" name="longitude" type="text" value="{{ old('longitude') }}" placeholder="Longitude">
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="lead_notes">Catatan (opsional)</label>
+                            <input id="lead_notes" name="notes" type="text" value="{{ old('notes') }}" placeholder="Patokan / waktu survei">
+                        </div>
+                    </div>
+
+                    <div class="form-footer">
+                        <button type="button" class="btn-gps" id="grabGpsBtn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                            Ambil GPS
+                        </button>
+                        <button type="submit" class="btn-submit">Simpan Pendaftaran Pasang Baru</button>
+                    </div>
+                </form>
+            </div>
+
+            @if ($myLeads->isNotEmpty())
+                <div style="margin-top: 16px;">
+                    <div class="section-head">
+                        <h3 class="section-title" style="font-size: 14.5px;">
+                            Pendaftaran Saya
+                            <span class="count-pill">{{ $myLeads->count() }}</span>
+                        </h3>
+                    </div>
+                    <div class="cards-grid">
+                        @foreach ($myLeads as $lead)
+                            @php
+                                $leadBadge = match ($lead->status) {
+                                    'installed' => 'badge-ok',
+                                    'scheduled' => 'badge-warn',
+                                    'cancelled' => 'badge-danger',
+                                    default => 'badge-primary',
+                                };
+                            @endphp
+                            <article class="item-card {{ $lead->status === 'installed' ? 'accent-ok' : 'accent-primary' }}">
+                                <div class="card-top">
+                                    <div class="card-title-wrap">
+                                        <div class="card-name">{{ $lead->name }}</div>
+                                        <div class="card-code">{{ $lead->phone }} · {{ $lead->package?->name ?? 'Paket belum dipilih' }}</div>
+                                    </div>
+                                    <span class="badge {{ $leadBadge }}">{{ $lead->status_label }}</span>
+                                </div>
+                                <div class="card-meta">
+                                    <div>{{ $lead->area?->name ?? '-' }} · {{ $lead->address }}</div>
+                                    <div>Didaftarkan {{ $lead->created_at?->diffForHumans() }}</div>
+                                </div>
+                            </article>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        </section>
     </main>
 
     {{-- Bottom Navigation khusus HP/Tablet --}}
@@ -760,6 +954,10 @@
                 <span>Tagihan</span>
             </a>
         @endif
+        <a href="#daftar-baru">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+            <span>Daftar</span>
+        </a>
         @if ($canSeeTickets)
             <a href="#tiket" class="{{ ! $canSeeBilling ? 'is-active' : '' }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
@@ -775,6 +973,8 @@
             <span>Admin</span>
         </a>
     </nav>
+
+    <x-tc-toast />
 
     <script>
         (function () {
@@ -837,6 +1037,28 @@
                     });
                 });
             });
+
+            const grabGpsBtn = document.getElementById('grabGpsBtn');
+            if (grabGpsBtn) {
+                grabGpsBtn.addEventListener('click', function () {
+                    if (!navigator.geolocation) {
+                        alert('Browser tidak mendukung GPS.');
+                        return;
+                    }
+                    const oldText = grabGpsBtn.textContent;
+                    grabGpsBtn.disabled = true;
+                    navigator.geolocation.getCurrentPosition(function (pos) {
+                        const lat = document.getElementById('lead_lat');
+                        const lng = document.getElementById('lead_lng');
+                        if (lat) lat.value = pos.coords.latitude.toFixed(7);
+                        if (lng) lng.value = pos.coords.longitude.toFixed(7);
+                        grabGpsBtn.disabled = false;
+                    }, function () {
+                        alert('Gagal membaca lokasi GPS. Pastikan izin lokasi aktif.');
+                        grabGpsBtn.disabled = false;
+                    }, { enableHighAccuracy: true, timeout: 10000 });
+                });
+            }
 
             if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.register('/sw.js').catch(() => {});
