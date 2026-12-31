@@ -262,6 +262,21 @@ test('field app computes EWS levels, due-day filter options, notification sheet,
         ->assertSee('Tgl 25 (1)')
         ->assertSee('?text=', false)
         ->assertSee('Notifikasi &amp; Peringatan Dini', false);
+
+    // Pastikan bila hanya ada pelanggan kritis (0 JT hari ini), banner tidak menampilkan "0 JT hari ini"
+    $soloCollector = cmUser(UserRole::Collector);
+    $soloArea = Area::factory()->create(['name' => 'Solo Area']);
+    $soloCollector->assignedAreas()->attach($soloArea);
+    $soloCust = Customer::factory()->create(['name' => 'Solo Kritis', 'area_id' => $soloArea->id, 'collector_id' => $soloCollector->id, 'package_id' => $pkg->id, 'due_day' => 5]);
+    Invoice::query()->create(['number' => 'INV/EWS/SOLO', 'customer_id' => $soloCust->id, 'type' => 'monthly', 'period' => '2026-12', 'due_date' => now()->subDays(10)->toDateString(), 'subtotal' => 250000, 'discount_amount' => 0, 'total' => 250000, 'paid_amount' => 0, 'status' => InvoiceStatus::Unpaid, 'public_token' => 'tok_ews_solo', 'issued_at' => now()->subDays(15)]);
+
+    $this->actingAs($soloCollector)
+        ->get('/lapangan')
+        ->assertSuccessful()
+        ->assertSee('1 kritis/isolir')
+        ->assertSee('Tunggakan Rp 250.000')
+        ->assertDontSee('0 JT hari ini')
+        ->assertSee('Tinjau');
 });
 
 test('logged-in collector submitting /daftar records registered_by and collector_id', function () {

@@ -945,23 +945,91 @@
         .status-dot-text.st-info { background: transparent; color: var(--primary); }
         .status-dot-text.st-ok { background: transparent; color: var(--ok); }
         .ews-strip {
+            width: 100%;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 10px;
-            padding: 11px 13px;
+            gap: 12px;
+            padding: 12px 13px;
             border-radius: 14px;
-            background: var(--warn-soft);
-            border: 1px solid rgba(180, 83, 9, 0.2);
-            color: var(--warn);
-            font-size: 12.5px;
-            font-weight: 600;
+            background: var(--surface);
+            border: 1px solid rgba(180, 83, 9, 0.24);
+            color: var(--text);
             cursor: pointer;
+            text-align: left;
+            box-shadow: var(--shadow-card);
+            transition: border-color 0.14s ease, background-color 0.14s ease;
         }
-        .ews-strip.is-critical {
+        .ews-strip:hover { border-color: var(--warn); background: var(--warn-soft); }
+        .ews-strip.is-critical { border-color: rgba(185, 28, 28, 0.26); }
+        .ews-strip.is-critical:hover { border-color: var(--danger); background: var(--danger-soft); }
+        .ews-left {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+        .ews-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: var(--warn-soft);
+            color: var(--warn);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .ews-strip.is-critical .ews-icon {
             background: var(--danger-soft);
-            border-color: rgba(185, 28, 28, 0.22);
             color: var(--danger);
+        }
+        .ews-icon svg { width: 17px; height: 17px; }
+        .ews-copy { min-width: 0; display: grid; gap: 1px; }
+        .ews-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1.25;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .ews-sub {
+            font-size: 11.5px;
+            color: var(--muted);
+            line-height: 1.25;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-variant-numeric: tabular-nums;
+        }
+        .ews-cta {
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: var(--warn-soft);
+            color: var(--warn);
+            font-size: 11.5px;
+            font-weight: 700;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .ews-strip.is-critical .ews-cta {
+            background: var(--danger-soft);
+            color: var(--danger);
+        }
+        /* Embedded compact variant inside Desktop Quick Actions panel */
+        .ews-inline {
+            background: var(--bg);
+            box-shadow: none;
+            padding: 10px 11px;
+            border-radius: 11px;
+            margin-top: 2px;
+        }
+        .ews-mobile-only { display: flex; }
+        @media (min-width: 1024px) {
+            .ews-mobile-only { display: none !important; }
         }
         .notif-item {
             display: flex;
@@ -1666,6 +1734,33 @@
         </header>
 
         {{-- ==================== VIEW: BERANDA ==================== --}}
+        @php
+            $ewsTotalCount = $ewsCounts['critical'] + $ewsCounts['warning'] + $ewsCounts['today'] + $ewsCounts['soon'];
+            $ewsIsCritical = $ewsCounts['critical'] > 0;
+            $ewsUrgentAmount = 0;
+            $ewsParts = [];
+            if ($ewsCounts['critical'] > 0) {
+                $ewsParts[] = $ewsCounts['critical'].' kritis/isolir';
+            }
+            if ($ewsCounts['warning'] > 0) {
+                $ewsParts[] = $ewsCounts['warning'].' menunggak';
+            }
+            if ($ewsCounts['today'] > 0) {
+                $ewsParts[] = $ewsCounts['today'].' JT hari ini';
+            }
+            if ($ewsCounts['soon'] > 0 && count($ewsParts) < 2) {
+                $ewsParts[] = $ewsCounts['soon'].' segera JT (H-3)';
+            }
+            $ewsHeadline = implode(' · ', array_slice($ewsParts, 0, 2));
+            foreach ($billingItems as $bi) {
+                if (in_array($bi['ews_level'], ['critical', 'warning', 'today', 'soon'], true)) {
+                    $ewsUrgentAmount += (int) $bi['due_amount'];
+                }
+            }
+            $ewsSubtitle = $ewsIsCritical
+                ? 'Tunggakan '.\App\Support\Money::formatRupiah($ewsUrgentAmount).' · melewati tenggang '.$graceDays.' hr'
+                : 'Total '.\App\Support\Money::formatRupiah($ewsUrgentAmount).' · perlu tindak lanjut';
+        @endphp
         <section class="view is-active" data-view="beranda">
             <div class="greeting-row">
                 <h1>Halo, {{ $firstName }}</h1>
@@ -1760,6 +1855,20 @@
                             <span>Rute Peta</span>
                         </button>
                     </div>
+                    @if ($ewsTotalCount > 0)
+                        <button type="button" class="ews-strip ews-inline {{ $ewsIsCritical ? 'is-critical' : '' }}" data-open-ews-banner>
+                            <span class="ews-left">
+                                <span class="ews-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>
+                                </span>
+                                <span class="ews-copy">
+                                    <span class="ews-title">{{ $ewsHeadline }}</span>
+                                    <span class="ews-sub">{{ $ewsSubtitle }}</span>
+                                </span>
+                            </span>
+                            <span class="ews-cta">Tinjau &rsaquo;</span>
+                        </button>
+                    @endif
                 @else
                     <div class="desktop-action-list">
                         <button type="button" class="desk-action-btn is-primary" data-go="tiket">
@@ -1875,21 +1984,19 @@
                 @endif
             </div>
 
-            {{-- EWS Alert Strip (hanya tampil bila ada tagihan mendesak) --}}
-            @if ($canSeeBilling && ($ewsCounts['critical'] + $ewsCounts['warning'] + $ewsCounts['today'] + $ewsCounts['soon'] > 0))
-                <button type="button" class="ews-strip {{ $ewsCounts['critical'] > 0 ? 'is-critical' : '' }}" id="homeEwsBanner">
-                    <span>
-                        @if ($ewsCounts['critical'] > 0)
-                            EWS: {{ $ewsCounts['critical'] }} pelanggan kritis/isolir · {{ $ewsCounts['today'] }} JT hari ini
-                        @elseif ($ewsCounts['warning'] > 0)
-                            EWS: {{ $ewsCounts['warning'] }} menunggak · {{ $ewsCounts['today'] }} JT hari ini
-                        @elseif ($ewsCounts['today'] > 0)
-                            Pengingat: {{ $ewsCounts['today'] }} pelanggan jatuh tempo hari ini
-                        @else
-                            EWS: {{ $ewsCounts['soon'] }} pelanggan jatuh tempo dalam H-3
-                        @endif
+            {{-- EWS Alert Card (mobile only — desktop embeds it inside Aksi Cepat panel) --}}
+            @if ($canSeeBilling && $ewsTotalCount > 0)
+                <button type="button" class="ews-strip ews-mobile-only {{ $ewsIsCritical ? 'is-critical' : '' }}" id="homeEwsBanner" data-open-ews-banner>
+                    <span class="ews-left">
+                        <span class="ews-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>
+                        </span>
+                        <span class="ews-copy">
+                            <span class="ews-title">{{ $ewsHeadline }}</span>
+                            <span class="ews-sub">{{ $ewsSubtitle }}</span>
+                        </span>
                     </span>
-                    <span style="white-space: nowrap;">Cek &rsaquo;</span>
+                    <span class="ews-cta">Tinjau &rsaquo;</span>
                 </button>
             @endif
 
@@ -2902,14 +3009,13 @@
                     showView(btn.dataset.notifGo || 'tiket');
                 });
             });
-            const homeEwsBanner = document.getElementById('homeEwsBanner');
-            if (homeEwsBanner) {
-                homeEwsBanner.addEventListener('click', () => {
+            document.querySelectorAll('[data-open-ews-banner]').forEach((btn) => {
+                btn.addEventListener('click', () => {
                     const target = @json($ewsCounts['critical'] > 0 ? 'critical' : ($ewsCounts['warning'] > 0 ? 'warning' : ($ewsCounts['today'] > 0 ? 'today' : 'soon')));
                     setEwsFilter(target);
                     showView('tagihan');
                 });
-            }
+            });
 
             // Quick Cash Payment Modal (searchable customer picker, quick amounts, live preview)
             const paySheet = document.getElementById('paySheet');
