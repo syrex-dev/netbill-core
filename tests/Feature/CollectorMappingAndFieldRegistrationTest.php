@@ -280,3 +280,55 @@ test('logged-in collector submitting /daftar records registered_by and collector
         ->and($lead->registered_by)->toBe($collector->id)
         ->and($lead->collector_id)->toBe($collector->id);
 });
+
+test('field app renders profile popover menu, upgraded setoran, pelanggan filters, daftar sections, and keyboard-safe payment sheet', function () {
+    $area = Area::factory()->create(['name' => 'Griya Asri']);
+    $pkg = Package::factory()->create(['name' => 'Rumah 20 Mbps', 'price' => 200000]);
+    $collector = cmUser(UserRole::Collector);
+    $collector->assignedAreas()->attach($area);
+    $owner = cmUser(UserRole::Owner);
+
+    $custPaid = Customer::factory()->create([
+        'name' => 'Bu Lunas',
+        'area_id' => $area->id,
+        'collector_id' => $collector->id,
+        'package_id' => $pkg->id,
+    ]);
+    $lastMonthPay = Payment::query()->create([
+        'receipt_number' => 'KWT/2026/12/0077',
+        'customer_id' => $custPaid->id,
+        'amount' => 200000,
+        'unallocated_amount' => 0,
+        'method' => PaymentMethod::Cash,
+        'received_by' => $collector->id,
+        'paid_at' => now()->subMonthNoOverflow()->endOfMonth(),
+    ]);
+
+    $collectorHtml = $this->actingAs($collector)
+        ->get('/lapangan')
+        ->assertSuccessful()
+        ->assertSee('Profil Saya &amp; Keamanan Akun', false)
+        ->assertSee('Tema Tampilan')
+        ->assertSee('id="profileThemePill"', false)
+        ->assertSee('Keluar Akun')
+        ->assertSee('Bulan Lalu (')
+        ->assertSee('Total Tunai Tercatat')
+        ->assertSee('KWT/2026/12/0077')
+        ->assertSee(route('admin.downloads.receipt', $lastMonthPay), false)
+        ->assertSee('Kwitansi PDF')
+        ->assertSee('data-cust-filter="unpaid"', false)
+        ->assertSee('Data Calon Pelanggan')
+        ->assertSee('Lokasi &amp; Paket', false)
+        ->assertSee('class="sheet-body"', false)
+        ->assertSee('class="sheet-foot"', false)
+        ->assertDontSee('Panel Desktop Admin')
+        ->getContent();
+
+    expect($collectorHtml)->toContain($collector->email);
+
+    // Owner sees Panel Desktop Admin link inside the profile popover
+    $this->actingAs($owner)
+        ->get('/lapangan')
+        ->assertSuccessful()
+        ->assertSee('Panel Desktop Admin');
+});

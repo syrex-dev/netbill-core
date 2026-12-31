@@ -186,7 +186,13 @@ class FieldPwaController extends Controller
         $todayCashCount = 0;
         $monthCashCollected = 0;
         $monthCashCount = 0;
+        $lastMonthCashCollected = 0;
+        $lastMonthCashCount = 0;
+        $totalCashAllTime = 0;
+        $totalCashAllTimeCount = 0;
         $recentPayments = collect();
+        $lastMonthStart = now()->subMonthNoOverflow()->startOfMonth();
+        $lastMonthEnd = now()->subMonthNoOverflow()->endOfMonth();
 
         if ($canSeeBilling) {
             $cashBase = Payment::query()
@@ -202,12 +208,26 @@ class FieldPwaController extends Controller
             $monthCashCollected = (int) (clone $monthQuery)->sum('amount');
             $monthCashCount = (int) (clone $monthQuery)->count();
 
+            $lastMonthQuery = (clone $cashBase)->whereBetween('paid_at', [$lastMonthStart, $lastMonthEnd]);
+            $lastMonthCashCollected = (int) (clone $lastMonthQuery)->sum('amount');
+            $lastMonthCashCount = (int) (clone $lastMonthQuery)->count();
+
+            $totalCashAllTime = (int) (clone $cashBase)->sum('amount');
+            $totalCashAllTimeCount = (int) (clone $cashBase)->count();
+
             $recentPayments = (clone $cashBase)
                 ->with('customer')
                 ->orderByDesc('paid_at')
-                ->limit(15)
+                ->limit(25)
                 ->get();
         }
+
+        $customerCounts = [
+            'all' => $allMyCustomers->count(),
+            'active' => $allMyCustomers->filter(fn (Customer $c): bool => $c->status === CustomerStatus::Active)->count(),
+            'isolated' => $allMyCustomers->filter(fn (Customer $c): bool => $c->status === CustomerStatus::Isolated)->count(),
+            'unpaid' => $allMyCustomers->filter(fn (Customer $c): bool => $c->invoices->sum(fn ($i) => $i->remaining_amount) > 0)->count(),
+        ];
 
         // Persentase progres penagihan bulan ini (nyata dari DB)
         $billingTarget = $monthCashCollected + $totalDue;
@@ -291,6 +311,13 @@ class FieldPwaController extends Controller
             'todayCashCount' => $todayCashCount,
             'monthCashCollected' => $monthCashCollected,
             'monthCashCount' => $monthCashCount,
+            'lastMonthCashCollected' => $lastMonthCashCollected,
+            'lastMonthCashCount' => $lastMonthCashCount,
+            'currentMonthLabel' => now()->translatedFormat('F Y'),
+            'lastMonthLabel' => $lastMonthStart->translatedFormat('F Y'),
+            'totalCashAllTime' => $totalCashAllTime,
+            'totalCashAllTimeCount' => $totalCashAllTimeCount,
+            'customerCounts' => $customerCounts,
             'collectionPercent' => $collectionPercent,
             'recentPayments' => $recentPayments,
             'urgentTicketCount' => $urgentTicketCount,
