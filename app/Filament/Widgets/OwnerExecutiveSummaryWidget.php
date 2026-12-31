@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Filament\Widgets;
+
+use App\Contracts\WhatsAppGateway;
+use App\Enums\InvoiceStatus;
+use App\Enums\TicketStatus;
+use App\Enums\UserRole;
+use App\Models\Expense;
+use App\Models\InstallationLead;
+use App\Models\Invoice;
+use App\Models\PackageChangeRequest;
+use App\Models\Payment;
+use App\Models\PaymentConfirmation;
+use App\Models\Router;
+use App\Models\Setting;
+use App\Models\Ticket;
+use Filament\Widgets\Widget;
+use Illuminate\Support\Facades\Cache;
+
+class OwnerExecutiveSummaryWidget extends Widget
+{
+    protected string $view = 'filament.widgets.owner-executive-summary';
+
+    protected static ?int $sort = 0;
+
+    protected static bool $isLazy = false;
+
+    protected int|string|array $columnSpan = 'full';
+
+    public static function canView(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null
+            && $user->hasAnyRole([UserRole::Owner->value, UserRole::Admin->value]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        $user = auth()->user();
+        $monthStart = now()->startOfMonth();
+        $monthEnd = now()->endOfMonth();
+        $prevStart = now()->subMonthNoOverflow()->startOfMonth();
+        $prevEnd = now()->subMonthNoOverflow()->endOfMonth();
+
+        $monthIncome = (int) Payment::query()
+            ->whereNull('voided_at')
+            ->whereBetween('paid_at', [$monthStart, $monthEnd])
+            ->sum('amount');
+
+        $monthIncomeCount = (int) Payment::query()
+            ->whereNull('voided_at')
+            ->whereBetween('paid_at', [$monthStart, $monthEnd])
+            ->count();
+
+        $prevMonthIncome = (int) Payment::query()
+            ->whereNull('voided_at')
+            ->whereBetween('paid_at', [$prevStart, $prevEnd])
+            ->sum('amount');
+
+        $monthExpense = (int) Expense::query()
+            ->whereBetween('spent_at', [$monthStart->toDateString(), $monthEnd->toDateString()])
+            ->sum('amount');
+
+        $netProfit = $monthIncome - $monthExpense;
+
+        $outstandingTotal = (int) Invoice::query()
+            ->whereIn('status', [InvoiceStatus::Unpaid->value, InvoiceStatus::Partial->value])
+            ->selectRaw('COALESCE(SUM(total - paid_amount), 0) as total_due')
+            ->value('total_due');
+
+        $billingBase = $monthIncome + $outstandingTotal;
+        $collectionRate = $billingBase > 0
+            ? (int) min(100, round(($monthIncome / $billingBase) * 100))
+            : 100;
+
+        $incomeDeltaPercent = $prevMonthIncome > 0
+            ? (int) round((($monthIncome - $prevMonthIncome) / $prevMonthIncome) * 100)
+            : null;
+
+        $pendingTransfers = (int) PaymentConfirmation::query()
+            ->where('status', 'pending')
+            ->count();
+
+        $newLeads = (int) InstallationLead::query()
+            ->where('status', 'new')
+            ->count();
+
+        $pendingPackageChanges = (int) PackageChangeRequest::query()
+            ->where('status', 'pending')
+            ->count();
+
+        $activeTickets = (int) Ticket::query()
+            ->whereIn('status', [TicketStatus::Open->value, TicketStatus::InProgress->value])
+            ->count();
+
+        $waConnected = Cache::remember('dashboard.wa_status', 30, function (): bool {
+            try {
+                return app(WhatsAppGateway::class)->getStatus()['connected'] ?? false;
+            } catch (\Throwable) {
+                return false;
+            }
+        });
+
+        $simulationMode = (bool) Setting::getValue('mikrotik.simulation_mode', true);
+        $routerCount = Router::query()->where('is_active', true)->count();
+        $routerOnline = Router::query()->where('is_active', true)->where('last_status', 'online')->count();
+
+        return [
+            'userName' => $user?->name ?? 'Pemilik',
+            'roleLabel' => $user?->hasRole(UserRole::Owner->value) ? 'Owner' : 'Admin',
+            'monthLabel' => now()->translatedFormat('F Y'),
+            'prevMonthLabel' => $prevStart->translatedFormat('M Y'),
+            'monthIncome' => $monthIncome,
+            'monthIncomeCount' => $monthIncomeCount,
+            'prevMonthIncome' => $prevMonthIncome,
+            'incomeDeltaPercent' => $incomeDeltaPercent,
+            'monthExpense' => $monthExpense,
+            'netProfit' => $netProfit,
+            'outstandingTotal' => $outstandingTotal,
+            'collectionRate' => $collectionRate,
+            'pendingTransfers' => $pendingTransfers,
+            'newLeads' => $newLeads,
+            'pendingPackageChanges' => $pendingPackageChanges,
+            'activeTickets' => $activeTickets,
+            'waConnected' => $waConnected,
+            'simulationMode' => $simulationMode,
+            'routerCount' => $routerCount,
+            'routerOnline' => $routerOnline,
+            'canReports' => $user?->can('reports.finance') ?? false,
+            'canSettings' => $user?->can('settings.manage') ?? false,
+            'canRouters' => $user?->can('routers.manage') ?? false,
+        ];
+    }
+}

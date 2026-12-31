@@ -16,7 +16,6 @@ use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\View\PanelsRenderHook;
-use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -43,7 +42,7 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): HtmlString => new HtmlString(
-                    '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=14" />'
+                    '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=15" />'
                     .'<link rel="stylesheet" href="'.asset('css/tantricell-select.css').'?v=1" />'
                     .'<link rel="stylesheet" href="'.asset('css/tantricell-auth.css').'?v=3" />'
                 ),
@@ -113,9 +112,10 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
-                AccountWidget::class,
+                \App\Filament\Widgets\OwnerExecutiveSummaryWidget::class,
                 \App\Filament\Widgets\DashboardStatsOverview::class,
                 \App\Filament\Widgets\MonthlyIncomeChart::class,
+                \App\Filament\Widgets\OwnerActionCenterWidget::class,
             ])
             ->middleware([
                 DisableBladeIconComponents::class,

@@ -53,7 +53,7 @@ class DashboardStatsOverview extends StatsOverviewWidget
                 ->url(route('filament.admin.resources.customers.index')),
         ];
 
-        if ($user->can('reports.finance')) {
+        if ($user->can('reports.finance') && ! $user->hasAnyRole([\App\Enums\UserRole::Owner->value, \App\Enums\UserRole::Admin->value])) {
             $monthIncome = (int) Payment::query()
                 ->whereNull('voided_at')
                 ->whereBetween('paid_at', [now()->startOfMonth(), now()->endOfMonth()])
