@@ -21,8 +21,8 @@
             </div>
         </section>
 
-        {{-- 2. Setoran Kolektor --}}
-        <section class="tc-oc-card">
+        {{-- 2. Setoran Kolektor (Desktop detailed view only) --}}
+        <section class="tc-oc-card tc-desktop-only-card">
             <div class="tc-oc-head">
                 <h3 class="tc-oc-title">Setoran Kolektor ({{ $monthLabel }})</h3>
                 <a href="/admin/commissions" class="tc-oc-link">Laporan &rsaquo;</a>
@@ -47,8 +47,8 @@
             </div>
         </section>
 
-        {{-- 3. Tunggakan Terbesar --}}
-        <section class="tc-oc-card">
+        {{-- 3. Tunggakan Terbesar (Desktop detailed view only) --}}
+        <section class="tc-oc-card tc-desktop-only-card">
             <div class="tc-oc-head">
                 <h3 class="tc-oc-title">Tunggakan Terbesar</h3>
                 <a href="/admin/invoices" class="tc-oc-link">Tagihan &rsaquo;</a>

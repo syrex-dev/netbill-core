@@ -17,7 +17,7 @@
                 </div>
             </div>
 
-            <div class="tc-exec-actions" role="navigation" aria-label="Aksi cepat pemilik">
+            <div class="tc-exec-actions" role="navigation" aria-label="Aksi cepat pemilik desktop">
                 <a href="/admin/payment-confirmations" class="tc-qa-btn {{ $pendingTransfers > 0 ? 'is-primary' : '' }}">
                     <span>Verifikasi Transfer</span>
                     @if ($pendingTransfers > 0)
@@ -36,6 +36,63 @@
                 @endif
                 <a href="/lapangan" class="tc-qa-btn">Mode Lapangan</a>
             </div>
+        </div>
+
+        {{-- Mobile-only: 6 big thumb-friendly quick actions for urgent Owner checks --}}
+        <div class="tc-mobile-qa-grid" role="navigation" aria-label="Aksi cepat darurat mobile">
+            <a href="/admin/payment-confirmations" class="tc-mqa-btn {{ $pendingTransfers > 0 ? 'is-alert' : '' }}">
+                <span class="tc-mqa-top">
+                    <span class="tc-mqa-title">Transfer</span>
+                    @if ($pendingTransfers > 0)
+                        <span class="tc-qa-badge">{{ $pendingTransfers }}</span>
+                    @endif
+                </span>
+                <span class="tc-mqa-sub">Verifikasi bukti</span>
+            </a>
+            <a href="/admin/tickets" class="tc-mqa-btn {{ $activeTickets > 0 ? 'is-danger' : '' }}">
+                <span class="tc-mqa-top">
+                    <span class="tc-mqa-title">Tiket</span>
+                    @if ($activeTickets > 0)
+                        <span class="tc-qa-badge">{{ $activeTickets }}</span>
+                    @endif
+                </span>
+                <span class="tc-mqa-sub">Gangguan aktif</span>
+            </a>
+            @if ($canRouters)
+                <a href="/admin/router-monitoring" class="tc-mqa-btn">
+                    <span class="tc-mqa-top">
+                        <span class="tc-mqa-title">Router</span>
+                    </span>
+                    <span class="tc-mqa-sub">{{ $simulationMode ? 'Mode simulasi' : "{$routerOnline}/{$routerCount} online" }}</span>
+                </a>
+            @endif
+            <a href="/admin/whatsapp-connection" class="tc-mqa-btn">
+                <span class="tc-mqa-top">
+                    <span class="tc-mqa-title">WhatsApp</span>
+                </span>
+                <span class="tc-mqa-sub">{{ $waConnected ? 'Terhubung' : 'Terputus' }}</span>
+            </a>
+            <a href="/admin/invoices" class="tc-mqa-btn">
+                <span class="tc-mqa-top">
+                    <span class="tc-mqa-title">Tagihan</span>
+                </span>
+                <span class="tc-mqa-sub">Cek &amp; isolir</span>
+            </a>
+            @if ($canSettings)
+                <a href="/admin/settings" class="tc-mqa-btn">
+                    <span class="tc-mqa-top">
+                        <span class="tc-mqa-title">QRIS &amp; Rek</span>
+                    </span>
+                    <span class="tc-mqa-sub">Info bayar resmi</span>
+                </a>
+            @else
+                <a href="/lapangan" class="tc-mqa-btn">
+                    <span class="tc-mqa-top">
+                        <span class="tc-mqa-title">Lapangan</span>
+                    </span>
+                    <span class="tc-mqa-sub">Mode kolektor</span>
+                </a>
+            @endif
         </div>
 
         @if ($canReports)

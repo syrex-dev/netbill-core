@@ -1430,6 +1430,66 @@
     }
 }
 
+/* Mobile-only Owner Quick Action 2x3 Grid (hidden on desktop) */
+.tc-mobile-qa-grid {
+    display: none;
+}
+
+.tc-mqa-btn {
+    display: grid;
+    gap: 2px;
+    min-height: 56px;
+    padding: 10px 12px;
+    border-radius: 11px;
+    border: 1px solid var(--tc-border);
+    background-color: var(--tc-bg-muted);
+    color: var(--tc-text);
+    text-decoration: none;
+    align-content: center;
+    transition: border-color 0.14s ease, background-color 0.14s ease;
+    min-width: 0;
+}
+
+.tc-mqa-btn:hover {
+    border-color: var(--tc-primary);
+    background-color: var(--tc-primary-bg);
+}
+
+.tc-mqa-btn.is-alert {
+    border-color: var(--tc-warning-border);
+    background-color: var(--tc-warning-bg);
+}
+
+.tc-mqa-btn.is-danger {
+    border-color: var(--tc-danger-border);
+    background-color: var(--tc-danger-bg);
+}
+
+.tc-mqa-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+}
+
+.tc-mqa-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--tc-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tc-mqa-sub {
+    font-size: 0.7rem;
+    color: var(--tc-text-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 /* Single-row scrollable report tabs on mobile */
 .tc-report-tabs {
     display: flex;
@@ -1451,6 +1511,27 @@
 }
 
 @media (max-width: 1023px) {
+    /* Mobile Owner Dashboard focuses strictly on urgent status & quick actions */
+    .tc-exec-actions {
+        display: none !important;
+    }
+    .tc-mobile-qa-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        min-width: 0;
+        max-width: 100%;
+    }
+    .tc-desktop-only-card,
+    .fi-wi-stats-overview,
+    .fi-wi-chart,
+    .fi-wi-widget:has(> .fi-wi-stats-overview),
+    .fi-wi-widget:has(> .fi-wi-chart),
+    .fi-sc-component:has(.fi-wi-stats-overview),
+    .fi-sc-component:has(.fi-wi-chart) {
+        display: none !important;
+    }
+
     /* Prevent any Filament widget/section from expanding horizontally past phone viewport */
     html, body {
         overflow-x: hidden;
