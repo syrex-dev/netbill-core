@@ -184,6 +184,27 @@ class ViewCustomer extends ViewRecord
                     ->icon(Heroicon::OutlinedNoSymbol)
                     ->color('warning')
                     ->requiresConfirmation()
+                    ->modalHeading(fn (): string => "Konfirmasi Isolir: {$record->name}")
+                    ->modalDescription(function () use ($record): string {
+                        $info = app(IsolationService::class)->inspectSecretForConfirmation($record);
+                        $lines = ["Pelanggan: {$record->name} ({$record->code})"];
+                        if ($info['has_secret']) {
+                            $lines[] = "Secret PPPoE: {$info['pppoe_username']} (Router: {$info['router_name']})";
+                            if ($info['profile']) {
+                                $lines[] = "Profil saat ini (akan disimpan): {$info['profile']}";
+                            }
+                            if (! $info['is_managed']) {
+                                $lines[] = 'PERHATIAN: Secret ini TIDAK memiliki penanda TantriCell (buatan Winbox). Pastikan secret ini memang milik pelanggan tersebut sebelum melanjutkan.';
+                            }
+                            if ($info['read_only'] && ! $info['simulated']) {
+                                $lines[] = 'Router sedang mode BACA SAJA — perintah akan ditolak dan status pelanggan tidak berubah.';
+                            }
+                        } else {
+                            $lines[] = 'Pelanggan belum memiliki secret PPPoE terhubung (isolir hanya dicatat di web).';
+                        }
+
+                        return implode("\n", $lines);
+                    })
                     ->authorize(fn (): bool => auth()->user()?->can('update', $record) ?? false)
                     ->visible(fn (): bool => $record->status === CustomerStatus::Active
                         && ! $record->isolation_exempt
@@ -213,6 +234,108 @@ class ViewCustomer extends ViewRecord
                         $this->record->refresh();
                         Notification::make()
                             ->title($res['success'] ? "Isolir {$record->name} dibuka" : 'Gagal buka isolir')
+                            ->body($res['message'])
+                            ->{$res['success'] ? 'success' : 'danger'}()
+                            ->send();
+                    }),
+
+                Action::make('link_secret')
+                    ->label(fn (): string => filled($record->pppoe_username) ? 'Ganti Secret PPPoE' : 'Hubungkan Secret PPPoE')
+                    ->icon(Heroicon::OutlinedLink)
+                    ->color('info')
+                    ->visible(fn (): bool => auth()->user()?->can('routers.manage') ?? false)
+                    ->modalHeading(fn (): string => "Hubungkan Secret PPPoE — {$record->name}")
+                    ->modalDescription('Hanya menyimpan hubungan di database web. Tidak mengubah router dan tidak membaca/menyimpan password secret.')
+                    ->form([
+                        Select::make('router_id')
+                            ->label('Router MikroTik')
+                            ->options(fn (): array => \App\Models\Router::query()->where('is_active', true)->orderBy('name')->pluck('name', 'id')->all())
+                            ->default(fn () => $record->router_id ?? \App\Models\Router::query()->where('is_active', true)->orderBy('id')->value('id'))
+                            ->live()
+                            ->required(),
+                        Select::make('pppoe_username')
+                            ->label('Secret PPPoE (nama · profil · status · terakhir putus · komentar)')
+                            ->searchable()
+                            ->native(false)
+                            ->options(function ($get) use ($record): array {
+                                $routerId = $get('router_id');
+                                $router = $routerId ? \App\Models\Router::query()->find((int) $routerId) : null;
+                                if (! $router) {
+                                    return [];
+                                }
+                                $res = app(\App\Services\MikroTik\CustomerRouterSyncService::class)->getSecretsWithStatus($router);
+                                if (! $res['success']) {
+                                    return [];
+                                }
+                                $options = [];
+                                foreach ($res['secrets'] as $s) {
+                                    $linkedId = $s['linked_customer_id'] ?? null;
+                                    if ($linkedId !== null && (int) $linkedId !== (int) $record->id) {
+                                        continue;
+                                    }
+                                    $st = $s['is_online'] ? 'Online' : 'Offline';
+                                    $lo = $s['last_logged_out'] !== '' ? " · Putus: {$s['last_logged_out']}" : '';
+                                    $cm = $s['comment'] !== '' ? " · {$s['comment']}" : '';
+                                    $tag = $s['is_managed'] ? '' : ' [Manual Winbox]';
+                                    $options[$s['name']] = "{$s['name']}{$tag} · {$s['profile']} · {$st}{$lo}{$cm}";
+                                }
+
+                                return $options;
+                            })
+                            ->required(),
+                    ])
+                    ->action(function (array $data) use ($record): void {
+                        abort_unless(auth()->user()?->can('routers.manage') ?? false, 403);
+                        $router = \App\Models\Router::query()->find((int) $data['router_id']);
+                        if (! $router) {
+                            Notification::make()->title('Router tidak ditemukan')->danger()->send();
+
+                            return;
+                        }
+                        $service = app(\App\Services\MikroTik\CustomerRouterSyncService::class);
+                        $secretsRes = $service->getSecretsWithStatus($router);
+                        $live = $secretsRes['success']
+                            ? collect($secretsRes['secrets'])->firstWhere('name', trim((string) $data['pppoe_username']))
+                            : null;
+                        $res = $service->linkSecret($record, $router, (string) $data['pppoe_username'], is_array($live) ? $live : null);
+                        $this->record->refresh();
+                        Notification::make()
+                            ->title($res['success'] ? 'Secret berhasil dihubungkan' : 'Gagal menghubungkan secret')
+                            ->body($res['message'])
+                            ->{$res['success'] ? 'success' : 'danger'}()
+                            ->send();
+                    }),
+
+                Action::make('unlink_secret')
+                    ->label('Lepas Secret PPPoE')
+                    ->icon(Heroicon::OutlinedNoSymbol)
+                    ->color('gray')
+                    ->requiresConfirmation()
+                    ->modalHeading(fn (): string => "Lepas Secret '{$record->pppoe_username}'?")
+                    ->modalDescription("Hubungan antara {$record->name} dan secret '{$record->pppoe_username}' hanya dilepas di web. Data pelanggan dan secret di router tidak dihapus/diubah.")
+                    ->visible(fn (): bool => filled($record->pppoe_username) && (auth()->user()?->can('routers.manage') ?? false))
+                    ->action(function () use ($record): void {
+                        abort_unless(auth()->user()?->can('routers.manage') ?? false, 403);
+                        $res = app(\App\Services\MikroTik\CustomerRouterSyncService::class)->unlinkSecret($record);
+                        $this->record->refresh();
+                        Notification::make()
+                            ->title($res['success'] ? 'Secret dilepas' : 'Gagal melepas secret')
+                            ->body($res['message'])
+                            ->{$res['success'] ? 'success' : 'danger'}()
+                            ->send();
+                    }),
+
+                Action::make('refresh_live_status')
+                    ->label('Cek Status & Trafik Router')
+                    ->icon(Heroicon::OutlinedSignal)
+                    ->color('success')
+                    ->visible(fn (): bool => filled($record->pppoe_username) && $record->router_id !== null && (auth()->user()?->can('routers.manage') ?? false))
+                    ->action(function () use ($record): void {
+                        abort_unless(auth()->user()?->can('routers.manage') ?? false, 403);
+                        $res = app(\App\Services\MikroTik\CustomerRouterSyncService::class)->refreshCustomerLiveStatus($record);
+                        $this->record->refresh();
+                        Notification::make()
+                            ->title($res['success'] ? 'Status router diperbarui' : 'Gagal membaca status router')
                             ->body($res['message'])
                             ->{$res['success'] ? 'success' : 'danger'}()
                             ->send();
@@ -250,6 +373,12 @@ class ViewCustomer extends ViewRecord
                     ->icon(Heroicon::OutlinedMapPin)
                     ->url(fn (): string => "https://maps.google.com/?q={$record->latitude},{$record->longitude}", shouldOpenInNewTab: true)
                     ->visible(fn (): bool => $record->latitude !== null && $record->longitude !== null),
+
+                Action::make('open_match_secrets')
+                    ->label('Cocokkan Secret')
+                    ->icon(Heroicon::OutlinedLink)
+                    ->url(fn (): string => \App\Filament\Pages\MatchSecretsPage::getUrl($record->router_id ? ['router' => $record->router_id] : []))
+                    ->visible(fn (): bool => auth()->user()?->can('routers.manage') ?? false),
 
                 Action::make('open_monitoring')
                     ->label('Monitoring Router')

@@ -31,6 +31,14 @@
                         </x-filament::badge>
                     @endif
                     <x-filament::button
+                        tag="a"
+                        color="gray"
+                        icon="heroicon-o-link"
+                        :href="\App\Filament\Pages\MatchSecretsPage::getUrl($this->currentRouter ? ['router' => $this->currentRouter->id] : [])"
+                    >
+                        Cocokkan Secret
+                    </x-filament::button>
+                    <x-filament::button
                         type="button"
                         icon="heroicon-o-arrow-path"
                         wire:click="compare"

@@ -36,7 +36,7 @@ class RouterMonitoringPage extends Page
 
     protected static ?string $title = 'Monitoring Router & Pelanggan';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 6;
 
     public string $routerId = '';
 

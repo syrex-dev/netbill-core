@@ -65,6 +65,66 @@ class IsolationService
     }
 
     /**
+     * Ambil info secret PPPoE (tanpa password) untuk ditampilkan pada dialog konfirmasi isolir manual.
+     *
+     * @return array{
+     *     has_secret: bool,
+     *     router_name: string,
+     *     pppoe_username: string,
+     *     profile: ?string,
+     *     comment: string,
+     *     is_managed: bool,
+     *     read_only: bool,
+     *     simulated: bool
+     * }
+     */
+    public function inspectSecretForConfirmation(Customer $customer): array
+    {
+        $customer->loadMissing('router');
+        $router = $customer->router ?? Router::query()->where('is_active', true)->orderBy('id')->first();
+        $username = trim((string) ($customer->pppoe_username ?? ''));
+        $isSimulated = (bool) Setting::getValue('mikrotik.simulation_mode', true);
+
+        if (! $router || $username === '') {
+            return [
+                'has_secret' => false,
+                'router_name' => $router?->name ?? 'Belum ada router aktif',
+                'pppoe_username' => $username,
+                'profile' => null,
+                'comment' => '',
+                'is_managed' => false,
+                'read_only' => (bool) ($router?->read_only ?? true),
+                'simulated' => $isSimulated,
+            ];
+        }
+
+        $prefix = (string) ($router->managed_comment_prefix ?: 'TantriCell');
+        $secretsRes = $this->gateway->getPppoeSecrets($router);
+        $matched = null;
+        if ($secretsRes['success']) {
+            foreach ($secretsRes['data'] as $row) {
+                if (trim((string) ($row['name'] ?? '')) === $username) {
+                    $matched = $row;
+                    break;
+                }
+            }
+        }
+
+        $comment = (string) ($matched['comment'] ?? '');
+
+        return [
+            'has_secret' => true,
+            'router_name' => $router->name,
+            'pppoe_username' => $username,
+            'profile' => $matched !== null ? (string) ($matched['profile'] ?? '') : null,
+            'comment' => $comment,
+            'is_managed' => $matched !== null && $prefix !== '' && str_starts_with($comment, $prefix),
+            'read_only' => (bool) $router->read_only,
+            'simulated' => (bool) ($secretsRes['simulated'] ?? $isSimulated),
+        ];
+    }
+
+    /**
      * @return array{success: bool, message: string, log: ?RouterLog}
      */
     public function isolateCustomer(
@@ -83,11 +143,63 @@ class IsolationService
 
         $customer->loadMissing(['router', 'package']);
         $router = $customer->router ?? Router::query()->where('is_active', true)->orderBy('id')->first();
-        $isSimulated = (bool) Setting::getValue('mikrotik.simulation_mode', true);
-        $pppoeUsername = (string) ($customer->pppoe_username ?? '');
+        $pppoeUsername = trim((string) ($customer->pppoe_username ?? ''));
         $isolationProfile = (string) ($router?->isolation_profile ?: Setting::getValue('mikrotik.isolation_profile', 'isolir'));
+        $capturedOriginalProfile = filled($customer->original_pppoe_profile)
+            ? (string) $customer->original_pppoe_profile
+            : null;
 
         if ($router && $pppoeUsername !== '') {
+            // Baca profil asli secret terlebih dahulu (tanpa password) agar saat buka isolir kembali ke profil semula
+            $secretsRes = $this->gateway->getPppoeSecrets($router);
+            $matchedSecret = null;
+
+            if ($secretsRes['success']) {
+                foreach ($secretsRes['data'] as $row) {
+                    if (trim((string) ($row['name'] ?? '')) === $pppoeUsername) {
+                        $matchedSecret = $row;
+                        break;
+                    }
+                }
+
+                if ($matchedSecret !== null) {
+                    $currentProfile = trim((string) ($matchedSecret['profile'] ?? ''));
+                    if ($currentProfile !== '' && $currentProfile !== $isolationProfile) {
+                        $capturedOriginalProfile = $currentProfile;
+                    }
+                } elseif (! $secretsRes['simulated']) {
+                    $failMessage = "PPPoE secret '{$pppoeUsername}' tidak ditemukan di router {$router->name}. Status pelanggan tidak diubah.";
+                    $log = RouterLog::query()->create([
+                        'router_id' => $router->id,
+                        'customer_id' => $customer->id,
+                        'pppoe_username' => $pppoeUsername,
+                        'action' => 'isolate',
+                        'simulated' => false,
+                        'result' => 'failed',
+                        'message' => $failMessage,
+                        'executed_by' => $actor?->id,
+                        'created_at' => now(),
+                    ]);
+
+                    return ['success' => false, 'message' => $failMessage, 'log' => $log];
+                }
+            } elseif (! $secretsRes['simulated']) {
+                $failMessage = "Gagal membaca profil asli secret '{$pppoeUsername}' sebelum isolir: {$secretsRes['message']} Status pelanggan tidak diubah.";
+                $log = RouterLog::query()->create([
+                    'router_id' => $router->id,
+                    'customer_id' => $customer->id,
+                    'pppoe_username' => $pppoeUsername,
+                    'action' => 'isolate',
+                    'simulated' => false,
+                    'result' => 'failed',
+                    'message' => $failMessage,
+                    'executed_by' => $actor?->id,
+                    'created_at' => now(),
+                ]);
+
+                return ['success' => false, 'message' => $failMessage, 'log' => $log];
+            }
+
             $res = $this->gateway->isolate($router, $pppoeUsername, $isolationProfile);
             $success = $res['success'];
             $simulated = $res['simulated'];
@@ -114,7 +226,11 @@ class IsolationService
         ]);
 
         if ($success) {
-            $customer->update(['status' => CustomerStatus::Isolated]);
+            $update = ['status' => CustomerStatus::Isolated];
+            if ($capturedOriginalProfile !== null && $capturedOriginalProfile !== '') {
+                $update['original_pppoe_profile'] = $capturedOriginalProfile;
+            }
+            $customer->update($update);
 
             if ($notifyWhatsApp) {
                 $template = MessageTemplate::query()
@@ -151,11 +267,13 @@ class IsolationService
 
         $customer->loadMissing(['router', 'package']);
         $router = $customer->router ?? Router::query()->where('is_active', true)->orderBy('id')->first();
-        $pppoeUsername = (string) ($customer->pppoe_username ?? '');
-        $packageProfile = (string) ($customer->package?->pppoe_profile ?? 'default');
+        $pppoeUsername = trim((string) ($customer->pppoe_username ?? ''));
+        $restoreProfile = filled($customer->original_pppoe_profile)
+            ? (string) $customer->original_pppoe_profile
+            : (string) ($customer->package?->pppoe_profile ?? 'default');
 
         if ($router && $pppoeUsername !== '') {
-            $res = $this->gateway->unisolate($router, $pppoeUsername, $packageProfile);
+            $res = $this->gateway->unisolate($router, $pppoeUsername, $restoreProfile);
             $success = $res['success'];
             $simulated = $res['simulated'];
             $message = $res['message'];
@@ -180,7 +298,10 @@ class IsolationService
         ]);
 
         if ($success) {
-            $customer->update(['status' => CustomerStatus::Active]);
+            $customer->update([
+                'status' => CustomerStatus::Active,
+                'original_pppoe_profile' => null,
+            ]);
         }
 
         return ['success' => $success, 'message' => $message, 'log' => $log];
@@ -215,7 +336,7 @@ class IsolationService
             }
             $seenCustomerIds[$customer->id] = true;
 
-            if ($customer->status !== CustomerStatus::Active || $customer->isolation_exempt) {
+            if ($customer->status !== CustomerStatus::Active || $customer->isolation_exempt || ! $customer->auto_isolation_enabled) {
                 $skipped++;
 
                 continue;

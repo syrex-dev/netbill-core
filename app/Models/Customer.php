@@ -18,6 +18,10 @@ class Customer extends Model
 {
     use HasFactory, LogsActivity;
 
+    protected $attributes = [
+        'auto_isolation_enabled' => false,
+    ];
+
     protected $fillable = [
         'code',
         'name',
@@ -31,6 +35,7 @@ class Customer extends Model
         'package_id',
         'router_id',
         'pppoe_username',
+        'original_pppoe_profile',
         'due_day',
         'status',
         'is_online',
@@ -42,6 +47,7 @@ class Customer extends Model
         'stop_reason',
         'credit_balance',
         'isolation_exempt',
+        'auto_isolation_enabled',
         'broadcast_opt_out',
         'notes',
     ];
@@ -60,6 +66,7 @@ class Customer extends Model
             'stopped_at' => 'date',
             'credit_balance' => 'integer',
             'isolation_exempt' => 'boolean',
+            'auto_isolation_enabled' => 'boolean',
             'broadcast_opt_out' => 'boolean',
         ];
     }
@@ -104,11 +111,13 @@ class Customer extends Model
                 'package_id',
                 'router_id',
                 'pppoe_username',
+                'original_pppoe_profile',
                 'due_day',
                 'status',
                 'stopped_at',
                 'stop_reason',
                 'isolation_exempt',
+                'auto_isolation_enabled',
                 'broadcast_opt_out',
                 'notes',
             ])

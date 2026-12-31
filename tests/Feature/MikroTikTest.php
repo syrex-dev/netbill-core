@@ -99,6 +99,7 @@ test('auto isolate respects 7 day grace period and isolation_exempt flag, logs c
         'due_day' => 1,
         'status' => CustomerStatus::Active,
         'isolation_exempt' => false,
+        'auto_isolation_enabled' => true,
     ]);
     $exemptCustomer = Customer::factory()->create([
         'package_id' => $pkg->id,
@@ -107,6 +108,7 @@ test('auto isolate respects 7 day grace period and isolation_exempt flag, logs c
         'due_day' => 1,
         'status' => CustomerStatus::Active,
         'isolation_exempt' => true,
+        'auto_isolation_enabled' => true,
     ]);
 
     $billing = app(BillingService::class);

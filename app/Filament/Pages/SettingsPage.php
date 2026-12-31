@@ -23,7 +23,7 @@ class SettingsPage extends Page
 
     protected static ?string $slug = 'settings';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 7;
 
     public string $businessName = 'TantriCell';
 

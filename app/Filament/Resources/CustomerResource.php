@@ -140,17 +140,87 @@ class CustomerResource extends Resource
                         ->searchable()
                         ->preload()
                         ->required(),
-                    TextInput::make('pppoe_username')
-                        ->label('Username PPPoE')
-                        ->maxLength(100)
-                        ->unique(ignoreRecord: true)
-                        ->placeholder('Opsional, unik bila diisi'),
                     Select::make('router_id')
                         ->label('Router MikroTik')
                         ->relationship('router', 'name', fn (Builder $query) => $query->where('is_active', true))
                         ->searchable()
                         ->preload()
+                        ->live()
                         ->placeholder('Gunakan router aktif default'),
+                    Select::make('pppoe_secret_picker')
+                        ->label('Pilih Secret PPPoE dari Router (Hanya Baca)')
+                        ->placeholder('Cari nama secret, profil, atau komentar...')
+                        ->searchable()
+                        ->native(false)
+                        ->dehydrated(false)
+                        ->live()
+                        ->visible(fn (): bool => auth()->user()?->can('routers.manage') ?? false)
+                        ->helperText('Menampilkan nama, profil, komentar, status online, dan terakhir putus. Password tidak pernah dibaca. Hanya menyimpan di web (router tidak diubah).')
+                        ->options(function ($get, ?Customer $record): array {
+                            $routerId = $get('router_id');
+                            $router = $routerId
+                                ? \App\Models\Router::query()->find((int) $routerId)
+                                : \App\Models\Router::query()->where('is_active', true)->orderBy('id')->first();
+
+                            if (! $router) {
+                                return [];
+                            }
+
+                            $res = app(\App\Services\MikroTik\CustomerRouterSyncService::class)->getSecretsWithStatus($router);
+                            if (! $res['success']) {
+                                return [];
+                            }
+
+                            $options = [];
+                            foreach ($res['secrets'] as $s) {
+                                $linkedId = $s['linked_customer_id'] ?? null;
+                                if ($linkedId !== null && (int) $linkedId !== (int) ($record?->id ?? 0)) {
+                                    continue;
+                                }
+
+                                $statusLabel = $s['is_online'] ? 'Online' : 'Offline';
+                                $logoutLabel = $s['last_logged_out'] !== '' ? " · Putus: {$s['last_logged_out']}" : '';
+                                $commentLabel = $s['comment'] !== '' ? " · {$s['comment']}" : '';
+                                $tag = $s['is_managed'] ? '' : ' [Manual Winbox]';
+                                $options[$s['name']] = "{$s['name']}{$tag} · {$s['profile']} · {$statusLabel}{$logoutLabel}{$commentLabel}";
+                            }
+
+                            return $options;
+                        })
+                        ->afterStateUpdated(function ($state, $set, $get): void {
+                            if (blank($state)) {
+                                return;
+                            }
+                            $set('pppoe_username', trim((string) $state));
+                            if (blank($get('router_id'))) {
+                                $defaultRouter = \App\Models\Router::query()->where('is_active', true)->orderBy('id')->first();
+                                if ($defaultRouter) {
+                                    $set('router_id', $defaultRouter->id);
+                                }
+                            }
+                        }),
+                    TextInput::make('pppoe_username')
+                        ->label('Username PPPoE')
+                        ->maxLength(100)
+                        ->rule(fn ($get, ?Customer $record) => function (string $attribute, $value, \Closure $fail) use ($get, $record): void {
+                            $clean = trim((string) $value);
+                            if ($clean === '') {
+                                return;
+                            }
+                            $routerId = (int) ($get('router_id') ?: 0);
+                            $query = Customer::query()
+                                ->whereRaw('COALESCE(router_id, 0) = ?', [$routerId])
+                                ->where('pppoe_username', $clean);
+                            if ($record) {
+                                $query->where('id', '!=', $record->id);
+                            }
+                            $conflict = $query->first(['code', 'name']);
+                            if ($conflict) {
+                                $fail("Secret '{$clean}' sudah terhubung ke {$conflict->name} ({$conflict->code}) pada router yang sama.");
+                            }
+                        })
+                        ->placeholder('Opsional, unik per router')
+                        ->helperText('Kosongkan untuk melepas hubungan secret (hanya data web, tidak menghapus secret di router).'),
                     TextInput::make('due_day')
                         ->label('Tanggal Jatuh Tempo')
                         ->numeric()
@@ -177,8 +247,14 @@ class CustomerResource extends Resource
             Section::make('Pengaturan Tambahan')
                 ->columns(2)
                 ->components([
+                    Toggle::make('auto_isolation_enabled')
+                        ->label('Aktifkan Isolir Otomatis')
+                        ->helperText('Mati secara default. Jika aktif, pelanggan otomatis diisolir saat menunggak melewati masa tenggang.')
+                        ->default(false)
+                        ->inline(false),
                     Toggle::make('isolation_exempt')
-                        ->label('Kecualikan dari Isolir Otomatis')
+                        ->label('Kecualikan dari Isolir')
+                        ->helperText('Mengunci agar pelanggan tidak pernah diisolir otomatis maupun manual.')
                         ->inline(false),
                     Toggle::make('broadcast_opt_out')
                         ->label('Berhenti Menerima Pengumuman WA')
@@ -296,6 +372,16 @@ class CustomerResource extends Resource
                             TextEntry::make('installed_at')->label('Tanggal Pasang')->date('d M Y')->placeholder('-'),
                             TextEntry::make('router.name')->label('Router MikroTik')->placeholder('Default aktif'),
                             TextEntry::make('pppoe_username')->label('Username PPPoE')->placeholder('-')->copyable(),
+                            TextEntry::make('original_pppoe_profile')
+                                ->label('Profil Asli Sebelum Isolir')
+                                ->badge()
+                                ->color('warning')
+                                ->visible(fn (Customer $record): bool => filled($record->original_pppoe_profile)),
+                            TextEntry::make('auto_isolation_enabled')
+                                ->label('Isolir Otomatis')
+                                ->badge()
+                                ->formatStateUsing(fn (bool $state): string => $state ? 'Aktif' : 'Mati (Default)')
+                                ->color(fn (bool $state): string => $state ? 'warning' : 'gray'),
                             TextEntry::make('is_online')
                                 ->label('Status Koneksi')
                                 ->badge()
@@ -411,6 +497,27 @@ class CustomerResource extends Resource
                         ->icon(Heroicon::OutlinedNoSymbol)
                         ->color('warning')
                         ->requiresConfirmation()
+                        ->modalHeading(fn (Customer $record): string => "Konfirmasi Isolir: {$record->name}")
+                        ->modalDescription(function (Customer $record): string {
+                            $info = app(\App\Services\MikroTik\IsolationService::class)->inspectSecretForConfirmation($record);
+                            $lines = ["Pelanggan: {$record->name} ({$record->code})"];
+                            if ($info['has_secret']) {
+                                $lines[] = "Secret PPPoE: {$info['pppoe_username']} (Router: {$info['router_name']})";
+                                if ($info['profile']) {
+                                    $lines[] = "Profil saat ini (akan disimpan): {$info['profile']}";
+                                }
+                                if (! $info['is_managed']) {
+                                    $lines[] = 'PERHATIAN: Secret ini TIDAK memiliki penanda TantriCell (buatan Winbox). Pastikan secret ini memang milik pelanggan tersebut sebelum melanjutkan.';
+                                }
+                                if ($info['read_only'] && ! $info['simulated']) {
+                                    $lines[] = 'Router sedang mode BACA SAJA — perintah akan ditolak dan status pelanggan tidak berubah.';
+                                }
+                            } else {
+                                $lines[] = 'Pelanggan belum memiliki secret PPPoE terhubung (isolir hanya dicatat di web).';
+                            }
+
+                            return implode("\n", $lines);
+                        })
                         ->authorize(fn (Customer $record): bool => auth()->user()?->can('update', $record) ?? false)
                         ->visible(fn (Customer $record): bool => $record->status === CustomerStatus::Active
                             && ! $record->isolation_exempt
