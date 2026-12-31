@@ -133,7 +133,8 @@ test('portal login, manual transfer confirmation, issue report, and package requ
     $this->get('/portal')
         ->assertSuccessful()
         ->assertSee($invoice->number)
-        ->assertSee('Tanpa Biaya Gateway');
+        ->assertSee('Cara Pembayaran')
+        ->assertSee('Tunai atau transfer manual');
 
     // Submit manual transfer confirmation
     $proof = UploadedFile::fake()->image('bukti.jpg');
