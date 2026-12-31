@@ -38,13 +38,6 @@
         </div>
 
         <div class="body">
-            @if (session('status'))
-                <div class="alert ok">{{ session('status') }}</div>
-            @endif
-            @if ($errors->any())
-                <div class="alert err">{{ $errors->first() }}</div>
-            @endif
-
             <form method="POST" action="{{ route('public.register.store') }}">
                 @csrf
                 <label for="name">Nama Lengkap</label>
@@ -105,6 +98,7 @@
             });
         }
     </script>
+    <x-tc-toast />
     <script src="{{ asset('js/tantricell-select.js') }}?v=2" defer></script>
 </body>
 </html>

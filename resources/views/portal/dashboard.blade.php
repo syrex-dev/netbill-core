@@ -337,13 +337,6 @@
     </header>
 
     <main class="wrap">
-        @if (session('status'))
-            <div class="alert alert-ok">{{ session('status') }}</div>
-        @endif
-        @if ($errors->any())
-            <div class="alert alert-err">{{ $errors->first() }}</div>
-        @endif
-
         <div class="page-head">
             <h1>{{ $customer->name }}</h1>
             <span class="code">{{ $customer->code }} · {{ $customer->phone }}</span>
@@ -710,6 +703,7 @@
         <div class="foot-copy">&copy; {{ date('Y') }} {{ $businessName }} · Pembayaran door-to-door &amp; transfer manual</div>
     </main>
 
+    <x-tc-toast />
     <script src="{{ asset('js/tantricell-select.js') }}?v=2" defer></script>
     <script>
         (function () {

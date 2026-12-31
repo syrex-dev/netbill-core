@@ -118,16 +118,6 @@
         <h1>Portal Pelanggan</h1>
         <p class="sub">Masuk dengan nomor WhatsApp terdaftar untuk cek tagihan, konfirmasi transfer, dan lapor gangguan.</p>
 
-        @if (session('status'))
-            <div class="alert alert-info">{{ session('status') }}</div>
-        @endif
-        @if (session('error'))
-            <div class="alert alert-error">{{ session('error') }}</div>
-        @endif
-        @if ($errors->any())
-            <div class="alert alert-error">{{ $errors->first() }}</div>
-        @endif
-
         <form method="POST" action="{{ route('portal.request-otp') }}">
             @csrf
             <label for="phone">Nomor WhatsApp</label>
@@ -162,5 +152,6 @@
     </div>
 
     <div class="copy">&copy; {{ date('Y') }} {{ $businessName }}</div>
+    <x-tc-toast />
 </body>
 </html>
