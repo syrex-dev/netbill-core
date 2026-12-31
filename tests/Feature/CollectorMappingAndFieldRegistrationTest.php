@@ -326,9 +326,18 @@ test('field app renders profile popover menu, upgraded setoran, pelanggan filter
 
     expect($collectorHtml)->toContain($collector->email);
 
-    // Owner sees Panel Desktop Admin link inside the profile popover
+    // Owner sees Panel Desktop Admin link inside the profile popover & desktop sidebar
     $this->actingAs($owner)
         ->get('/lapangan')
         ->assertSuccessful()
-        ->assertSee('Panel Desktop Admin');
+        ->assertSee('Panel Desktop Admin')
+        ->assertSee('class="desktop-frame"', false)
+        ->assertSee('class="desktop-sidebar"', false)
+        ->assertSee('class="desktop-action-panel desktop-only"', false)
+        ->assertSee('class="tagihan-toolbar"', false)
+        ->assertSee('class="setoran-top-grid"', false)
+        ->assertSee('class="daftar-layout"', false)
+        ->assertSee('class="profil-layout"', false)
+        ->assertSee('nav.bottom-nav { display: none !important; }', false)
+        ->assertSee('.quick-grid { display: none !important; }', false);
 });

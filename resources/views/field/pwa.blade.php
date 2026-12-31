@@ -1171,16 +1171,421 @@
         .pay-preview.is-partial { background: var(--warn-soft); color: var(--warn); }
         .pay-preview.is-credit { background: var(--primary-soft); color: var(--primary); }
         [hidden] { display: none !important; }
+
+        /* ==================================================================
+           SEPARATE DESKTOP WORKSPACE (>= 1024px) vs MOBILE APP (< 1024px)
+           Mobile keeps native bottom-nav + 3x2 tiles + bottom sheets.
+           Desktop renders a full sidebar + fluid multi-column workspace.
+           ================================================================== */
+        .desktop-frame { display: block; min-width: 0; }
+        .desktop-sidebar { display: none; }
+        .desktop-only { display: none !important; }
+        .desktop-date { display: none; }
+        .home-top-grid { display: grid; gap: 18px; min-width: 0; }
+        .setoran-top-grid { display: grid; gap: 16px; min-width: 0; }
+        .tagihan-toolbar { display: grid; gap: 10px; min-width: 0; }
+        .daftar-layout { display: grid; gap: 18px; min-width: 0; }
+        .profil-layout { display: grid; gap: 14px; min-width: 0; }
+        .profil-side { display: grid; gap: 12px; align-content: start; min-width: 0; }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 4px 8px 14px;
+            border-bottom: 1px solid var(--border);
+        }
+        .sidebar-mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: var(--navy);
+            color: var(--accent);
+            font-size: 13px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            letter-spacing: -0.02em;
+        }
+        .sidebar-brand-name {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--text);
+            line-height: 1.2;
+        }
+        .sidebar-brand-sub {
+            font-size: 11.5px;
+            color: var(--muted);
+            font-weight: 500;
+        }
+        .side-nav {
+            display: grid;
+            gap: 3px;
+            align-content: start;
+            flex: 1 1 auto;
+            overflow-y: auto;
+        }
+        .side-nav-label {
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--muted);
+            padding: 10px 10px 4px;
+        }
+        .side-nav-item {
+            width: 100%;
+            min-height: 38px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            font-size: 13.5px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            cursor: pointer;
+            text-align: left;
+            transition: background-color 0.12s ease, color 0.12s ease;
+        }
+        .side-nav-item:hover {
+            background: var(--tile);
+            color: var(--text);
+        }
+        .side-nav-item.is-active {
+            background: var(--primary-soft);
+            color: var(--navy);
+        }
+        [data-theme="dark"] .side-nav-item.is-active {
+            color: var(--accent);
+        }
+        .side-nav-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .side-nav-left svg { width: 18px; height: 18px; flex-shrink: 0; }
+        .side-nav-badge {
+            padding: 2px 7px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            background: var(--tile);
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
+        }
+        .side-nav-badge.is-danger {
+            background: var(--danger-soft);
+            color: var(--danger);
+        }
+        .sidebar-foot {
+            border-top: 1px solid var(--border);
+            padding-top: 12px;
+            display: grid;
+            gap: 8px;
+        }
+        .sidebar-area-note {
+            font-size: 11.5px;
+            color: var(--muted);
+            padding: 0 6px;
+            line-height: 1.35;
+        }
+
+        /* Desktop Quick Actions Card (replaces mobile 3x2 icon grid on >=1024px) */
+        .desktop-action-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 16px 18px;
+            box-shadow: var(--shadow-card);
+            display: grid;
+            gap: 10px;
+            align-content: start;
+        }
+        .desktop-action-head {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+        .desktop-action-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .desk-action-btn {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-height: 44px;
+            padding: 9px 11px;
+            border-radius: 11px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: left;
+            transition: border-color 0.14s ease, background-color 0.14s ease;
+        }
+        .desk-action-btn:hover {
+            border-color: var(--primary);
+            background: var(--primary-soft);
+        }
+        .desk-action-btn svg {
+            width: 17px;
+            height: 17px;
+            color: var(--primary);
+            flex-shrink: 0;
+        }
+        .desk-action-btn.is-primary {
+            background: var(--navy);
+            border-color: var(--navy);
+            color: #ffffff;
+            grid-column: 1 / -1;
+            justify-content: center;
+        }
+        .desk-action-btn.is-primary svg { color: var(--accent); }
+        .desk-action-btn.is-primary:hover { background: var(--navy-deep); border-color: var(--navy-deep); }
+
+        @media (min-width: 1024px) {
+            body { padding-bottom: 0; }
+            .desktop-frame {
+                display: grid;
+                grid-template-columns: 248px minmax(0, 1fr);
+                min-height: 100vh;
+            }
+            .desktop-sidebar {
+                display: flex;
+                flex-direction: column;
+                position: sticky;
+                top: 0;
+                height: 100vh;
+                background: var(--surface);
+                border-right: 1px solid var(--border);
+                padding: 16px 12px 14px;
+                gap: 14px;
+            }
+            .app-shell {
+                max-width: 1360px;
+                width: 100%;
+                margin: 0 auto;
+                padding: 18px 28px 40px;
+                gap: 20px;
+                align-content: start;
+            }
+            .top-bar {
+                padding-bottom: 14px;
+                border-bottom: 1px solid var(--border);
+            }
+            .top-search { max-width: 420px; margin-right: auto; }
+            .top-search input { box-shadow: none; background: var(--surface); }
+            .bell-btn, .avatar-btn { box-shadow: none; }
+            .desktop-date {
+                display: inline-block;
+                font-size: 12.5px;
+                font-weight: 500;
+                color: var(--muted);
+                white-space: nowrap;
+                margin-right: 4px;
+            }
+            nav.bottom-nav { display: none !important; }
+            .quick-grid { display: none !important; }
+            .desktop-only { display: grid !important; }
+            .back-btn { display: none; }
+            .back-row h2 { font-size: 21px; }
+            .greeting-row h1 { font-size: 24px; }
+            .home-top-grid {
+                grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+                align-items: stretch;
+            }
+            .hero-card {
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                padding: 22px 24px;
+            }
+            .hero-percent { font-size: 38px; }
+            .setoran-top-grid {
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                align-items: stretch;
+            }
+            .setoran-hero {
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                padding: 20px 22px;
+            }
+            .tagihan-toolbar {
+                grid-template-columns: minmax(0, 1fr) auto;
+                align-items: center;
+                gap: 14px;
+            }
+            .tagihan-toolbar .filter-row {
+                min-width: 340px;
+            }
+            .daftar-layout {
+                grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+                align-items: start;
+            }
+            .profil-layout {
+                grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+                align-items: start;
+            }
+            .stack.grid-2 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 14px;
+            }
+            .sheet-backdrop { align-items: center; padding: 24px; }
+            .sheet-handle { display: none; }
+            .sheet {
+                border-radius: 16px;
+                max-width: 480px;
+                max-height: 86dvh;
+                box-shadow: 0 24px 60px rgba(7, 30, 34, 0.24);
+            }
+            .sheet-head-wrap { padding: 16px 20px 14px; }
+            .sheet-body { padding: 16px 20px; }
+            .sheet-foot { padding: 14px 20px 18px; }
+        }
+
+        @media (min-width: 1400px) {
+            .stack.grid-2 {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
     </style>
 </head>
 <body>
-    <div class="app-shell">
+    <div class="desktop-frame">
+        {{-- Desktop Left Sidebar (hidden on mobile < 1024px) --}}
+        <aside class="desktop-sidebar" aria-label="Menu utama desktop">
+            <div class="sidebar-brand">
+                <span class="sidebar-mark" aria-hidden="true">TC</span>
+                <div style="min-width: 0;">
+                    <div class="sidebar-brand-name">{{ $businessName }}</div>
+                    <div class="sidebar-brand-sub">{{ $roleLabel }}</div>
+                </div>
+            </div>
+
+            <nav class="side-nav" aria-label="Navigasi samping">
+                <div class="side-nav-label">Menu Utama</div>
+                <button type="button" class="side-nav-item is-active" data-go="beranda">
+                    <span class="side-nav-left">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                        <span>Beranda</span>
+                    </span>
+                </button>
+
+                @if ($canSeeBilling)
+                    <div class="side-nav-label">Penagihan</div>
+                    <button type="button" class="side-nav-item" data-go="tagihan">
+                        <span class="side-nav-left">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
+                            <span>Tagihan &amp; EWS</span>
+                        </span>
+                        @if (count($billingItems) > 0)
+                            <span class="side-nav-badge {{ $ewsCounts['critical'] > 0 ? 'is-danger' : '' }}">{{ count($billingItems) }}</span>
+                        @endif
+                    </button>
+                    <button type="button" class="side-nav-item" data-go="setoran">
+                        <span class="side-nav-left">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+                            <span>Setoran</span>
+                        </span>
+                    </button>
+                    <button type="button" class="side-nav-item" data-go="pelanggan">
+                        <span class="side-nav-left">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            <span>Pelanggan</span>
+                        </span>
+                        <span class="side-nav-badge">{{ $allMyCustomers->count() }}</span>
+                    </button>
+                    <button type="button" class="side-nav-item" data-go="rute">
+                        <span class="side-nav-left">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                            <span>Rute Peta</span>
+                        </span>
+                    </button>
+                @endif
+
+                @if ($canSeeTickets)
+                    <div class="side-nav-label">Teknis</div>
+                    <button type="button" class="side-nav-item" data-go="tiket">
+                        <span class="side-nav-left">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                            <span>Tiket Gangguan</span>
+                        </span>
+                        @if ($tickets->count() > 0)
+                            <span class="side-nav-badge {{ $urgentTicketCount > 0 ? 'is-danger' : '' }}">{{ $tickets->count() }}</span>
+                        @endif
+                    </button>
+                    <button type="button" class="side-nav-item" data-go="pasang">
+                        <span class="side-nav-left">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                            <span>Jadwal Pasang</span>
+                        </span>
+                    </button>
+                    <button type="button" class="side-nav-item" data-go="riwayat">
+                        <span class="side-nav-left">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            <span>Riwayat Kerja</span>
+                        </span>
+                    </button>
+                @endif
+
+                <div class="side-nav-label">Lainnya</div>
+                <button type="button" class="side-nav-item" data-go="daftar">
+                    <span class="side-nav-left">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                        <span>Pasang Baru</span>
+                    </span>
+                </button>
+                <button type="button" class="side-nav-item" data-go="profil">
+                    <span class="side-nav-left">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
+                        <span>Profil Saya</span>
+                    </span>
+                </button>
+
+                @if ($isAdminOrOwner)
+                    <a href="/admin" class="side-nav-item">
+                        <span class="side-nav-left">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                            <span>Panel Desktop Admin</span>
+                        </span>
+                    </a>
+                @endif
+            </nav>
+
+            <div class="sidebar-foot">
+                @if ($canSeeBilling)
+                    <button type="button" class="btn btn-pay" style="height: 40px; width: 100%;" data-open-pay-empty>
+                        Catat Bayar Tunai
+                    </button>
+                @endif
+                <div class="sidebar-area-note">
+                    Wilayah: {{ $assignedAreas->isNotEmpty() ? $assignedAreas->pluck('name')->implode(', ') : 'Sesuai penugasan' }}
+                </div>
+            </div>
+        </aside>
+
+        <div class="app-shell">
         {{-- Top Search + Notification + Avatar --}}
         <header class="top-bar">
             <div class="top-search">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                 <input type="search" id="globalSearch" placeholder="Cari pelanggan, alamat, tiket...">
             </div>
+            <span class="desktop-date">{{ now()->translatedFormat('l, d M Y') }}</span>
             <button type="button" class="bell-btn" id="openNotifBtn" aria-label="Notifikasi">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
                 @if ($notifCount > 0)
@@ -1241,7 +1646,8 @@
                 <span class="role-pill">{{ $roleLabel }}</span>
             </div>
 
-            {{-- Hero Navy Card --}}
+            {{-- Hero Summary + Desktop Quick Actions Panel --}}
+            <div class="home-top-grid">
             @if ($canSeeBilling)
                 <div class="hero-card">
                     <div class="hero-arc" aria-hidden="true"></div>
@@ -1301,6 +1707,59 @@
                     </div>
                 </div>
             @endif
+
+            {{-- Desktop-only Quick Actions Panel (mobile shows 3x2 grid below instead) --}}
+            <div class="desktop-action-panel desktop-only">
+                <div class="desktop-action-head">Aksi Cepat</div>
+                @if ($canSeeBilling)
+                    <div class="desktop-action-list">
+                        <button type="button" class="desk-action-btn is-primary" data-open-pay-empty>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                            <span>Catat Pembayaran Tunai</span>
+                        </button>
+                        <button type="button" class="desk-action-btn" data-go="tagihan">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8"/></svg>
+                            <span>Tagihan &amp; EWS</span>
+                        </button>
+                        <button type="button" class="desk-action-btn" data-go="setoran">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+                            <span>Ringkasan Setoran</span>
+                        </button>
+                        <button type="button" class="desk-action-btn" data-go="daftar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                            <span>Pasang Baru</span>
+                        </button>
+                        <button type="button" class="desk-action-btn" data-go="rute">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                            <span>Rute Peta</span>
+                        </button>
+                    </div>
+                @else
+                    <div class="desktop-action-list">
+                        <button type="button" class="desk-action-btn is-primary" data-go="tiket">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                            <span>Lihat Tiket Gangguan</span>
+                        </button>
+                        <button type="button" class="desk-action-btn" data-go="pasang">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                            <span>Jadwal Pasang</span>
+                        </button>
+                        <button type="button" class="desk-action-btn" data-go="daftar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                            <span>Pasang Baru</span>
+                        </button>
+                        <a href="/admin/network-map" class="desk-action-btn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                            <span>Peta ODP</span>
+                        </a>
+                        <a href="/admin/devices" class="desk-action-btn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h.01M10 12h.01"/></svg>
+                            <span>Perangkat</span>
+                        </a>
+                    </div>
+                @endif
+            </div>
+            </div>
 
             {{-- 3x2 Quick Action Grid --}}
             <div class="quick-grid">
@@ -1414,7 +1873,7 @@
                     <h2>Sorotan Prioritas</h2>
                     <button type="button" class="sec-pill" data-go="tagihan">Semua ({{ count($billingItems) }}) &rsaquo;</button>
                 </div>
-                <div class="stack">
+                <div class="stack grid-2">
                     @forelse ($highlightItems as $item)
                         @php $cust = $item['customer']; @endphp
                         <article class="card">
@@ -1452,7 +1911,7 @@
                     <h2>Sorotan Tiket</h2>
                     <button type="button" class="sec-pill" data-go="tiket">Semua ({{ $tickets->count() }}) &rsaquo;</button>
                 </div>
-                <div class="stack">
+                <div class="stack grid-2">
                     @forelse ($tickets->take(3) as $t)
                         @php $prio = $t->priority?->value ?? 'medium'; @endphp
                         <article class="card">
@@ -1491,26 +1950,28 @@
                     <h2>Tagihan &amp; EWS</h2>
                 </div>
 
-                <div class="chips" role="group" aria-label="Filter EWS">
-                    <button type="button" class="chip is-active" data-ews-filter="all">Semua</button>
-                    <button type="button" class="chip" data-ews-filter="critical">Kritis ({{ $ewsCounts['critical'] }})</button>
-                    <button type="button" class="chip" data-ews-filter="warning">Telat ({{ $ewsCounts['warning'] }})</button>
-                    <button type="button" class="chip" data-ews-filter="today">Hari Ini ({{ $ewsCounts['today'] }})</button>
-                    <button type="button" class="chip" data-ews-filter="soon">H-3 ({{ $ewsCounts['soon'] }})</button>
-                </div>
+                <div class="tagihan-toolbar">
+                    <div class="chips" role="group" aria-label="Filter EWS">
+                        <button type="button" class="chip is-active" data-ews-filter="all">Semua</button>
+                        <button type="button" class="chip" data-ews-filter="critical">Kritis ({{ $ewsCounts['critical'] }})</button>
+                        <button type="button" class="chip" data-ews-filter="warning">Telat ({{ $ewsCounts['warning'] }})</button>
+                        <button type="button" class="chip" data-ews-filter="today">Hari Ini ({{ $ewsCounts['today'] }})</button>
+                        <button type="button" class="chip" data-ews-filter="soon">H-3 ({{ $ewsCounts['soon'] }})</button>
+                    </div>
 
-                <div class="filter-row">
-                    <select id="dueDayFilter" class="filter-select" aria-label="Filter tanggal jatuh tempo">
-                        <option value="">Semua Tanggal JT</option>
-                        @foreach ($dueDayCounts as $day => $cnt)
-                            <option value="{{ $day }}">Tgl {{ $day }} ({{ $cnt }})</option>
-                        @endforeach
-                    </select>
-                    <select id="billSort" class="filter-select" aria-label="Urutkan tagihan">
-                        <option value="urgent">Paling Mendesak</option>
-                        <option value="amount">Nominal Terbesar</option>
-                        <option value="name">Nama A–Z</option>
-                    </select>
+                    <div class="filter-row">
+                        <select id="dueDayFilter" class="filter-select" aria-label="Filter tanggal jatuh tempo">
+                            <option value="">Semua Tanggal JT</option>
+                            @foreach ($dueDayCounts as $day => $cnt)
+                                <option value="{{ $day }}">Tgl {{ $day }} ({{ $cnt }})</option>
+                            @endforeach
+                        </select>
+                        <select id="billSort" class="filter-select" aria-label="Urutkan tagihan">
+                            <option value="urgent">Paling Mendesak</option>
+                            <option value="amount">Nominal Terbesar</option>
+                            <option value="name">Nama A–Z</option>
+                        </select>
+                    </div>
                 </div>
 
                 <div class="live-summary">
@@ -1576,44 +2037,46 @@
                     <h2>Ringkasan Setoran</h2>
                 </div>
 
-                <div class="setoran-hero">
-                    <div class="setoran-top">
-                        <span class="setoran-kicker">Setoran {{ $currentMonthLabel }}</span>
-                        <span class="setoran-rate">{{ $collectionPercent }}% terkumpul</span>
-                    </div>
-                    <div class="setoran-split">
-                        <div class="setoran-metric">
-                            <div class="setoran-metric-lbl">Tunai Hari Ini</div>
-                            <div class="setoran-metric-val">{{ \App\Support\Money::formatRupiah($todayCashCollected) }}</div>
-                            <div class="setoran-metric-sub">{{ $todayCashCount }} transaksi</div>
+                <div class="setoran-top-grid">
+                    <div class="setoran-hero">
+                        <div class="setoran-top">
+                            <span class="setoran-kicker">Setoran {{ $currentMonthLabel }}</span>
+                            <span class="setoran-rate">{{ $collectionPercent }}% terkumpul</span>
                         </div>
-                        <div class="setoran-metric">
-                            <div class="setoran-metric-lbl">Tunai Bulan Ini</div>
-                            <div class="setoran-metric-val">{{ \App\Support\Money::formatRupiah($monthCashCollected) }}</div>
-                            <div class="setoran-metric-sub">{{ $monthCashCount }} transaksi</div>
+                        <div class="setoran-split">
+                            <div class="setoran-metric">
+                                <div class="setoran-metric-lbl">Tunai Hari Ini</div>
+                                <div class="setoran-metric-val">{{ \App\Support\Money::formatRupiah($todayCashCollected) }}</div>
+                                <div class="setoran-metric-sub">{{ $todayCashCount }} transaksi</div>
+                            </div>
+                            <div class="setoran-metric">
+                                <div class="setoran-metric-lbl">Tunai Bulan Ini</div>
+                                <div class="setoran-metric-val">{{ \App\Support\Money::formatRupiah($monthCashCollected) }}</div>
+                                <div class="setoran-metric-sub">{{ $monthCashCount }} transaksi</div>
+                            </div>
+                        </div>
+                        <div class="hero-bar" style="margin-bottom: 0;">
+                            <div class="hero-bar-fill" style="width: {{ $collectionPercent }}%;"></div>
                         </div>
                     </div>
-                    <div class="hero-bar" style="margin-bottom: 0;">
-                        <div class="hero-bar-fill" style="width: {{ $collectionPercent }}%;"></div>
-                    </div>
-                </div>
 
-                <div class="card">
-                    <div class="kv-row">
-                        <span class="k">Bulan Lalu ({{ $lastMonthLabel }})</span>
-                        <span class="v">{{ \App\Support\Money::formatRupiah($lastMonthCashCollected) }} <span style="font-weight: 500; color: var(--muted); font-size: 12px;">({{ $lastMonthCashCount }})</span></span>
-                    </div>
-                    <div class="kv-row">
-                        <span class="k">Sisa Belum Tertagih</span>
-                        <span class="v" style="color: {{ $totalDue > 0 ? 'var(--danger)' : 'var(--ok)' }};">{{ \App\Support\Money::formatRupiah($totalDue) }}</span>
-                    </div>
-                    <div class="kv-row">
-                        <span class="k">Estimasi Komisi ({{ (int) $user->commission_percent }}%)</span>
-                        <span class="v">{{ \App\Support\Money::formatRupiah((int) round($monthCashCollected * ((int) $user->commission_percent) / 100)) }}</span>
-                    </div>
-                    <div class="kv-row">
-                        <span class="k">Total Tunai Tercatat</span>
-                        <span class="v">{{ \App\Support\Money::formatRupiah($totalCashAllTime) }} <span style="font-weight: 500; color: var(--muted); font-size: 12px;">({{ $totalCashAllTimeCount }})</span></span>
+                    <div class="card">
+                        <div class="kv-row">
+                            <span class="k">Bulan Lalu ({{ $lastMonthLabel }})</span>
+                            <span class="v">{{ \App\Support\Money::formatRupiah($lastMonthCashCollected) }} <span style="font-weight: 500; color: var(--muted); font-size: 12px;">({{ $lastMonthCashCount }})</span></span>
+                        </div>
+                        <div class="kv-row">
+                            <span class="k">Sisa Belum Tertagih</span>
+                            <span class="v" style="color: {{ $totalDue > 0 ? 'var(--danger)' : 'var(--ok)' }};">{{ \App\Support\Money::formatRupiah($totalDue) }}</span>
+                        </div>
+                        <div class="kv-row">
+                            <span class="k">Estimasi Komisi ({{ (int) $user->commission_percent }}%)</span>
+                            <span class="v">{{ \App\Support\Money::formatRupiah((int) round($monthCashCollected * ((int) $user->commission_percent) / 100)) }}</span>
+                        </div>
+                        <div class="kv-row">
+                            <span class="k">Total Tunai Tercatat</span>
+                            <span class="v">{{ \App\Support\Money::formatRupiah($totalCashAllTime) }} <span style="font-weight: 500; color: var(--muted); font-size: 12px;">({{ $totalCashAllTimeCount }})</span></span>
+                        </div>
                     </div>
                 </div>
 
@@ -1635,7 +2098,7 @@
                     <span>Total <strong id="visibleReceiptTotal">{{ \App\Support\Money::formatRupiah((int) $recentPayments->sum('amount')) }}</strong></span>
                 </div>
 
-                <div class="stack" id="setoranList">
+                <div class="stack grid-2" id="setoranList">
                     @forelse ($recentPayments as $pay)
                         @php
                             $isTodayPay = $pay->paid_at !== null && $pay->paid_at->isToday();
@@ -1831,6 +2294,7 @@
                 <h2>Daftar Pasang Baru</h2>
             </div>
 
+            <div class="daftar-layout">
             <div class="card" style="padding: 16px;">
                 <form method="POST" action="{{ route('field.pwa.register') }}" id="leadRegisterForm" style="display: grid; gap: 14px; min-width: 0; max-width: 100%;">
                     @csrf
@@ -1902,31 +2366,39 @@
                 </form>
             </div>
 
-            @if ($myLeads->isNotEmpty())
-                <div class="sec-head">
+            <div>
+                <div class="sec-head" style="margin-bottom: 10px;">
                     <h2>Pendaftaran Saya ({{ $myLeads->count() }})</h2>
                 </div>
-                <div class="stack">
-                    @foreach ($myLeads as $lead)
-                        @php
-                            $st = match ($lead->status) {
-                                'installed' => 'st-ok',
-                                'scheduled' => 'st-warn',
-                                'cancelled' => 'st-danger',
-                                default => 'st-info',
-                            };
-                        @endphp
-                        <article class="card">
-                            <div class="card-top">
-                                <span class="card-title" style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ $lead->name }}</span>
-                                <span class="status-dot-text {{ $st }}" style="flex-shrink: 0;">{{ $lead->status_label }}</span>
-                            </div>
-                            <div class="card-sub">{{ $lead->phone }} · {{ $lead->package?->name ?? 'Paket belum dipilih' }}</div>
-                            <div class="card-sub">{{ $lead->area?->name ?? '-' }} · {{ $lead->address }}</div>
-                        </article>
-                    @endforeach
-                </div>
-            @endif
+                @if ($myLeads->isNotEmpty())
+                    <div class="stack">
+                        @foreach ($myLeads as $lead)
+                            @php
+                                $st = match ($lead->status) {
+                                    'installed' => 'st-ok',
+                                    'scheduled' => 'st-warn',
+                                    'cancelled' => 'st-danger',
+                                    default => 'st-info',
+                                };
+                            @endphp
+                            <article class="card">
+                                <div class="card-top">
+                                    <span class="card-title" style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ $lead->name }}</span>
+                                    <span class="status-dot-text {{ $st }}" style="flex-shrink: 0;">{{ $lead->status_label }}</span>
+                                </div>
+                                <div class="card-sub">{{ $lead->phone }} · {{ $lead->package?->name ?? 'Paket belum dipilih' }}</div>
+                                <div class="card-sub">{{ $lead->area?->name ?? '-' }} · {{ $lead->address }}</div>
+                            </article>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="empty">
+                        <strong>Belum ada pendaftaran.</strong>
+                        Calon pelanggan yang Anda daftarkan akan tampil di sini beserta statusnya.
+                    </div>
+                @endif
+            </div>
+            </div>
         </section>
 
         {{-- ==================== VIEW: TIKET & PASANG (TEKNISI/ADMIN) ==================== --}}
@@ -2001,48 +2473,53 @@
                 <h2>Profil Saya</h2>
             </div>
 
-            <div class="card">
-                <div class="card-top" style="justify-content: flex-start; gap: 12px;">
-                    <span class="avatar-btn" style="width: 48px; height: 48px; font-size: 16px;">{{ $initials }}</span>
+            <div class="profil-layout">
+                <div class="card">
+                    <div class="card-top" style="justify-content: flex-start; gap: 12px;">
+                        <span class="avatar-btn" style="width: 48px; height: 48px; font-size: 16px;">{{ $initials }}</span>
+                        <div>
+                            <div class="card-title">{{ $user->name }}</div>
+                            <div class="card-sub">{{ $user->email }} · {{ $roleLabel }}</div>
+                        </div>
+                    </div>
                     <div>
-                        <div class="card-title">{{ $user->name }}</div>
-                        <div class="card-sub">{{ $user->email }} · {{ $roleLabel }}</div>
+                        <div class="kv-row">
+                            <span class="k">Wilayah Tugas</span>
+                            <span class="v">{{ $assignedAreas->isNotEmpty() ? $assignedAreas->pluck('name')->implode(', ') : 'Sesuai penugasan' }}</span>
+                        </div>
+                        @if ($canSeeBilling)
+                            <div class="kv-row">
+                                <span class="k">Komisi Penagihan</span>
+                                <span class="v">{{ (int) $user->commission_percent }}%</span>
+                            </div>
+                            <div class="kv-row">
+                                <span class="k">Tunai Bulan Ini</span>
+                                <span class="v">{{ \App\Support\Money::formatRupiah($monthCashCollected) }}</span>
+                            </div>
+                        @endif
                     </div>
                 </div>
-                <div>
-                    <div class="kv-row">
-                        <span class="k">Wilayah Tugas</span>
-                        <span class="v">{{ $assignedAreas->isNotEmpty() ? $assignedAreas->pluck('name')->implode(', ') : 'Sesuai penugasan' }}</span>
+
+                <div class="profil-side">
+                    <div class="card">
+                        <div class="kv-row" style="border-bottom: none; padding: 2px 0;">
+                            <span class="k" style="color: var(--text); font-weight: 600;">Tema Tampilan</span>
+                            <button type="button" class="btn btn-soft" id="themeToggle" style="height: 36px; padding: 0 14px;">Terang / Gelap</button>
+                        </div>
                     </div>
-                    @if ($canSeeBilling)
-                        <div class="kv-row">
-                            <span class="k">Komisi Penagihan</span>
-                            <span class="v">{{ (int) $user->commission_percent }}%</span>
-                        </div>
-                        <div class="kv-row">
-                            <span class="k">Tunai Bulan Ini</span>
-                            <span class="v">{{ \App\Support\Money::formatRupiah($monthCashCollected) }}</span>
-                        </div>
+
+                    @if ($isAdminOrOwner)
+                        <a href="/admin" class="btn btn-pay" style="height: 44px; width: 100%;">Buka Panel Desktop (Admin/Owner)</a>
                     @endif
+
+                    <form method="POST" action="{{ route('field.pwa.logout') }}">
+                        @csrf
+                        <button type="submit" class="btn btn-danger" style="height: 44px; width: 100%;">Keluar dari Akun</button>
+                    </form>
                 </div>
             </div>
-
-            <div class="card">
-                <div class="kv-row" style="border-bottom: none; padding: 2px 0;">
-                    <span class="k" style="color: var(--text); font-weight: 600;">Tema Tampilan</span>
-                    <button type="button" class="btn btn-soft" id="themeToggle" style="height: 36px; padding: 0 14px;">Terang / Gelap</button>
-                </div>
-            </div>
-
-            @if ($isAdminOrOwner)
-                <a href="/admin" class="btn btn-pay" style="height: 44px; width: 100%;">Buka Panel Desktop (Admin/Owner)</a>
-            @endif
-
-            <form method="POST" action="{{ route('field.pwa.logout') }}">
-                @csrf
-                <button type="submit" class="btn btn-danger" style="height: 44px; width: 100%;">Keluar dari Akun</button>
-            </form>
         </section>
+    </div>
     </div>
 
     {{-- Bottom Navigation (4 tab bersih seperti referensi screenshot) --}}
@@ -2252,6 +2729,7 @@
         (function () {
             const views = document.querySelectorAll('.view');
             const navTabs = document.querySelectorAll('.nav-tab');
+            const sideNavItems = document.querySelectorAll('.side-nav-item[data-go]');
 
             function showView(name) {
                 if (!document.querySelector('.view[data-view="' + name + '"]')) {
@@ -2265,6 +2743,9 @@
                         || (name === 'rute' && t.dataset.go === 'beranda')
                         || (name === 'riwayat' && t.dataset.go === 'beranda');
                     t.classList.toggle('is-active', active);
+                });
+                sideNavItems.forEach((s) => {
+                    s.classList.toggle('is-active', s.dataset.go === name);
                 });
                 if (history.replaceState) {
                     history.replaceState(null, '', '#' + name);
@@ -2572,6 +3053,9 @@
             if (quickPayTile) {
                 quickPayTile.addEventListener('click', () => openPaySheet('', '', ''));
             }
+            document.querySelectorAll('[data-open-pay-empty]').forEach((btn) => {
+                btn.addEventListener('click', () => openPaySheet('', '', ''));
+            });
             if (paySheetClose) {
                 paySheetClose.addEventListener('click', () => paySheet.classList.remove('is-open'));
             }
