@@ -6,6 +6,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\MenuItem;
 use Filament\Navigation\NavigationGroup;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
@@ -37,9 +38,23 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): HtmlString => new HtmlString(
-                    '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=2" />'
+                    '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=3" />'
                 ),
             )
+            ->userMenuItems([
+                MenuItem::make()
+                    ->label('Mode Lapangan (HP)')
+                    ->url('/lapangan')
+                    ->icon(Heroicon::OutlinedDevicePhoneMobile),
+                MenuItem::make()
+                    ->label('Form Daftar Baru')
+                    ->url('/daftar', shouldOpenInNewTab: true)
+                    ->icon(Heroicon::OutlinedUserPlus),
+                MenuItem::make()
+                    ->label('Portal Pelanggan')
+                    ->url('/portal', shouldOpenInNewTab: true)
+                    ->icon(Heroicon::OutlinedGlobeAlt),
+            ])
             ->colors([
                 'primary' => Color::Sky,
             ])

@@ -54,6 +54,7 @@
 }
 
 /* ---------- Scoped layout helpers inside Filament custom pages ---------- */
+.fi-page .space-y-0\.5 > * + * { margin-top: 0.125rem; }
 .fi-page .space-y-1 > * + * { margin-top: 0.25rem; }
 .fi-page .space-y-2 > * + * { margin-top: 0.5rem; }
 .fi-page .space-y-3 > * + * { margin-top: 0.75rem; }
@@ -65,6 +66,7 @@
 .fi-page .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
 .fi-page .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .fi-page .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fi-page .gap-1\.5 { gap: 0.375rem; }
 .fi-page .gap-2 { gap: 0.5rem; }
 .fi-page .gap-3 { gap: 0.75rem; }
 .fi-page .gap-4 { gap: 1rem; }
@@ -117,6 +119,9 @@
 .fi-page .w-52 { width: 13rem; }
 .fi-page .h-44 { height: 11rem; }
 .fi-page .h-52 { height: 13rem; }
+.fi-page .h-\[460px\] { height: 460px; }
+.fi-page .min-w-\[440px\] { min-width: 440px; }
+.fi-page .min-w-\[480px\] { min-width: 480px; }
 .fi-page .h-4 { height: 1rem; }
 .fi-page .w-4 { width: 1rem; }
 .fi-page .h-2\.5 { height: 0.625rem; }
@@ -145,6 +150,7 @@
 .fi-page .py-1 { padding-top: 0.35rem; padding-bottom: 0.35rem; }
 .fi-page .py-1\.5 { padding-top: 0.45rem; padding-bottom: 0.45rem; }
 .fi-page .py-2 { padding-top: 0.6rem; padding-bottom: 0.6rem; }
+.fi-page .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
 .fi-page .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
 .fi-page .py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
 .fi-page .py-8 { padding-top: 2rem; padding-bottom: 2rem; }
@@ -167,6 +173,9 @@
 .fi-page .bg-gray-50 { background-color: var(--tc-bg-muted); }
 .fi-page .bg-gray-900 { background-color: #0f172a; }
 .fi-page .divide-y > * + * { border-top: 1px solid var(--tc-border); }
+.fi-page .divide-gray-100 > * + *, .fi-page .divide-gray-200 > * + * { border-top: 1px solid var(--tc-border); }
+.fi-page .border-gray-200, .fi-page .border-gray-300 { border-color: var(--tc-border); }
+.fi-page .text-gray-200, .fi-page .text-gray-300 { color: var(--tc-text-soft); }
 .fi-page .text-gray-100 { color: #f1f5f9; }
 .fi-page .text-gray-900 { color: var(--tc-text); }
 .fi-page .text-gray-700, .fi-page .text-gray-800 { color: var(--tc-text-muted); }

@@ -31,6 +31,16 @@
         .payments { margin-top: 22px; background: #f8fafc; border-radius: 10px; padding: 14px; }
         .payments h3 { margin: 0 0 10px; font-size: 13px; color: #334155; }
         .foot { text-align: center; font-size: 12px; color: #64748b; padding: 14px 24px 20px; border-top: 1px solid #f1f5f9; }
+        @media (prefers-color-scheme: dark) {
+            body { background: #0f172a; color: #f1f5f9; }
+            .card { background: #1e293b; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4); }
+            th, td { border-color: #334155; }
+            th, .meta-label, .foot { color: #94a3b8; }
+            .payments { background: #0f172a !important; border-color: #334155 !important; }
+            .payments h3 { color: #bae6fd; }
+            .summary { border-top-color: #334155; }
+            .foot { border-top-color: #334155; }
+        }
     </style>
 </head>
 <body>

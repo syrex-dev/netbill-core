@@ -10,6 +10,7 @@ use App\Services\Billing\PaymentService;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
@@ -175,7 +176,7 @@ class PaymentResource extends Resource
                 TextColumn::make('unallocated_amount')
                     ->label('Ke Saldo')
                     ->formatStateUsing(fn ($state): string => Money::formatRupiah($state))
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('method')
                     ->label('Metode')
                     ->badge()
@@ -205,41 +206,44 @@ class PaymentResource extends Resource
                     ),
             ])
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()->iconButton()->tooltip('Lihat Detail'),
                 Action::make('receipt_pdf')
-                    ->label('Kwitansi')
+                    ->iconButton()
+                    ->tooltip('Cetak Kwitansi PDF')
                     ->icon(Heroicon::OutlinedPrinter)
                     ->color('gray')
                     ->url(fn (Payment $record): string => route('admin.downloads.receipt', $record), true),
-                Action::make('void')
-                    ->label('Batalkan')
-                    ->icon(Heroicon::OutlinedNoSymbol)
-                    ->color('danger')
-                    ->visible(fn (Payment $record): bool => auth()->user()?->can('void', $record) ?? false)
-                    ->form([
-                        Textarea::make('reason')
-                            ->label('Alasan Pembatalan')
-                            ->required()
-                            ->maxLength(500),
-                    ])
-                    ->requiresConfirmation()
-                    ->modalHeading('Batalkan Pembayaran (Void)')
-                    ->modalDescription('Hanya Owner yang dapat membatalkan pembayaran. Alokasi tagihan dan saldo pelanggan akan dikembalikan secara otomatis.')
-                    ->action(function (Payment $record, array $data): void {
-                        try {
-                            app(PaymentService::class)->voidPayment($record, $data['reason'], auth()->user());
-                            Notification::make()
-                                ->title("Pembayaran {$record->receipt_number} dibatalkan")
-                                ->success()
-                                ->send();
-                        } catch (Throwable $e) {
-                            Notification::make()
-                                ->title('Gagal membatalkan pembayaran')
-                                ->body($e->getMessage())
-                                ->danger()
-                                ->send();
-                        }
-                    }),
+                ActionGroup::make([
+                    Action::make('void')
+                        ->label('Batalkan')
+                        ->icon(Heroicon::OutlinedNoSymbol)
+                        ->color('danger')
+                        ->visible(fn (Payment $record): bool => auth()->user()?->can('void', $record) ?? false)
+                        ->form([
+                            Textarea::make('reason')
+                                ->label('Alasan Pembatalan')
+                                ->required()
+                                ->maxLength(500),
+                        ])
+                        ->requiresConfirmation()
+                        ->modalHeading('Batalkan Pembayaran (Void)')
+                        ->modalDescription('Hanya Owner yang dapat membatalkan pembayaran. Alokasi tagihan dan saldo pelanggan akan dikembalikan secara otomatis.')
+                        ->action(function (Payment $record, array $data): void {
+                            try {
+                                app(PaymentService::class)->voidPayment($record, $data['reason'], auth()->user());
+                                Notification::make()
+                                    ->title("Pembayaran {$record->receipt_number} dibatalkan")
+                                    ->success()
+                                    ->send();
+                            } catch (Throwable $e) {
+                                Notification::make()
+                                    ->title('Gagal membatalkan pembayaran')
+                                    ->body($e->getMessage())
+                                    ->danger()
+                                    ->send();
+                            }
+                        }),
+                ])->tooltip('Aksi Lainnya'),
             ]);
     }
 

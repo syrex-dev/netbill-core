@@ -54,9 +54,9 @@ class MessageResource extends Resource
                     ->label('Jenis')
                     ->badge()
                     ->formatStateUsing(fn (MessageType $state): string => $state->label()),
-                TextColumn::make('body')->label('Isi Pesan')->limit(45)->tooltip(fn (Message $record): string => $record->body),
-                TextColumn::make('scheduled_at')->label('Jadwal Kirim')->dateTime('d M Y H:i:s')->sortable()->placeholder('-'),
-                TextColumn::make('sent_at')->label('Terkirim')->dateTime('d M Y H:i:s')->sortable()->placeholder('-'),
+                TextColumn::make('body')->label('Isi Pesan')->limit(40)->tooltip(fn (Message $record): string => $record->body)->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('scheduled_at')->label('Jadwal Kirim')->dateTime('d M Y H:i')->sortable()->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('sent_at')->label('Terkirim')->dateTime('d M Y H:i')->sortable()->placeholder('-'),
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()

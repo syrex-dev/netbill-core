@@ -31,6 +31,14 @@
         input, select, textarea { width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; margin-bottom: 10px; background: #fff; }
         button.primary { background: #0284c7; color: #fff; border: none; border-radius: 9px; padding: 10px 16px; font-weight: 600; font-size: 14px; cursor: pointer; }
         .scroll { overflow-x: auto; }
+        @media (prefers-color-scheme: dark) {
+            body { background: #0f172a; color: #f1f5f9; }
+            .card { background: #1e293b; }
+            .card h2, label { color: #e2e8f0; }
+            th, td { border-bottom-color: #334155; }
+            .info-box { background: rgba(2, 132, 199, 0.16); border-color: rgba(56, 189, 248, 0.4); color: #bae6fd; }
+            input, select, textarea { background: #0f172a; border-color: #475569; color: #f8fafc; }
+        }
     </style>
 </head>
 <body>

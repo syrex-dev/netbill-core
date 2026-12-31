@@ -20,6 +20,13 @@
         .alert { padding: 11px 13px; border-radius: 10px; font-size: 13px; margin-bottom: 14px; }
         .ok { background: #dcfce7; border: 1px solid #86efac; color: #166534; }
         .err { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+        @media (prefers-color-scheme: dark) {
+            body { background: #0f172a; color: #f1f5f9; }
+            .card { background: #1e293b; }
+            label { color: #cbd5e1; }
+            input, select, textarea { background: #0f172a; border-color: #475569; color: #f8fafc; }
+            button.ghost { background: #334155; color: #f1f5f9; }
+        }
     </style>
 </head>
 <body>

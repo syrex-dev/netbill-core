@@ -60,8 +60,11 @@ class InstallationLeadResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('created_at')->label('Daftar')->dateTime('d M Y H:i')->sortable(),
-                TextColumn::make('name')->label('Nama')->searchable(),
-                TextColumn::make('phone')->label('WhatsApp')->copyable(),
+                TextColumn::make('name')
+                    ->label('Nama')
+                    ->searchable()
+                    ->description(fn ($record): string => (string) $record->phone),
+                TextColumn::make('phone')->label('WhatsApp')->copyable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('area.name')->label('Wilayah')->placeholder('-'),
                 TextColumn::make('package.name')->label('Paket')->placeholder('-'),
                 TextColumn::make('scheduled_at')->label('Jadwal Pasang')->dateTime('d M Y H:i')->placeholder('Belum dijadwalkan'),

@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\Ticket;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\FileUpload;
@@ -201,39 +202,41 @@ class TicketResource extends Resource
                 SelectFilter::make('priority')->label('Prioritas')->options(TicketPriority::options()),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-                Action::make('resolve')
-                    ->label('Selesaikan')
-                    ->icon(Heroicon::OutlinedCheckCircle)
-                    ->color('success')
-                    ->visible(fn (Ticket $record): bool => in_array($record->status, [TicketStatus::Open, TicketStatus::InProgress], true))
-                    ->form([
-                        Textarea::make('resolution_note')
-                            ->label('Catatan Penyelesaian')
-                            ->required(),
-                    ])
-                    ->action(function (Ticket $record, array $data): void {
-                        $record->update([
-                            'status' => TicketStatus::Resolved,
-                            'resolution_note' => $data['resolution_note'],
-                            'resolved_at' => now(),
-                        ]);
-                        Notification::make()->title("Tiket {$record->code} selesai")->success()->send();
-                    }),
-                Action::make('close')
-                    ->label('Tutup')
-                    ->icon(Heroicon::OutlinedLockClosed)
-                    ->color('gray')
-                    ->visible(fn (Ticket $record): bool => $record->status === TicketStatus::Resolved)
-                    ->requiresConfirmation()
-                    ->action(function (Ticket $record): void {
-                        $record->update([
-                            'status' => TicketStatus::Closed,
-                            'closed_at' => now(),
-                        ]);
-                        Notification::make()->title("Tiket {$record->code} ditutup")->success()->send();
-                    }),
+                ViewAction::make()->iconButton()->tooltip('Lihat Detail'),
+                EditAction::make()->iconButton()->tooltip('Ubah'),
+                ActionGroup::make([
+                    Action::make('resolve')
+                        ->label('Selesaikan')
+                        ->icon(Heroicon::OutlinedCheckCircle)
+                        ->color('success')
+                        ->visible(fn (Ticket $record): bool => in_array($record->status, [TicketStatus::Open, TicketStatus::InProgress], true))
+                        ->form([
+                            Textarea::make('resolution_note')
+                                ->label('Catatan Penyelesaian')
+                                ->required(),
+                        ])
+                        ->action(function (Ticket $record, array $data): void {
+                            $record->update([
+                                'status' => TicketStatus::Resolved,
+                                'resolution_note' => $data['resolution_note'],
+                                'resolved_at' => now(),
+                            ]);
+                            Notification::make()->title("Tiket {$record->code} selesai")->success()->send();
+                        }),
+                    Action::make('close')
+                        ->label('Tutup')
+                        ->icon(Heroicon::OutlinedLockClosed)
+                        ->color('gray')
+                        ->visible(fn (Ticket $record): bool => $record->status === TicketStatus::Resolved)
+                        ->requiresConfirmation()
+                        ->action(function (Ticket $record): void {
+                            $record->update([
+                                'status' => TicketStatus::Closed,
+                                'closed_at' => now(),
+                            ]);
+                            Notification::make()->title("Tiket {$record->code} ditutup")->success()->send();
+                        }),
+                ])->tooltip('Aksi Lainnya'),
             ]);
     }
 

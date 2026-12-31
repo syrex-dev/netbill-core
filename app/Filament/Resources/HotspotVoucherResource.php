@@ -50,9 +50,13 @@ class HotspotVoucherResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('username')->label('Kode / Username')->searchable()->copyable(),
+                TextColumn::make('username')
+                    ->label('Kode / Username')
+                    ->searchable()
+                    ->copyable()
+                    ->description(fn (HotspotVoucher $record): ?string => $record->batch?->code),
                 TextColumn::make('password')->label('Password')->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('batch.code')->label('Batch')->sortable(),
+                TextColumn::make('batch.code')->label('Batch')->sortable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('package.name')->label('Paket'),
                 TextColumn::make('reseller.name')->label('Reseller')->placeholder('Langsung'),
                 TextColumn::make('price')->label('Harga')->formatStateUsing(fn ($state): string => Money::formatRupiah($state)),

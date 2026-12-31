@@ -46,7 +46,7 @@ class RouterLogResource extends Resource
                 TextColumn::make('created_at')->label('Waktu')->dateTime('d M Y H:i:s')->sortable(),
                 TextColumn::make('router.name')->label('Router')->placeholder('-'),
                 TextColumn::make('customer.name')->label('Pelanggan')->searchable()->placeholder('-'),
-                TextColumn::make('pppoe_username')->label('PPPoE')->placeholder('-'),
+                TextColumn::make('pppoe_username')->label('PPPoE')->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('action')
                     ->label('Aksi')
                     ->badge()
@@ -58,6 +58,8 @@ class RouterLogResource extends Resource
                         'sync_update_profile' => 'Ganti Profil',
                         'sync_disable' => 'Nonaktifkan Secret',
                         'sync_enable' => 'Aktifkan Secret',
+                        'hotspot_sync_batch' => 'Sinkron Voucher',
+                        'hotspot_disable' => 'Nonaktif Voucher',
                         default => $state,
                     }),
                 IconColumn::make('simulated')->label('Simulasi')->boolean(),
@@ -66,7 +68,7 @@ class RouterLogResource extends Resource
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => $state === 'success' ? 'Berhasil' : 'Gagal')
                     ->color(fn (string $state): string => $state === 'success' ? 'success' : 'danger'),
-                TextColumn::make('message')->label('Pesan')->limit(60)->tooltip(fn (RouterLog $record): string => (string) $record->message),
+                TextColumn::make('message')->label('Pesan')->limit(45)->tooltip(fn (RouterLog $record): string => (string) $record->message),
             ])
             ->defaultSort('id', 'desc')
             ->filters([
@@ -80,6 +82,8 @@ class RouterLogResource extends Resource
                         'sync_update_profile' => 'Ganti Profil',
                         'sync_disable' => 'Nonaktifkan Secret',
                         'sync_enable' => 'Aktifkan Secret',
+                        'hotspot_sync_batch' => 'Sinkron Voucher',
+                        'hotspot_disable' => 'Nonaktif Voucher',
                     ]),
             ]);
     }

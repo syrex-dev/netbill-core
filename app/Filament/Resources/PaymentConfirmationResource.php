@@ -91,7 +91,8 @@ class PaymentConfirmationResource extends Resource
             ])
             ->recordActions([
                 Action::make('view_proof')
-                    ->label('Bukti')
+                    ->iconButton()
+                    ->tooltip('Lihat Bukti Transfer')
                     ->icon(Heroicon::OutlinedDocumentArrowDown)
                     ->color('gray')
                     ->url(fn (PaymentConfirmation $record): string => route('admin.downloads.payment-confirmation-proof', $record))

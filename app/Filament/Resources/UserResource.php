@@ -139,8 +139,10 @@ class UserResource extends Resource
                     ->falseLabel('Nonaktif'),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()->iconButton()->tooltip('Ubah'),
                 DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Hapus')
                     ->modalHeading('Hapus Pengguna'),
             ]);
     }

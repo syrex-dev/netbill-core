@@ -79,8 +79,8 @@ class OdpResource extends Resource
                 IconColumn::make('is_active')->label('Aktif')->boolean(),
             ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()->iconButton()->tooltip('Ubah'),
+                DeleteAction::make()->iconButton()->tooltip('Hapus'),
             ]);
     }
 

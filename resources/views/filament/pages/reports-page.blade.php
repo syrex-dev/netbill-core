@@ -188,7 +188,7 @@
                 </x-slot>
 
                 <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                    <div>
+                    <div class="overflow-x-auto">
                         <h4 class="mb-2 text-sm font-semibold">Berdasarkan Wilayah</h4>
                         <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-700">
                             <thead class="bg-gray-50 text-xs dark:bg-gray-800">
@@ -212,7 +212,7 @@
                         </table>
                     </div>
 
-                    <div>
+                    <div class="overflow-x-auto">
                         <h4 class="mb-2 text-sm font-semibold">Berdasarkan Paket</h4>
                         <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-700">
                             <thead class="bg-gray-50 text-xs dark:bg-gray-800">
@@ -258,6 +258,7 @@
                     </div>
                 </x-slot>
 
+                <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-700">
                     <thead class="bg-gray-50 text-xs dark:bg-gray-800">
                         <tr>
@@ -278,6 +279,7 @@
                         @endforelse
                     </tbody>
                 </table>
+                </div>
             </x-filament::section>
         @endif
     </div>

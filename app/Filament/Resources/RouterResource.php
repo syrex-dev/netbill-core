@@ -7,6 +7,7 @@ use App\Models\Router;
 use App\Services\MikroTik\IsolationService;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
@@ -120,11 +121,13 @@ class RouterResource extends Resource
                 TextColumn::make('last_checked_at')->label('Terakhir Dicek')->dateTime('d M Y H:i')->placeholder('-'),
             ])
             ->recordActions([
-                ViewAction::make()->label('Inspeksi'),
+                ViewAction::make()->iconButton()->tooltip('Inspeksi'),
                 Action::make('test_connection')
                     ->label('Uji')
                     ->icon(Heroicon::OutlinedSignal)
                     ->color('info')
+                    ->button()
+                    ->size('xs')
                     ->authorize(fn (Router $record): bool => auth()->user()?->can('view', $record) ?? false)
                     ->action(function (Router $record): void {
                         $log = app(IsolationService::class)->testConnection($record, auth()->user());
@@ -135,8 +138,10 @@ class RouterResource extends Resource
                             ->{$log->result === 'success' ? 'success' : 'danger'}()
                             ->send();
                     }),
-                EditAction::make(),
-                DeleteAction::make(),
+                ActionGroup::make([
+                    EditAction::make(),
+                    DeleteAction::make(),
+                ])->tooltip('Aksi Lainnya'),
             ]);
     }
 

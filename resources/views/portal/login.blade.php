@@ -22,6 +22,14 @@
         .alert-error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
         .divider { border-top: 1px solid #e2e8f0; margin: 18px 0; }
         .foot { font-size: 12px; color: #64748b; text-align: center; padding: 0 24px 20px; }
+        @media (prefers-color-scheme: dark) {
+            body { background: #0f172a; color: #f1f5f9; }
+            .card { background: #1e293b; }
+            label { color: #cbd5e1; }
+            input { background: #0f172a; border-color: #475569; color: #f8fafc; }
+            .divider { border-top-color: #334155; }
+            .foot { color: #94a3b8; }
+        }
     </style>
 </head>
 <body>

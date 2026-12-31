@@ -113,8 +113,10 @@ class AreaResource extends Resource
             ])
             ->defaultSort('name')
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()->iconButton()->tooltip('Ubah'),
                 DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Hapus')
                     ->modalHeading('Hapus Wilayah')
                     ->modalDescription('Wilayah hanya dapat dihapus jika tidak memiliki pelanggan.'),
             ]);
