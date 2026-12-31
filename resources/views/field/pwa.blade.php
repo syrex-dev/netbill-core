@@ -11,7 +11,10 @@
         (function () {
             try {
                 const saved = localStorage.getItem('tc_pwa_theme');
-                document.documentElement.setAttribute('data-theme', (saved === 'dark' || saved === 'light') ? saved : 'light');
+                const theme = (saved === 'dark' || saved === 'light') ? saved : 'light';
+                document.documentElement.setAttribute('data-theme', theme);
+                const meta = document.querySelector('meta[name="theme-color"]');
+                if (meta) meta.setAttribute('content', theme === 'dark' ? '#0f1115' : '#0c2f34');
             } catch (e) {
                 document.documentElement.setAttribute('data-theme', 'light');
             }
@@ -29,6 +32,8 @@
             --muted: #5b7275;
             --navy: #0c2f34;
             --navy-deep: #071e22;
+            --hero-bg: #0c2f34;
+            --hero-border: transparent;
             --accent: #2dd4bf;
             --primary: #0f766e;
             --primary-soft: #e0f5f2;
@@ -52,36 +57,41 @@
             --tcs-hover: #edf5f4;
         }
         [data-theme="dark"] {
-            --bg: #081214;
-            --surface: #0f1d20;
-            --tile: #14282c;
-            --border: #1e373c;
-            --border-strong: #2b4a50;
-            --text: #ecfeff;
-            --muted: #84a7ab;
-            --navy: #0f3a40;
-            --navy-deep: #082327;
+            /* Neutral deep charcoal surfaces — calm & readable, zero swampy green tint */
+            --bg: #0f1115;
+            --surface: #171a21;
+            --tile: #20242d;
+            --border: #2a303c;
+            --border-strong: #3a4252;
+            --text: #eef1f5;
+            --muted: #98a2b3;
+            /* Restrained brand Forest-Teal reserved for focal actions & accents */
+            --navy: #0f766e;
+            --navy-deep: #115e59;
+            --hero-bg: #142228;
+            --hero-border: #243b42;
             --accent: #2dd4bf;
-            --primary: #14b8a6;
-            --primary-soft: rgba(20, 184, 166, 0.18);
-            --ok: #16a34a;
-            --ok-soft: rgba(22, 163, 74, 0.2);
-            --warn: #f59e0b;
-            --warn-soft: rgba(245, 158, 11, 0.2);
-            --danger: #ef4444;
-            --danger-soft: rgba(239, 68, 68, 0.22);
-            --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.34);
-            --nav-bg: rgba(15, 29, 32, 0.98);
-            --tcs-bg: #0f1d20;
-            --tcs-panel-bg: #14282c;
-            --tcs-border: #2b4a50;
+            --primary: #2dd4bf;
+            --primary-soft: rgba(45, 212, 191, 0.12);
+            --ok: #4ade80;
+            --ok-soft: rgba(74, 222, 128, 0.12);
+            --warn: #fbbf24;
+            --warn-soft: rgba(251, 191, 36, 0.12);
+            --danger: #f87171;
+            --danger-soft: rgba(248, 113, 113, 0.13);
+            --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.3);
+            --nav-bg: rgba(20, 23, 30, 0.96);
+            /* Custom dropdown matched to neutral charcoal surfaces */
+            --tcs-bg: #13161c;
+            --tcs-panel-bg: #1b1f27;
+            --tcs-border: #343b49;
             --tcs-border-hover: #2dd4bf;
             --tcs-primary: #14b8a6;
-            --tcs-primary-soft: rgba(45, 212, 191, 0.16);
+            --tcs-primary-soft: rgba(45, 212, 191, 0.14);
             --tcs-primary-text: #99f6e4;
-            --tcs-text: #ecfeff;
-            --tcs-text-muted: #84a7ab;
-            --tcs-hover: #1b363c;
+            --tcs-text: #eef1f5;
+            --tcs-text-muted: #98a2b3;
+            --tcs-hover: #262c38;
         }
 
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -294,7 +304,13 @@
             flex-shrink: 0;
             color: var(--navy);
         }
-        [data-theme="dark"] .pm-item-left svg { color: var(--accent); }
+        [data-theme="dark"] .avatar-btn,
+        [data-theme="dark"] .pm-avatar {
+            background: #20242d;
+            border-color: #3a4252;
+            color: #eef1f5;
+        }
+        [data-theme="dark"] .pm-item-left svg { color: #cbd5e1; }
         .pm-item-left svg.ic-sun { color: #d97706; }
         [data-theme="dark"] .pm-item-left svg.ic-sun { color: #fbbf24; }
         .pm-pill {
@@ -349,7 +365,8 @@
         /* Deep Navy Hero Summary Card */
         .hero-card {
             position: relative;
-            background: var(--navy);
+            background: var(--hero-bg);
+            border: 1px solid var(--hero-border);
             color: #ffffff;
             border-radius: 22px;
             padding: 18px 20px 18px;
@@ -513,12 +530,12 @@
         .ic-red { color: #b91c1c; background: #fdeeee; border-color: #f5cccc; }
         .ic-indigo { color: #0369a1; background: #eaf4fb; border-color: #c4dfef; }
         .ic-navy { color: #0c2f34; background: #e8efef; border-color: #cad9d9; }
-        [data-theme="dark"] .ic-blue { color: #2dd4bf; background: rgba(45, 212, 191, 0.12); border-color: rgba(45, 212, 191, 0.25); }
-        [data-theme="dark"] .ic-amber { color: #fbbf24; background: rgba(251, 191, 36, 0.12); border-color: rgba(251, 191, 36, 0.25); }
-        [data-theme="dark"] .ic-green { color: #4ade80; background: rgba(74, 222, 128, 0.12); border-color: rgba(74, 222, 128, 0.25); }
-        [data-theme="dark"] .ic-red { color: #f87171; background: rgba(248, 113, 113, 0.12); border-color: rgba(248, 113, 113, 0.25); }
-        [data-theme="dark"] .ic-indigo { color: #38bdf8; background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.25); }
-        [data-theme="dark"] .ic-navy { color: #5eead4; background: rgba(94, 234, 212, 0.1); border-color: rgba(94, 234, 212, 0.22); }
+        [data-theme="dark"] .ic-blue { color: #5eead4; background: rgba(45, 212, 191, 0.1); border-color: rgba(45, 212, 191, 0.2); }
+        [data-theme="dark"] .ic-amber { color: #fcd34d; background: rgba(251, 191, 36, 0.1); border-color: rgba(251, 191, 36, 0.2); }
+        [data-theme="dark"] .ic-green { color: #86efac; background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.2); }
+        [data-theme="dark"] .ic-red { color: #fca5a5; background: rgba(248, 113, 113, 0.1); border-color: rgba(248, 113, 113, 0.2); }
+        [data-theme="dark"] .ic-indigo { color: #7dd3fc; background: rgba(56, 189, 248, 0.1); border-color: rgba(56, 189, 248, 0.2); }
+        [data-theme="dark"] .ic-navy { color: #cbd5e1; background: rgba(148, 163, 184, 0.1); border-color: rgba(148, 163, 184, 0.2); }
 
         /* Section headers */
         .sec-head {
@@ -618,7 +635,7 @@
             background: var(--tile);
             color: var(--navy);
         }
-        [data-theme="dark"] .code-pill { color: #93c5fd; }
+        [data-theme="dark"] .code-pill { color: #cbd5e1; }
         .status-pill {
             display: inline-flex;
             align-items: center;
@@ -728,7 +745,8 @@
 
         /* Setoran summary card & receipt row */
         .setoran-hero {
-            background: var(--navy);
+            background: var(--hero-bg);
+            border: 1px solid var(--hero-border);
             color: #ffffff;
             border-radius: 18px;
             padding: 16px 18px;
@@ -879,6 +897,14 @@
             border: 1px solid var(--border-strong);
         }
         .btn-wa-outline:hover { background: var(--ok-soft); border-color: var(--ok); }
+        [data-theme="dark"] .btn-wa-outline { background: transparent; border-color: rgba(74, 222, 128, 0.32); }
+        [data-theme="dark"] .btn-pay:hover { background: var(--navy-deep); }
+        [data-theme="dark"] .ews-strip { border-color: rgba(251, 191, 36, 0.28); }
+        [data-theme="dark"] .ews-strip.is-critical { border-color: rgba(248, 113, 113, 0.28); }
+        [data-theme="dark"] .pay-selected-card { border-color: rgba(45, 212, 191, 0.28); }
+        [data-theme="dark"] .hero-card,
+        [data-theme="dark"] .setoran-hero { box-shadow: none; }
+        [data-theme="dark"] .chip.is-active { background: #0f766e; border-color: #14b8a6; color: #ffffff; }
         .bill-foot {
             display: flex;
             align-items: center;
@@ -3242,6 +3268,8 @@
             function syncThemeLabels() {
                 const cur = document.documentElement.getAttribute('data-theme') || 'light';
                 if (profileThemePill) profileThemePill.textContent = cur === 'dark' ? 'Gelap' : 'Terang';
+                const metaTheme = document.querySelector('meta[name="theme-color"]');
+                if (metaTheme) metaTheme.setAttribute('content', cur === 'dark' ? '#0f1115' : '#0c2f34');
             }
             function flipTheme() {
                 const cur = document.documentElement.getAttribute('data-theme') || 'light';
