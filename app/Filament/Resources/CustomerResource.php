@@ -256,15 +256,18 @@ class CustomerResource extends Resource
                 TextColumn::make('area.name')
                     ->label('Wilayah')
                     ->sortable()
-                    ->placeholder('-'),
+                    ->placeholder('-')
+                    ->toggleable(),
                 TextColumn::make('package.name')
                     ->label('Paket')
                     ->sortable()
-                    ->description(fn (Customer $record): string => $record->package ? Money::formatRupiah($record->package->price) : '-'),
+                    ->description(fn (Customer $record): string => $record->package ? Money::formatRupiah($record->package->price) : '-')
+                    ->toggleable(),
                 TextColumn::make('due_day')
                     ->label('Jatuh Tempo')
                     ->formatStateUsing(fn ($state): string => "Tgl {$state}")
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
                 TextColumn::make('pppoe_username')
                     ->label('PPPoE')
                     ->searchable()

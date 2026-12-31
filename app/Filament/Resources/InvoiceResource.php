@@ -239,12 +239,14 @@ class InvoiceResource extends Resource
                 TextColumn::make('period')
                     ->label('Periode')
                     ->placeholder('-')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
                 TextColumn::make('due_date')
                     ->label('Jatuh Tempo')
                     ->date('d M Y')
                     ->sortable()
-                    ->description(fn (Invoice $record): ?string => $record->is_overdue ? 'Menunggak' : null),
+                    ->description(fn (Invoice $record): ?string => $record->is_overdue ? 'Menunggak' : null)
+                    ->toggleable(),
                 TextColumn::make('total')
                     ->label('Total')
                     ->formatStateUsing(fn ($state): string => Money::formatRupiah($state))
@@ -256,7 +258,8 @@ class InvoiceResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('remaining_amount')
                     ->label('Sisa')
-                    ->formatStateUsing(fn ($state): string => Money::formatRupiah($state)),
+                    ->formatStateUsing(fn ($state): string => Money::formatRupiah($state))
+                    ->toggleable(),
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()
