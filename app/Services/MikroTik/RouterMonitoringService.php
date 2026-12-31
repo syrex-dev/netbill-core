@@ -13,7 +13,9 @@ use App\Models\RouterBackup;
 use App\Models\RouterTrafficSample;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Notifications\TelegramNotifier;
 use App\Support\PhoneNormalizer;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
@@ -23,6 +25,7 @@ class RouterMonitoringService
     public function __construct(
         private readonly RouterGateway $gateway,
         private readonly WhatsAppGateway $whatsapp,
+        private readonly TelegramNotifier $telegram,
     ) {}
 
     /**
@@ -273,7 +276,112 @@ class RouterMonitoringService
     }
 
     /**
-     * Buat peringatan dengan mekanisme cooldown anti-spam.
+     * Pengecekan ringan tiap 1 menit: status router online/offline + status Netwatch AP/ODP.
+     *
+     * @return array{success: bool, message: string, netwatch_down: int}
+     */
+    public function checkRouterAndNetwatch(Router $router): array
+    {
+        $now = now();
+        $previousStatus = $router->last_status;
+        $sys = $this->gateway->getSystemInfo($router);
+
+        if (! $sys['success']) {
+            $router->update([
+                'last_checked_at' => $now,
+                'last_status' => 'offline',
+                'last_error' => $sys['message'],
+            ]);
+
+            $this->sendAlertWithCooldown(
+                router: $router,
+                type: 'router_offline',
+                severity: 'critical',
+                message: "Router {$router->name} ({$router->host}) OFFLINE / tidak merespons.\nDetail: {$sys['message']}",
+                affectedCount: 1,
+            );
+
+            return ['success' => false, 'message' => $sys['message'], 'netwatch_down' => 0];
+        }
+
+        $info = $sys['data'] ?? [];
+        $router->update([
+            'last_checked_at' => $now,
+            'last_status' => $sys['simulated'] ? 'simulated' : 'online',
+            'last_identity' => $info['identity'] ?? $router->name,
+            'last_routeros_version' => $info['version'] ?? $router->last_routeros_version,
+            'last_board_name' => $info['board_name'] ?? $router->last_board_name,
+            'last_architecture' => $info['architecture'] ?? $router->last_architecture,
+            'last_uptime' => $info['uptime'] ?? $router->last_uptime,
+            'last_cpu_load' => $info['cpu_load'] ?? $router->last_cpu_load,
+            'last_free_memory' => $info['free_memory'] ?? $router->last_free_memory,
+            'last_total_memory' => $info['total_memory'] ?? $router->last_total_memory,
+            'last_error' => null,
+        ]);
+
+        if ($previousStatus === 'offline') {
+            $this->sendAlertWithCooldown(
+                router: $router,
+                type: 'router_recovered',
+                severity: 'info',
+                message: "Router {$router->name} ({$router->host}) kembali ONLINE.",
+                affectedCount: 0,
+            );
+        }
+
+        $nwRes = $this->gateway->getNetwatch($router);
+        $downCount = 0;
+
+        if ($nwRes['success']) {
+            foreach ($nwRes['data'] as $item) {
+                if (! empty($item['disabled'])) {
+                    continue;
+                }
+
+                $host = trim((string) ($item['host'] ?? ''));
+                if ($host === '') {
+                    continue;
+                }
+
+                $label = trim((string) ($item['comment'] ?? '')) !== '' ? "{$item['comment']} ({$host})" : $host;
+                $status = strtolower((string) ($item['status'] ?? 'unknown'));
+                $cacheKey = "netwatch_state:{$router->id}:{$host}";
+                $prevHostStatus = Cache::get($cacheKey);
+
+                if ($status === 'down') {
+                    $downCount++;
+                    $this->sendAlertWithCooldown(
+                        router: $router,
+                        type: 'netwatch_down',
+                        severity: 'critical',
+                        message: "Perangkat Netwatch DOWN di {$router->name}: {$label} (sejak {$item['since']}).",
+                        affectedCount: 1,
+                        cooldownKey: "netwatch_down:{$host}",
+                    );
+                } elseif ($status === 'up' && $prevHostStatus === 'down') {
+                    $this->sendAlertWithCooldown(
+                        router: $router,
+                        type: 'netwatch_recovered',
+                        severity: 'info',
+                        message: "Perangkat Netwatch PULIH di {$router->name}: {$label}.",
+                        affectedCount: 0,
+                        cooldownKey: "netwatch_recovered:{$host}",
+                    );
+                }
+
+                Cache::put($cacheKey, $status, now()->addDays(7));
+            }
+        }
+
+        return [
+            'success' => true,
+            'message' => "Cek router OK, perangkat Netwatch down: {$downCount}.",
+            'netwatch_down' => $downCount,
+        ];
+    }
+
+    /**
+     * Buat peringatan ke WhatsApp dan/atau Telegram dengan mekanisme cooldown anti-spam.
      */
     public function sendAlertWithCooldown(
         Router $router,
@@ -281,28 +389,49 @@ class RouterMonitoringService
         string $severity,
         string $message,
         int $affectedCount = 0,
+        ?string $cooldownKey = null,
     ): ?RouterAlert {
         $cooldownMinutes = max(1, (int) Setting::getValue('monitoring.alert_cooldown_minutes', 30));
 
-        $recentExists = RouterAlert::query()
-            ->where('router_id', $router->id)
-            ->where('type', $type)
-            ->where('created_at', '>=', now()->subMinutes($cooldownMinutes))
-            ->exists();
+        if ($cooldownKey !== null) {
+            $cacheLockKey = "router_alert_cd:{$router->id}:{$cooldownKey}";
+            if (Cache::has($cacheLockKey)) {
+                return null;
+            }
+            Cache::put($cacheLockKey, true, now()->addMinutes($cooldownMinutes));
+        } else {
+            $recentExists = RouterAlert::query()
+                ->where('router_id', $router->id)
+                ->where('type', $type)
+                ->where('created_at', '>=', now()->subMinutes($cooldownMinutes))
+                ->exists();
 
-        if ($recentExists) {
-            return null;
+            if ($recentExists) {
+                return null;
+            }
         }
 
+        $channelsUsed = [];
         $notified = false;
-        $ownerPhone = PhoneNormalizer::normalize((string) Setting::getValue('monitoring.owner_whatsapp', ''));
 
+        $ownerPhone = PhoneNormalizer::normalize((string) Setting::getValue('monitoring.owner_whatsapp', ''));
         if ($ownerPhone !== '' && preg_match('/^62\d{8,15}$/', $ownerPhone)) {
+            $channelsUsed[] = 'whatsapp';
             try {
                 $res = $this->whatsapp->sendText($ownerPhone, $message);
-                $notified = (bool) ($res['success'] ?? false);
+                if (! empty($res['success'])) {
+                    $notified = true;
+                }
             } catch (Throwable) {
-                $notified = false;
+                // Abaikan error WA agar channel lain tetap dicoba
+            }
+        }
+
+        $telegramChatId = trim((string) Setting::getValue('monitoring.telegram_chat_id', ''));
+        if ($telegramChatId !== '' && trim((string) config('services.telegram.bot_token', '')) !== '') {
+            $channelsUsed[] = 'telegram';
+            if ($this->telegram->send($telegramChatId, $message)) {
+                $notified = true;
             }
         }
 
@@ -312,7 +441,7 @@ class RouterMonitoringService
             'severity' => $severity,
             'message' => $message,
             'affected_count' => $affectedCount,
-            'channel' => 'whatsapp',
+            'channel' => ! empty($channelsUsed) ? implode('+', $channelsUsed) : 'whatsapp',
             'notified' => $notified,
             'created_at' => now(),
         ]);

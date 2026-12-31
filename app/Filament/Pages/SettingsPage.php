@@ -51,6 +51,8 @@ class SettingsPage extends Page
 
     public string $monitoringOwnerWhatsapp = '';
 
+    public string $monitoringTelegramChatId = '';
+
     public int $monitoringCooldownMinutes = 30;
 
     public int $monitoringMassDisconnectThreshold = 5;
@@ -80,6 +82,7 @@ class SettingsPage extends Page
         $this->mikrotikSimulation = (bool) Setting::getValue('mikrotik.simulation_mode', true);
         $this->mikrotikIsolationProfile = (string) Setting::getValue('mikrotik.isolation_profile', 'isolir');
         $this->monitoringOwnerWhatsapp = (string) Setting::getValue('monitoring.owner_whatsapp', '');
+        $this->monitoringTelegramChatId = (string) Setting::getValue('monitoring.telegram_chat_id', '');
         $this->monitoringCooldownMinutes = (int) Setting::getValue('monitoring.alert_cooldown_minutes', 30);
         $this->monitoringMassDisconnectThreshold = (int) Setting::getValue('monitoring.mass_disconnect_threshold', 5);
         $this->monitoringBackupRetentionDays = (int) Setting::getValue('monitoring.backup_retention_days', 30);
@@ -100,6 +103,7 @@ class SettingsPage extends Page
             'waDailyLimit' => ['required', 'integer', 'min:1', 'max:5000'],
             'mikrotikIsolationProfile' => ['required', 'string', 'max:100'],
             'monitoringOwnerWhatsapp' => ['nullable', 'string', 'max:20'],
+            'monitoringTelegramChatId' => ['nullable', 'string', 'max:64'],
             'monitoringCooldownMinutes' => ['required', 'integer', 'min:1', 'max:1440'],
             'monitoringMassDisconnectThreshold' => ['required', 'integer', 'min:1', 'max:500'],
             'monitoringBackupRetentionDays' => ['required', 'integer', 'min:1', 'max:365'],
@@ -118,6 +122,7 @@ class SettingsPage extends Page
         Setting::setValue('mikrotik.simulation_mode', (bool) $this->mikrotikSimulation, 'mikrotik');
         Setting::setValue('mikrotik.isolation_profile', trim($this->mikrotikIsolationProfile), 'mikrotik');
         Setting::setValue('monitoring.owner_whatsapp', trim($this->monitoringOwnerWhatsapp), 'monitoring');
+        Setting::setValue('monitoring.telegram_chat_id', trim($this->monitoringTelegramChatId), 'monitoring');
         Setting::setValue('monitoring.alert_cooldown_minutes', (int) $this->monitoringCooldownMinutes, 'monitoring');
         Setting::setValue('monitoring.mass_disconnect_threshold', (int) $this->monitoringMassDisconnectThreshold, 'monitoring');
         Setting::setValue('monitoring.backup_retention_days', (int) $this->monitoringBackupRetentionDays, 'monitoring');

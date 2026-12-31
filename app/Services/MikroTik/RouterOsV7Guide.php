@@ -33,8 +33,16 @@ class RouterOsV7Guide
 /certificate/add name=tantricell-api-ssl common-name=rb5009-tantricell key-usage=digital-signature,key-encipherment,tls-server days-valid=1825
 /certificate/sign tantricell-api-ssl ca=tantricell-ca
 
-# 3. Buat grup user API khusus BACA SAJA (minimal, bukan admin/full)
-/user/group/add name=tantricell-ro policy=read,api comment="Hanya baca untuk TantriCell Fase 9"
+# 3. Buat grup user API khusus BACA SAJA (minimal, bukan admin/full/sensitive)
+#    Catatan: Password secret PPPoE tidak pernah dibaca/diminta oleh aplikasi.
+/user/group/add name=tantricell-ro policy=read,api comment="Hanya baca untuk TantriCell"
+
+# 3b. OPSIONAL — hanya jika ingin mengaktifkan fitur Ping dari router:
+#     Dampak policy 'test': mengizinkan alat diagnostik RouterOS (ping, traceroute,
+#     bandwidth-test, fetch). TIDAK mengizinkan ubah konfigurasi atau baca password.
+#     Aplikasi TantriCell sendiri HANYA memanggil perintah /ping (maks. 5 paket,
+#     target IP/hostname tervalidasi ketat).
+# /user/group/set tantricell-ro policy=read,api,test
 
 # 4. Buat user API dibatasi HANYA dari IP tunnel WireGuard VPS ({$vpsTunnelIp})
 # Ganti GANTI_DENGAN_PASSWORD_KUAT dengan password acak minimal 16 karakter

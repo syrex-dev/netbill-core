@@ -68,10 +68,14 @@
 
         <x-filament::section>
             <x-slot name="heading">Monitoring &amp; Peringatan Router</x-slot>
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-5">
                 <div>
                     <label class="mb-1 block text-sm font-medium">WhatsApp Pemilik (Alert)</label>
                     <input type="text" wire:model="monitoringOwnerWhatsapp" placeholder="6281234567890" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium">Telegram Chat ID</label>
+                    <input type="text" wire:model="monitoringTelegramChatId" placeholder="-1001234567890" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
                 </div>
                 <div>
                     <label class="mb-1 block text-sm font-medium">Cooldown Alert (menit)</label>

@@ -20,7 +20,10 @@ Schedule::command('mikrotik:auto-isolate')->dailyAt('09:00');
 // Rekonsiliasi ulang buka isolir bila router sempat mati saat pembayaran diterima
 Schedule::command('mikrotik:reconcile-unisolate')->hourly();
 
-// Polling monitoring status online/offline, trafik interface & pemakaian pelanggan setiap 5 menit
+// Cek status router & Netwatch AP/ODP tiap 1 menit (alert WA/Telegram dengan cooldown)
+Schedule::command('mikrotik:check-alerts')->everyMinute()->withoutOverlapping();
+
+// Polling monitoring riwayat grafik trafik & sesi pelanggan setiap 5 menit
 Schedule::command('mikrotik:poll --prune')->everyFiveMinutes()->withoutOverlapping();
 
 // Backup konfigurasi router terenkripsi terjadwal setiap pukul 02.30 WIB

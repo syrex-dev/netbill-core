@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Contracts\RouterGateway;
 use App\Models\Customer;
 use App\Models\CustomerSessionEvent;
 use App\Models\CustomerTrafficSample;
@@ -16,6 +17,8 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Computed;
 use UnitEnum;
 
@@ -29,7 +32,7 @@ class RouterMonitoringPage extends Page
 
     protected static string|UnitEnum|null $navigationGroup = 'Pengaturan';
 
-    protected static ?string $navigationLabel = 'Monitoring Jaringan';
+    protected static ?string $navigationLabel = 'Monitoring Router';
 
     protected static ?string $title = 'Monitoring Router & Pelanggan';
 
@@ -39,7 +42,23 @@ class RouterMonitoringPage extends Page
 
     public string $selectedInterface = '';
 
-    public string $activeTab = 'customers';
+    public string $activeTab = 'interfaces';
+
+    /** Interval auto-refresh (0 = dijeda, 5 / 10 / 30 detik) — hanya aktif saat halaman & tab terlihat. */
+    public int $pollInterval = 10;
+
+    public string $searchQuery = '';
+
+    public string $logTopicFilter = 'all';
+
+    public string $pingTarget = '8.8.8.8';
+
+    public int $pingCount = 4;
+
+    /** @var array<string, mixed>|null */
+    public ?array $pingResult = null;
+
+    public ?string $liveUpdatedAt = null;
 
     public static function canAccess(): bool
     {
@@ -58,12 +77,28 @@ class RouterMonitoringPage extends Page
         }
 
         $this->autoSelectInterface();
+        $this->liveUpdatedAt = now()->format('H:i:s');
     }
 
     public function updatedRouterId(): void
     {
         $this->selectedInterface = '';
+        $this->pingResult = null;
         $this->autoSelectInterface();
+    }
+
+    public function updatedActiveTab(): void
+    {
+        $this->searchQuery = '';
+    }
+
+    public function refreshLive(): void
+    {
+        if (! $this->currentRouter) {
+            return;
+        }
+
+        $this->liveUpdatedAt = now()->format('H:i:s');
     }
 
     public function pollNow(RouterMonitoringService $service): void
@@ -77,8 +112,10 @@ class RouterMonitoringPage extends Page
             return;
         }
 
+        $this->flushLiveCache($router->id);
         $res = $service->pollRouter($router);
         $this->autoSelectInterface();
+        $this->liveUpdatedAt = now()->format('H:i:s');
 
         Notification::make()
             ->title($res['success'] ? 'Snapshot monitoring diperbarui' : 'Router offline / gagal dibaca')
@@ -115,6 +152,30 @@ class RouterMonitoringPage extends Page
         }
     }
 
+    public function runPing(RouterGateway $gateway): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $router = $this->currentRouter();
+        if (! $router) {
+            return;
+        }
+
+        $rateKey = 'router-ping:'.(auth()->id() ?? 'guest');
+        if (RateLimiter::tooManyAttempts($rateKey, 10)) {
+            Notification::make()
+                ->title('Terlalu banyak permintaan ping')
+                ->body('Tunggu sebentar sebelum menjalankan ping kembali agar CPU router tetap ringan.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+        RateLimiter::hit($rateKey, 60);
+
+        $this->pingResult = $gateway->pingFromRouter($router, trim($this->pingTarget), max(1, min(5, $this->pingCount)));
+    }
+
     #[Computed]
     public function routers(): Collection
     {
@@ -135,6 +196,263 @@ class RouterMonitoringPage extends Page
     public function isSimulationMode(): bool
     {
         return (bool) Setting::getValue('mikrotik.simulation_mode', (bool) env('MIKROTIK_SIMULATION_MODE', true));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    #[Computed]
+    public function liveOverview(): array
+    {
+        $router = $this->currentRouter;
+        if (! $router) {
+            return ['system' => [], 'health' => [], 'error' => null];
+        }
+
+        return Cache::remember("mon_live:{$router->id}:overview", 4, function () use ($router): array {
+            $gateway = app(RouterGateway::class);
+            $sys = $gateway->getSystemInfo($router);
+            $health = $sys['success'] ? $gateway->getSystemHealth($router) : ['data' => []];
+
+            return [
+                'system' => $sys['data'] ?? [],
+                'health' => $health['data'] ?? [],
+                'error' => $sys['success'] ? null : $sys['message'],
+            ];
+        });
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    #[Computed]
+    public function liveInterfaces(): array
+    {
+        $router = $this->currentRouter;
+        if (! $router || $this->activeTab !== 'interfaces') {
+            return [];
+        }
+
+        return Cache::remember("mon_live:{$router->id}:interfaces", 4, function () use ($router): array {
+            $res = app(RouterGateway::class)->getInterfaces($router);
+
+            return $res['success'] ? ($res['data'] ?? []) : [];
+        });
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    #[Computed]
+    public function livePppRows(): array
+    {
+        $router = $this->currentRouter;
+        if (! $router || $this->activeTab !== 'ppp') {
+            return [];
+        }
+
+        $data = Cache::remember("mon_live:{$router->id}:ppp", 4, function () use ($router): array {
+            $gateway = app(RouterGateway::class);
+            $secrets = $gateway->getPppoeSecrets($router);
+            $active = $gateway->getActiveSessions($router);
+
+            return [
+                'secrets' => $secrets['success'] ? ($secrets['data'] ?? []) : [],
+                'active' => $active['success'] ? ($active['data'] ?? []) : [],
+            ];
+        });
+
+        $activeByName = collect($data['active'])->keyBy('name');
+        $customersByPppoe = Customer::query()
+            ->whereNotNull('pppoe_username')
+            ->where('pppoe_username', '!=', '')
+            ->get(['id', 'code', 'name', 'pppoe_username'])
+            ->keyBy('pppoe_username');
+
+        $rows = [];
+        $seen = [];
+
+        foreach ($data['secrets'] as $sec) {
+            $name = (string) ($sec['name'] ?? '');
+            $seen[$name] = true;
+            $sess = $activeByName->get($name);
+            $cust = $customersByPppoe->get($name);
+
+            $rows[] = [
+                'username' => $name,
+                'customer_id' => $cust?->id,
+                'customer_name' => $cust?->name,
+                'customer_code' => $cust?->code,
+                'profile' => (string) ($sec['profile'] ?? '-'),
+                'online' => $sess !== null,
+                'disabled' => (bool) ($sec['disabled'] ?? false),
+                'ip' => (string) ($sess['address'] ?? '-'),
+                'uptime' => (string) ($sess['uptime'] ?? '-'),
+                'last_logged_out' => (string) ($sec['last_logged_out'] ?? '-'),
+            ];
+        }
+
+        foreach ($data['active'] as $sess) {
+            $name = (string) ($sess['name'] ?? '');
+            if (isset($seen[$name])) {
+                continue;
+            }
+            $cust = $customersByPppoe->get($name);
+            $rows[] = [
+                'username' => $name,
+                'customer_id' => $cust?->id,
+                'customer_name' => $cust?->name,
+                'customer_code' => $cust?->code,
+                'profile' => '-',
+                'online' => true,
+                'disabled' => false,
+                'ip' => (string) ($sess['address'] ?? '-'),
+                'uptime' => (string) ($sess['uptime'] ?? '-'),
+                'last_logged_out' => '-',
+            ];
+        }
+
+        $q = mb_strtolower(trim($this->searchQuery));
+        if ($q !== '') {
+            $rows = array_values(array_filter($rows, fn (array $r): bool => str_contains(mb_strtolower($r['username']), $q)
+                || str_contains(mb_strtolower((string) $r['customer_name']), $q)
+                || str_contains(mb_strtolower($r['ip']), $q)));
+        }
+
+        usort($rows, fn (array $a, array $b): int => ($b['online'] <=> $a['online']) ?: strcmp($a['username'], $b['username']));
+
+        return $rows;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    #[Computed]
+    public function liveQueues(): array
+    {
+        $router = $this->currentRouter;
+        if (! $router || $this->activeTab !== 'queues') {
+            return [];
+        }
+
+        $rows = Cache::remember("mon_live:{$router->id}:queues", 4, function () use ($router): array {
+            $res = app(RouterGateway::class)->getSimpleQueues($router);
+
+            return $res['success'] ? ($res['data'] ?? []) : [];
+        });
+
+        $customers = Customer::query()->whereNotNull('pppoe_username')->pluck('name', 'pppoe_username');
+        $rows = array_map(function (array $row) use ($customers): array {
+            $cleanName = trim((string) $row['name'], '<> ');
+            $cleanName = preg_replace('/^pppoe-/', '', $cleanName) ?? $cleanName;
+            $row['customer_name'] = $customers->get($cleanName) ?? $customers->get($row['name']);
+
+            return $row;
+        }, $rows);
+
+        $q = mb_strtolower(trim($this->searchQuery));
+        if ($q !== '') {
+            $rows = array_values(array_filter($rows, fn (array $r): bool => str_contains(mb_strtolower((string) $r['name']), $q)
+                || str_contains(mb_strtolower((string) ($r['customer_name'] ?? '')), $q)
+                || str_contains(mb_strtolower((string) $r['target']), $q)));
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    #[Computed]
+    public function liveHotspotActive(): array
+    {
+        $router = $this->currentRouter;
+        if (! $router || $this->activeTab !== 'hotspot') {
+            return [];
+        }
+
+        return Cache::remember("mon_live:{$router->id}:hotspot", 4, function () use ($router): array {
+            $res = app(RouterGateway::class)->getHotspotActive($router);
+
+            return $res['success'] ? ($res['data'] ?? []) : [];
+        });
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    #[Computed]
+    public function liveDhcpLeases(): array
+    {
+        $router = $this->currentRouter;
+        if (! $router || $this->activeTab !== 'dhcp') {
+            return [];
+        }
+
+        $rows = Cache::remember("mon_live:{$router->id}:dhcp", 4, function () use ($router): array {
+            $res = app(RouterGateway::class)->getDhcpLeases($router);
+
+            return $res['success'] ? ($res['data'] ?? []) : [];
+        });
+
+        $q = mb_strtolower(trim($this->searchQuery));
+        if ($q !== '') {
+            $rows = array_values(array_filter($rows, fn (array $r): bool => str_contains(mb_strtolower((string) $r['address']), $q)
+                || str_contains(mb_strtolower((string) $r['host_name']), $q)
+                || str_contains(mb_strtolower((string) $r['mac_address']), $q)
+                || str_contains(mb_strtolower((string) $r['comment']), $q)));
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    #[Computed]
+    public function liveNetwatch(): array
+    {
+        $router = $this->currentRouter;
+        if (! $router || $this->activeTab !== 'netwatch') {
+            return [];
+        }
+
+        return Cache::remember("mon_live:{$router->id}:netwatch", 4, function () use ($router): array {
+            $res = app(RouterGateway::class)->getNetwatch($router);
+
+            return $res['success'] ? ($res['data'] ?? []) : [];
+        });
+    }
+
+    /**
+     * @return list<array{time: string, topics: string, message: string}>
+     */
+    #[Computed]
+    public function liveRouterLogs(): array
+    {
+        $router = $this->currentRouter;
+        if (! $router || $this->activeTab !== 'logs') {
+            return [];
+        }
+
+        $rows = Cache::remember("mon_live:{$router->id}:logs", 4, function () use ($router): array {
+            $res = app(RouterGateway::class)->getRouterLogs($router, 100);
+
+            return $res['success'] ? ($res['data'] ?? []) : [];
+        });
+
+        $topic = mb_strtolower($this->logTopicFilter);
+        if ($topic !== 'all') {
+            $rows = array_values(array_filter($rows, fn (array $r): bool => str_contains(mb_strtolower($r['topics']), $topic)));
+        }
+
+        $q = mb_strtolower(trim($this->searchQuery));
+        if ($q !== '') {
+            $rows = array_values(array_filter($rows, fn (array $r): bool => str_contains(mb_strtolower($r['message']), $q)
+                || str_contains(mb_strtolower($r['topics']), $q)));
+        }
+
+        return $rows;
     }
 
     /**
@@ -347,6 +665,13 @@ class RouterMonitoringPage extends Page
         $ifaces = $this->availableInterfaces();
         if ($this->selectedInterface === '' || ! in_array($this->selectedInterface, $ifaces, true)) {
             $this->selectedInterface = $ifaces[0] ?? '';
+        }
+    }
+
+    private function flushLiveCache(int $routerId): void
+    {
+        foreach (['overview', 'interfaces', 'ppp', 'queues', 'hotspot', 'dhcp', 'netwatch', 'logs'] as $key) {
+            Cache::forget("mon_live:{$routerId}:{$key}");
         }
     }
 }

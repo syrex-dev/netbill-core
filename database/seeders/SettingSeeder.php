@@ -83,6 +83,12 @@ class SettingSeeder extends Seeder
                 'description' => 'Nomor WhatsApp pemilik penerima peringatan router offline / putus massal.',
             ],
             [
+                'key' => 'monitoring.telegram_chat_id',
+                'value' => '',
+                'group' => 'monitoring',
+                'description' => 'Chat ID Telegram penerima peringatan (token bot disimpan di .env: TELEGRAM_BOT_TOKEN).',
+            ],
+            [
                 'key' => 'monitoring.alert_cooldown_minutes',
                 'value' => 30,
                 'group' => 'monitoring',

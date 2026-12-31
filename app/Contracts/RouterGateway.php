@@ -103,4 +103,53 @@ interface RouterGateway
      * @return array{success: bool, simulated: bool, message: string}
      */
     public function disableHotspotUser(Router $router, string $username, string $managedCommentPrefix): array;
+
+    /**
+     * Baca sensor kesehatan router (suhu CPU, voltase) dari /system/health/print.
+     *
+     * @return array{success: bool, simulated: bool, message: string, data: list<array{name: string, value: string, type: string}>}
+     */
+    public function getSystemHealth(Router $router): array;
+
+    /**
+     * Baca daftar Simple Queue (pemakaian bandwidth per pelanggan).
+     *
+     * @return array{success: bool, simulated: bool, message: string, data: list<array<string, mixed>>}
+     */
+    public function getSimpleQueues(Router $router): array;
+
+    /**
+     * Baca daftar sesi aktif Hotspot.
+     *
+     * @return array{success: bool, simulated: bool, message: string, data: list<array<string, mixed>>}
+     */
+    public function getHotspotActive(Router $router): array;
+
+    /**
+     * Baca daftar DHCP Lease.
+     *
+     * @return array{success: bool, simulated: bool, message: string, data: list<array<string, mixed>>}
+     */
+    public function getDhcpLeases(Router $router): array;
+
+    /**
+     * Baca daftar Netwatch (status AP / ODP).
+     *
+     * @return array{success: bool, simulated: bool, message: string, data: list<array<string, mixed>>}
+     */
+    public function getNetwatch(Router $router): array;
+
+    /**
+     * Baca log router terbaru (terbatas agar tidak membebani CPU RB5009).
+     *
+     * @return array{success: bool, simulated: bool, message: string, data: list<array{time: string, topics: string, message: string}>}
+     */
+    public function getRouterLogs(Router $router, int $limit = 100): array;
+
+    /**
+     * Jalankan ping read-only dari router ke target IP/hostname tervalidasi (maks. 5 paket).
+     *
+     * @return array{success: bool, simulated: bool, message: string, data: array<string, mixed>}
+     */
+    public function pingFromRouter(Router $router, string $target, int $count = 4): array;
 }

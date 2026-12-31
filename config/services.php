@@ -45,4 +45,8 @@ return [
         'timeout' => (int) env('WAHA_TIMEOUT', 15),
     ],
 
+    'telegram' => [
+        'bot_token' => env('TELEGRAM_BOT_TOKEN'),
+    ],
+
 ];

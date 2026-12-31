@@ -12,6 +12,22 @@ use Throwable;
 
 class MikroTikRouterGateway implements RouterGateway
 {
+    /** @var array<int, Client> */
+    private array $clients = [];
+
+    public static function isValidPingTarget(string $target): bool
+    {
+        if ($target === '' || strlen($target) > 253) {
+            return false;
+        }
+
+        if (filter_var($target, FILTER_VALIDATE_IP) !== false) {
+            return true;
+        }
+
+        return (bool) preg_match('/^(?!-)[A-Za-z0-9-]{1,63}(?<!-)(\.(?!-)[A-Za-z0-9-]{1,63}(?<!-))*$/', $target);
+    }
+
     public function isSimulationMode(): bool
     {
         return (bool) Setting::getValue('mikrotik.simulation_mode', (bool) env('MIKROTIK_SIMULATION_MODE', true));
@@ -133,17 +149,23 @@ class MikroTikRouterGateway implements RouterGateway
         }
 
         try {
-            $rows = $this->makeClient($router)->query(new Query('/ppp/secret/print'))->read();
+            // Gunakan .proplist eksplisit agar kolom password TIDAK PERNAH diminta/dikirim dari router
+            $query = (new Query('/ppp/secret/print'))
+                ->equal('.proplist', 'name,profile,service,disabled,comment,last-logged-out');
+            $rows = $this->makeClient($router)->query($query)->read();
             $data = array_map(fn (array $row): array => [
                 'name' => (string) ($row['name'] ?? '-'),
                 'profile' => (string) ($row['profile'] ?? '-'),
                 'service' => (string) ($row['service'] ?? 'any'),
                 'disabled' => ($row['disabled'] ?? 'false') === 'true',
                 'comment' => (string) ($row['comment'] ?? ''),
+                'last_logged_out' => (string) ($row['last-logged-out'] ?? ''),
             ], $rows);
 
             return ['success' => true, 'simulated' => false, 'message' => 'Berhasil membaca PPPoE secret.', 'data' => $data];
         } catch (Throwable $e) {
+            unset($this->clients[$router->id]);
+
             return ['success' => false, 'simulated' => false, 'message' => RouterErrorTranslator::translate($e), 'data' => []];
         }
     }
@@ -499,10 +521,253 @@ class MikroTikRouterGateway implements RouterGateway
                 'message' => "User hotspot '{$username}' berhasil dinonaktifkan.",
             ];
         } catch (Throwable $e) {
+            unset($this->clients[$router->id]);
+
             return [
                 'success' => false,
                 'simulated' => false,
                 'message' => RouterErrorTranslator::translate($e),
+            ];
+        }
+    }
+
+    public function getSystemHealth(Router $router): array
+    {
+        if ($this->isSimulationMode()) {
+            return (new FakeRouterGateway)->getSystemHealth($router);
+        }
+
+        try {
+            $rows = $this->makeClient($router)->query(new Query('/system/health/print'))->read();
+            $data = array_map(fn (array $row): array => [
+                'name' => (string) ($row['name'] ?? '-'),
+                'value' => (string) ($row['value'] ?? '-'),
+                'type' => (string) ($row['type'] ?? ''),
+            ], $rows);
+
+            return ['success' => true, 'simulated' => false, 'message' => 'Berhasil membaca sensor kesehatan router.', 'data' => $data];
+        } catch (Throwable $e) {
+            unset($this->clients[$router->id]);
+
+            return ['success' => false, 'simulated' => false, 'message' => RouterErrorTranslator::translate($e), 'data' => []];
+        }
+    }
+
+    public function getSimpleQueues(Router $router): array
+    {
+        if ($this->isSimulationMode()) {
+            return (new FakeRouterGateway)->getSimpleQueues($router);
+        }
+
+        try {
+            $query = (new Query('/queue/simple/print'))
+                ->equal('.proplist', 'name,target,max-limit,rate,bytes,disabled,comment');
+            $rows = $this->makeClient($router)->query($query)->read();
+            $data = array_map(fn (array $row): array => [
+                'name' => (string) ($row['name'] ?? '-'),
+                'target' => (string) ($row['target'] ?? '-'),
+                'max_limit' => (string) ($row['max-limit'] ?? '-'),
+                'rate' => (string) ($row['rate'] ?? '0/0'),
+                'bytes' => (string) ($row['bytes'] ?? '0/0'),
+                'disabled' => ($row['disabled'] ?? 'false') === 'true',
+                'comment' => (string) ($row['comment'] ?? ''),
+            ], $rows);
+
+            return ['success' => true, 'simulated' => false, 'message' => 'Berhasil membaca Simple Queue.', 'data' => $data];
+        } catch (Throwable $e) {
+            unset($this->clients[$router->id]);
+
+            return ['success' => false, 'simulated' => false, 'message' => RouterErrorTranslator::translate($e), 'data' => []];
+        }
+    }
+
+    public function getHotspotActive(Router $router): array
+    {
+        if ($this->isSimulationMode()) {
+            return (new FakeRouterGateway)->getHotspotActive($router);
+        }
+
+        try {
+            $query = (new Query('/ip/hotspot/active/print'))
+                ->equal('.proplist', 'user,address,mac-address,uptime,bytes-in,bytes-out,server');
+            $rows = $this->makeClient($router)->query($query)->read();
+            $data = array_map(fn (array $row): array => [
+                'user' => (string) ($row['user'] ?? '-'),
+                'address' => (string) ($row['address'] ?? '-'),
+                'mac_address' => (string) ($row['mac-address'] ?? '-'),
+                'uptime' => (string) ($row['uptime'] ?? '-'),
+                'bytes_in' => isset($row['bytes-in']) ? (int) $row['bytes-in'] : 0,
+                'bytes_out' => isset($row['bytes-out']) ? (int) $row['bytes-out'] : 0,
+                'server' => (string) ($row['server'] ?? '-'),
+            ], $rows);
+
+            return ['success' => true, 'simulated' => false, 'message' => 'Berhasil membaca sesi aktif Hotspot.', 'data' => $data];
+        } catch (Throwable $e) {
+            unset($this->clients[$router->id]);
+
+            return ['success' => false, 'simulated' => false, 'message' => RouterErrorTranslator::translate($e), 'data' => []];
+        }
+    }
+
+    public function getDhcpLeases(Router $router): array
+    {
+        if ($this->isSimulationMode()) {
+            return (new FakeRouterGateway)->getDhcpLeases($router);
+        }
+
+        try {
+            $query = (new Query('/ip/dhcp-server/lease/print'))
+                ->equal('.proplist', 'address,mac-address,host-name,status,server,expires-after,comment,dynamic');
+            $rows = $this->makeClient($router)->query($query)->read();
+            $data = array_map(fn (array $row): array => [
+                'address' => (string) ($row['address'] ?? '-'),
+                'mac_address' => (string) ($row['mac-address'] ?? '-'),
+                'host_name' => (string) ($row['host-name'] ?? ''),
+                'status' => (string) ($row['status'] ?? '-'),
+                'server' => (string) ($row['server'] ?? '-'),
+                'expires_after' => (string) ($row['expires-after'] ?? '-'),
+                'comment' => (string) ($row['comment'] ?? ''),
+                'dynamic' => ($row['dynamic'] ?? 'true') === 'true',
+            ], $rows);
+
+            return ['success' => true, 'simulated' => false, 'message' => 'Berhasil membaca DHCP Lease.', 'data' => $data];
+        } catch (Throwable $e) {
+            unset($this->clients[$router->id]);
+
+            return ['success' => false, 'simulated' => false, 'message' => RouterErrorTranslator::translate($e), 'data' => []];
+        }
+    }
+
+    public function getNetwatch(Router $router): array
+    {
+        if ($this->isSimulationMode()) {
+            return (new FakeRouterGateway)->getNetwatch($router);
+        }
+
+        try {
+            $query = (new Query('/tool/netwatch/print'))
+                ->equal('.proplist', 'host,type,status,since,comment,disabled');
+            $rows = $this->makeClient($router)->query($query)->read();
+            $data = array_map(fn (array $row): array => [
+                'host' => (string) ($row['host'] ?? '-'),
+                'type' => (string) ($row['type'] ?? 'icmp'),
+                'status' => (string) ($row['status'] ?? 'unknown'),
+                'since' => (string) ($row['since'] ?? '-'),
+                'comment' => (string) ($row['comment'] ?? ''),
+                'disabled' => ($row['disabled'] ?? 'false') === 'true',
+            ], $rows);
+
+            return ['success' => true, 'simulated' => false, 'message' => 'Berhasil membaca Netwatch.', 'data' => $data];
+        } catch (Throwable $e) {
+            unset($this->clients[$router->id]);
+
+            return ['success' => false, 'simulated' => false, 'message' => RouterErrorTranslator::translate($e), 'data' => []];
+        }
+    }
+
+    public function getRouterLogs(Router $router, int $limit = 100): array
+    {
+        if ($this->isSimulationMode()) {
+            return (new FakeRouterGateway)->getRouterLogs($router, $limit);
+        }
+
+        $limit = max(10, min(200, $limit));
+
+        try {
+            $query = (new Query('/log/print'))
+                ->equal('.proplist', 'time,topics,message');
+            $rows = $this->makeClient($router)->query($query)->read();
+            $sliced = array_reverse(array_slice($rows, -$limit));
+
+            $data = array_map(fn (array $row): array => [
+                'time' => (string) ($row['time'] ?? '-'),
+                'topics' => (string) ($row['topics'] ?? ''),
+                'message' => (string) ($row['message'] ?? ''),
+            ], $sliced);
+
+            return ['success' => true, 'simulated' => false, 'message' => 'Berhasil membaca log router.', 'data' => $data];
+        } catch (Throwable $e) {
+            unset($this->clients[$router->id]);
+
+            return ['success' => false, 'simulated' => false, 'message' => RouterErrorTranslator::translate($e), 'data' => []];
+        }
+    }
+
+    public function pingFromRouter(Router $router, string $target, int $count = 4): array
+    {
+        $target = trim($target);
+        if (! self::isValidPingTarget($target)) {
+            return [
+                'success' => false,
+                'simulated' => false,
+                'message' => 'Target ping harus berupa alamat IP atau nama host yang valid.',
+                'data' => [],
+            ];
+        }
+
+        if ($this->isSimulationMode()) {
+            return (new FakeRouterGateway)->pingFromRouter($router, $target, $count);
+        }
+
+        $count = max(1, min(5, $count));
+
+        try {
+            $query = (new Query('/ping'))
+                ->equal('address', $target)
+                ->equal('count', (string) $count);
+            $rows = $this->makeClient($router)->query($query)->read();
+
+            $replies = [];
+            $received = 0;
+            $packetLoss = 100;
+            $avgRtt = '-';
+            foreach ($rows as $row) {
+                $replies[] = [
+                    'seq' => $row['seq'] ?? count($replies),
+                    'host' => (string) ($row['host'] ?? $target),
+                    'size' => (int) ($row['size'] ?? 0),
+                    'ttl' => (int) ($row['ttl'] ?? 0),
+                    'time' => (string) ($row['time'] ?? '-'),
+                    'status' => (string) ($row['status'] ?? (isset($row['time']) ? 'ok' : 'timeout')),
+                ];
+                if (isset($row['received'])) {
+                    $received = (int) $row['received'];
+                } elseif (isset($row['time']) && ! isset($row['status'])) {
+                    $received++;
+                }
+                if (isset($row['packet-loss'])) {
+                    $packetLoss = (int) $row['packet-loss'];
+                }
+                if (isset($row['avg-rtt'])) {
+                    $avgRtt = (string) $row['avg-rtt'];
+                }
+            }
+
+            if ($received > 0 && $packetLoss === 100) {
+                $packetLoss = (int) round((($count - min($count, $received)) / $count) * 100);
+            }
+
+            return [
+                'success' => true,
+                'simulated' => false,
+                'message' => "Ping ke {$target}: {$received}/{$count} diterima (packet loss {$packetLoss}%).",
+                'data' => [
+                    'target' => $target,
+                    'sent' => $count,
+                    'received' => $received,
+                    'packet_loss' => $packetLoss,
+                    'avg_rtt' => $avgRtt,
+                    'replies' => $replies,
+                ],
+            ];
+        } catch (Throwable $e) {
+            unset($this->clients[$router->id]);
+
+            return [
+                'success' => false,
+                'simulated' => false,
+                'message' => RouterErrorTranslator::translate($e),
+                'data' => [],
             ];
         }
     }
@@ -568,6 +833,10 @@ class MikroTikRouterGateway implements RouterGateway
 
     private function makeClient(Router $router): Client
     {
+        if (isset($this->clients[$router->id])) {
+            return $this->clients[$router->id];
+        }
+
         $sslOptions = [
             'verify_peer' => (bool) $router->verify_ssl,
             'verify_peer_name' => (bool) $router->verify_ssl,
@@ -589,6 +858,6 @@ class MikroTikRouterGateway implements RouterGateway
             'throw_timeout_exception' => false,
         ]);
 
-        return new Client($config);
+        return $this->clients[$router->id] = new Client($config);
     }
 }
