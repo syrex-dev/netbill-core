@@ -1,6 +1,7 @@
 /* ==========================================================================
    TantriCell Custom Dropdown Enhancer (Zero Dependency, Livewire-Safe)
    Upgrades native <select> elements into modern floating popovers.
+   v2: strictly loop-free MutationObserver + debounced scan + diff check.
    ========================================================================== */
 (function () {
     'use strict';
@@ -8,7 +9,9 @@
     const CHEVRON_SVG = '<svg class="tc-select-chevron" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>';
     const CHECK_SVG = '<svg class="tc-select-check" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>';
 
-    let openState = null; // { select, wrapper, trigger, menu, list, searchInput, activeIndex, items }
+    let openState = null;
+    let isEnhancing = false;
+    let pendingTimer = null;
 
     function shouldEnhance(select) {
         if (!select || select.tagName !== 'SELECT') return false;
@@ -16,7 +19,7 @@
         if (select.hasAttribute('data-tc-skip')) return false;
         if (select.multiple) return false;
         if (select.size && select.size > 1) return false;
-        // Skip selects inside Filament's non-native custom select component
+        if (select.closest('.tc-select')) return false;
         if (select.closest('.fi-fo-select:not(.fi-fo-select-native)')) return false;
         if (select.closest('.choices')) return false;
         return true;
@@ -42,8 +45,13 @@
     function syncTrigger(select, wrapper) {
         const label = wrapper.querySelector('.tc-select-label');
         const trigger = wrapper.querySelector('.tc-select-trigger');
-        if (label) label.textContent = getSelectedLabel(select);
-        if (trigger) trigger.disabled = select.disabled;
+        const nextText = getSelectedLabel(select);
+        if (label && label.textContent !== nextText) {
+            label.textContent = nextText;
+        }
+        if (trigger && trigger.disabled !== select.disabled) {
+            trigger.disabled = select.disabled;
+        }
     }
 
     function positionMenu(trigger, menu) {
@@ -54,7 +62,6 @@
         menu.style.minWidth = Math.max(rect.width, 160) + 'px';
         menu.style.maxWidth = Math.min(Math.max(rect.width, 300), viewportW - 24) + 'px';
 
-        // Measure height after mount
         const menuH = Math.min(menu.offsetHeight || 260, 320);
         const spaceBelow = viewportH - rect.bottom - 12;
         const spaceAbove = rect.top - 12;
@@ -251,20 +258,37 @@
 
         select.addEventListener('change', () => syncTrigger(select, wrapper));
 
-        // Watch for Livewire changing options or selected state
+        // Only observe direct option additions/removals or disabled changes on <select> itself
         const optObserver = new MutationObserver(() => syncTrigger(select, wrapper));
-        optObserver.observe(select, { childList: true, attributes: true, attributeFilter: ['disabled'], subtree: true });
+        optObserver.observe(select, { childList: true, attributes: true, attributeFilter: ['disabled'] });
     }
 
-    function scanAll(root) {
-        const scope = root && root.querySelectorAll ? root : document;
-        scope.querySelectorAll('select').forEach(enhanceSelect);
+    function scanAll() {
+        if (isEnhancing) return;
+        isEnhancing = true;
+        try {
+            const selects = document.querySelectorAll('select:not([data-tc-enhanced="1"])');
+            selects.forEach(enhanceSelect);
+        } finally {
+            isEnhancing = false;
+        }
+    }
 
-        // Keep existing triggers in sync after Livewire morphs
-        document.querySelectorAll('select[data-tc-enhanced="1"]').forEach((select) => {
-            const wrapper = select.closest('.tc-select');
-            if (wrapper) syncTrigger(select, wrapper);
-        });
+    function scheduleScan() {
+        if (pendingTimer !== null) return;
+        pendingTimer = setTimeout(() => {
+            pendingTimer = null;
+            scanAll();
+        }, 80);
+    }
+
+    function nodeMayContainSelect(node) {
+        if (!node || node.nodeType !== 1) return false;
+        if (node.classList && (node.classList.contains('tc-select') || node.classList.contains('tc-select-menu'))) {
+            return false;
+        }
+        if (node.tagName === 'SELECT') return node.dataset.tcEnhanced !== '1';
+        return node.querySelector ? node.querySelector('select:not([data-tc-enhanced="1"])') !== null : false;
     }
 
     document.addEventListener('click', (e) => {
@@ -302,26 +326,27 @@
     }, true);
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => scanAll(document));
+        document.addEventListener('DOMContentLoaded', scanAll);
     } else {
-        scanAll(document);
+        scanAll();
     }
 
-    // Re-scan when Livewire updates the DOM (modals, tabs, SPA navigation)
     const domObserver = new MutationObserver((mutations) => {
-        let needsScan = false;
-        for (const m of mutations) {
-            if (m.addedNodes.length > 0) {
-                needsScan = true;
-                break;
+        if (isEnhancing) return;
+        for (let i = 0; i < mutations.length; i++) {
+            const added = mutations[i].addedNodes;
+            for (let j = 0; j < added.length; j++) {
+                if (nodeMayContainSelect(added[j])) {
+                    scheduleScan();
+                    return;
+                }
             }
         }
-        if (needsScan) scanAll(document);
     });
-    domObserver.observe(document.documentElement, { childList: true, subtree: true });
+    domObserver.observe(document.body || document.documentElement, { childList: true, subtree: true });
 
     document.addEventListener('livewire:navigated', () => {
         closeOpenMenu();
-        scanAll(document);
+        scheduleScan();
     });
 })();

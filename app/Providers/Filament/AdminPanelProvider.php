@@ -45,7 +45,7 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn (): HtmlString => new HtmlString(
-                    '<script src="'.asset('js/tantricell-select.js').'?v=1" defer></script>'
+                    '<script src="'.asset('js/tantricell-select.js').'?v=2" defer></script>'
                 ),
             )
             ->userMenuItems([

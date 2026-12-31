@@ -271,6 +271,6 @@
             </div>
         </div>
     </div>
-    <script src="{{ asset('js/tantricell-select.js') }}?v=1" defer></script>
+    <script src="{{ asset('js/tantricell-select.js') }}?v=2" defer></script>
 </body>
 </html>
