@@ -266,3 +266,36 @@ Cakupan tambahan pada halaman **Monitoring Router** (`/admin/router-monitoring`,
 - **Hak minimal user API RouterOS v7.20.7:** `read,api` cukup untuk seluruh pembacaan di atas; tambahan **`test`** hanya diperlukan agar fitur **Ping** (`/ping`) berjalan — tanpa `write`, `full`, atau `sensitive`.
 - **Peringatan WA & Telegram (tanpa pesan berulang):** menambah dukungan **Telegram Bot API** (opsional selain WhatsApp pemilik) untuk peringatan `router_offline`, `router_recovered`, `mass_disconnect`, dan **`netwatch_down` / `netwatch_recovered`** dengan cooldown anti-spam per router & per host.
 - **Responsif di HP:** kartu ringkas mobile-first, tab geser horizontal, tabel dengan scroll rapi & fokus informasi utama.
+
+### 12.6 Penghubungan Secret PPPoE ke Pelanggan (Pakai Ulang Fase 10, Tanpa Ubah Router)
+
+> **Status:** Disetujui (31 Desember 2026). Mode Simulasi dan `read_only = true` tetap aktif secara default. Koneksi langsung ke **RB5009UG+S+** asli berstatus **BELUM DIVERIFIKASI**.
+
+**Prinsip keamanan utama:**
+- **Hanya mengubah database web** (`customers.router_id` & `customers.pppoe_username`). Tidak mengirim perintah tulis apa pun ke router MikroTik saat menghubungkan atau melepas secret.
+- **Tidak membaca, menampilkan, atau menyimpan password PPPoE secret.** Memakai ulang `getPppoeSecrets()` yang sudah menggunakan `.proplist=name,profile,service,disabled,comment,last-logged-out`.
+- **Tidak ada penghubungan otomatis.** Semua saran kecocokan wajib dikonfirmasi manual oleh pengguna.
+
+**Pemakaian ulang dari Fase 10 (tidak membangun ulang dari nol):**
+- `RouterGateway::getPppoeSecrets()` dan `RouterGateway::getActiveSessions()` untuk daftar secret, status online, dan `last_logged_out`.
+- `CustomerRouterSyncService::diff()` diperluas agar mengembalikan juga daftar **pelanggan tanpa secret**, daftar **secret belum terhubung**, status online, `last_logged_out`, serta **skor & alasan saran kecocokan** dari nama pelanggan / komentar / username.
+- `CustomerRouterSyncService::importSecrets()` dipakai ulang untuk menjadikan secret tanpa pelanggan langsung sebagai pelanggan baru.
+- `ViewCustomer` + `SessionEventsRelationManager` + `customer_traffic_samples` (yang diisi oleh `mikrotik:poll`) dipakai ulang untuk menampilkan status online/offline, IP, MAC/Caller ID, riwayat sesi, dan trafik 30 hari setelah pelanggan terhubung.
+
+**Cakupan fitur:**
+- **Pemilih secret yang bisa dicari di form & detail pelanggan:** pada form Buat/Ubah Pelanggan (`CustomerResource`) dan aksi cepat di Detail Pelanggan (`ViewCustomer`), pengguna dapat memilih router lalu memilih secret dari daftar searchable yang menampilkan: **nama secret**, **profil**, **komentar**, **status online/offline**, dan **terakhir putus (`last_logged_out`)**. Secret yang sudah dipakai pelanggan lain di router yang sama ditandai/tidak bisa dipilih ulang.
+- **Aksi Lepas Secret:** pelanggan yang sudah terhubung bisa dilepas dari secret kapan saja (mengosongkan `pppoe_username` tanpa menghapus pelanggan dan tanpa menyentuh router).
+- **Halaman "Cocokkan Secret" (`/admin/match-secrets`, khusus izin `routers.manage`):**
+  - Menampilkan dua sisi berdampingan (responsif di HP): **Secret belum terhubung** vs **Pelanggan tanpa secret** pada router terpilih.
+  - Menampilkan **saran kecocokan** berdasarkan kemiripan nama pelanggan, kode pelanggan, atau komentar secret (beserta alasan kecocokan & skor), tetapi **tidak pernah menghubungkan otomatis** — setiap pasangan harus dikonfirmasi manual.
+  - Tombol **"Jadikan Pelanggan Baru"** pada secret yang belum punya pasangan pelanggan (memakai ulang `importSecrets()` dengan pratinjau paket, nomor WA, alamat, dan tanggal jatuh tempo).
+- **Keunikan per router (1 secret = 1 pelanggan per router):** migrasi database mengganti index unik global `customers_pppoe_username_unique` (saat ini hanya pada `pppoe_username`) menjadi unik per pasangan `(COALESCE(router_id, 0), pppoe_username)` untuk PostgreSQL (serta menyesuaikan validasi di `CustomerResource` dan `CustomerRouterSyncService::importSecrets()`).
+- **Status & trafik di detail pelanggan:** setelah terhubung, halaman `ViewCustomer` menampilkan status online/offline, terakhir online/putus, IP terakhir, MAC/Caller ID, trafik 30 hari (serta tombol ambil/perbarui status dari router baca-saja bila diperlukan), dan riwayat sesi PPPoE.
+
+**Ketentuan isolir & keamanan yang disetujui (31 Desember 2026):**
+1. **Secret tanpa penanda `TantriCell` (buatan Winbox):** isolir **manual** diizinkan **setelah dialog konfirmasi menampilkan nama pelanggan dan nama secret** (dengan peringatan bila tidak memiliki penanda). **Isolir otomatis mati secara default** (`customers.auto_isolation_enabled = false`) sampai pemilik mengaktifkannya per pelanggan.
+2. **Simpan & pulihkan profil asli secret:** sebelum perintah isolir dijalankan ke router, profil PPPoE secret saat itu disimpan ke `customers.original_pppoe_profile`. Saat buka isolir, router dikembalikan ke `original_pppoe_profile` tersebut (bukan sekadar profil paket di web), lalu kolom dikosongkan setelah berhasil. Jika `original_pppoe_profile` belum terisi (mis. data lama), fallback ke `package.pppoe_profile`.
+3. **Gagal/ditolak = status web tidak berubah:** bila perintah isolir atau buka isolir ke router ditolak atau gagal (termasuk mode `read_only = true`, koneksi offline, atau secret tidak ditemukan), `customers.status` (dan `original_pppoe_profile`) di database web **tidak boleh berubah**.
+4. **Cek duplikat & backup sebelum migrasi index unik:** sebelum mengganti `customers_pppoe_username_unique` ke keunikan per router `(COALESCE(router_id, 0), pppoe_username)`, wajib cek duplikat data dan membuat backup database `tantricell`.
+5. **Koneksi RB5009 asli:** tetap berstatus **BELUM DIVERIFIKASI** sampai diuji langsung melalui WireGuard API-SSL `8729` (mulai dari `MIKROTIK_SIMULATION_MODE=false` + `read_only = true` + `policy=read,api`).
+
