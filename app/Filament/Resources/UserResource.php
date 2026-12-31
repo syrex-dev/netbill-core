@@ -153,7 +153,7 @@ class UserResource extends Resource
                 ->collapsed()
                 ->collapsible()
                 ->components([
-                    Grid::make(['default' => 1, 'md' => 2, 'xl' => 3])
+                    Grid::make(['default' => 1, 'md' => 2, 'xl' => 4])
                         ->schema($directPermSections),
                 ]),
         ]);

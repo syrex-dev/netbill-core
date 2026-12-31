@@ -300,7 +300,7 @@
     opacity: 0.92;
 }
 
-.fi-page .fi-section label {
+.fi-page .fi-section label:not([class*="fi-"]) {
     display: block;
     font-size: 0.82rem;
     font-weight: 600;
@@ -310,6 +310,77 @@
 
 .fi-page .fi-section label[for="sim-mode"] {
     margin-bottom: 0;
+}
+
+/* ---------- Filament 5 CheckboxList (RBAC matrix & inline checkboxes) ---------- */
+.fi-fo-checkbox-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.fi-fo-checkbox-list-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px dashed var(--tc-border);
+    font-size: 0.78rem;
+}
+
+.fi-fo-checkbox-list-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.fi-fo-checkbox-list-option-label {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    gap: 0.6rem !important;
+    padding: 0.42rem 0.5rem !important;
+    margin: 0 !important;
+    border-radius: 0.5rem !important;
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+    font-weight: 400 !important;
+    color: var(--tc-text) !important;
+}
+
+.fi-fo-checkbox-list-option-label:hover {
+    background-color: var(--tc-bg-muted);
+}
+
+.fi-fo-checkbox-list-option-label input[type="checkbox"],
+.fi-fo-checkbox-list-option-label .fi-checkbox-input {
+    margin-top: 0.15rem !important;
+    flex-shrink: 0 !important;
+    width: 1rem !important;
+    height: 1rem !important;
+}
+
+.fi-fo-checkbox-list-option-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    font-size: 0.82rem;
+    line-height: 1.35;
+    color: var(--tc-text);
+}
+
+.fi-fo-checkbox-list-option-label:has(input:checked) {
+    background-color: var(--tc-primary-bg);
+}
+
+.fi-fo-checkbox-list-option-label:has(input:checked) .fi-fo-checkbox-list-option-text {
+    color: var(--tc-primary-text);
+    font-weight: 500;
+}
+
+/* Equal-height RBAC module cards */
+.fi-sc-grid > .fi-grid-col > .fi-section {
+    height: 100%;
 }
 
 /* ---------- Clean Tables inside Custom Filament Sections ---------- */

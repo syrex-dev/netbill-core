@@ -86,7 +86,7 @@ class RoleResource extends Resource
                 ->description('Centang izin yang dimiliki peran ini. Klik "Pilih semua" pada tiap modul untuk pengaturan cepat.')
                 ->columnSpanFull()
                 ->components([
-                    Grid::make(['default' => 1, 'md' => 2, 'xl' => 3])
+                    Grid::make(['default' => 1, 'md' => 2, 'xl' => 4])
                         ->schema($permissionSections),
                 ]),
         ]);
