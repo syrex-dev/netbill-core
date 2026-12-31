@@ -25,16 +25,20 @@ class CustomerPortalController extends Controller
 {
     private const SESSION_KEY = 'portal_customer_id';
 
-    public function showLogin(Request $request): View|RedirectResponse
+    public function showLogin(Request $request, CustomerPortalAuthService $auth): View|RedirectResponse
     {
         if ($this->portalCustomer($request)) {
             return redirect()->route('portal.dashboard');
         }
 
+        $isSim = $auth->isDevSimulation();
+
         return view('portal.login', [
             'businessName' => (string) Setting::getValue('business.name', 'TantriCell'),
             'phone' => (string) session('portal_otp_phone', ''),
             'otpRequested' => (bool) session('portal_otp_requested', false),
+            'isSimulation' => $isSim,
+            'devOtp' => $isSim ? session('portal_dev_otp') : null,
         ]);
     }
 
@@ -57,6 +61,12 @@ class CustomerPortalController extends Controller
             'portal_otp_requested' => true,
         ]);
 
+        if ($auth->isDevSimulation() && ! empty($res['dev_otp'])) {
+            session()->flash('portal_dev_otp', $res['dev_otp']);
+        } elseif ($auth->isDevSimulation() && empty($res['cooldown'])) {
+            session()->forget('portal_dev_otp');
+        }
+
         return back()->with($res['sent'] ? 'status' : 'error', $res['message']);
     }
 
@@ -77,14 +87,14 @@ class CustomerPortalController extends Controller
 
         $request->session()->regenerate();
         $request->session()->put(self::SESSION_KEY, $customer->id);
-        $request->session()->forget(['portal_otp_phone', 'portal_otp_requested']);
+        $request->session()->forget(['portal_otp_phone', 'portal_otp_requested', 'portal_dev_otp']);
 
         return redirect()->route('portal.dashboard');
     }
 
     public function logout(Request $request): RedirectResponse
     {
-        $request->session()->forget([self::SESSION_KEY, 'portal_otp_phone', 'portal_otp_requested']);
+        $request->session()->forget([self::SESSION_KEY, 'portal_otp_phone', 'portal_otp_requested', 'portal_dev_otp']);
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

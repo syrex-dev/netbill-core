@@ -24,10 +24,20 @@ class CustomerPortalAuthService
     ) {}
 
     /**
+     * Simulasi OTP hanya aktif pada environment lokal/testing dengan driver WAHA palsu (fake).
+     * Tidak pernah aktif di produksi atau saat mengirim WhatsApp asli.
+     */
+    public function isDevSimulation(): bool
+    {
+        return app()->environment('local', 'testing')
+            && strtolower((string) config('services.waha.driver', 'waha')) === 'fake';
+    }
+
+    /**
      * Minta kode OTP login portal melalui WhatsApp.
      * Pesan dikembalikan secara umum agar nomor pelanggan tidak mudah dienumerasi.
      *
-     * @return array{sent: bool, message: string, cooldown?: bool}
+     * @return array{sent: bool, message: string, cooldown?: bool, dev_otp?: string}
      */
     public function requestOtp(string $rawPhone): array
     {
@@ -84,7 +94,12 @@ class CustomerPortalAuthService
             // Jangan bocorkan kegagalan internal atau status nomor
         }
 
-        return ['sent' => true, 'message' => $genericMessage];
+        $result = ['sent' => true, 'message' => $genericMessage];
+        if ($this->isDevSimulation()) {
+            $result['dev_otp'] = $code;
+        }
+
+        return $result;
     }
 
     /**

@@ -231,3 +231,24 @@ test('approving manual transfer records payment, pays invoice, prevents double a
     expect(fn () => app(PaymentConfirmationService::class)->approve($conf, $owner))
         ->toThrow(InvalidArgumentException::class, 'sudah diproses');
 });
+
+test('portal OTP simulation only exposes dev_otp in local/testing with fake WAHA driver', function () {
+    $customer = Customer::factory()->create(['phone' => '6281234560099']);
+
+    // Mode fake -> dev_otp tersedia untuk login simulasi
+    config()->set('services.waha.driver', 'fake');
+    $fakeRes = app(CustomerPortalAuthService::class)->requestOtp('081234560099');
+    expect($fakeRes['sent'])->toBeTrue()
+        ->and($fakeRes['dev_otp'] ?? null)->toMatch('/^\d{6}$/');
+
+    // Verifikasi kode simulasi langsung berhasil masuk
+    $verified = app(CustomerPortalAuthService::class)->verifyOtp('081234560099', $fakeRes['dev_otp']);
+    expect($verified?->id)->toBe($customer->id);
+
+    // Mode WAHA asli -> dev_otp TIDAK PERNAH dikembalikan
+    config()->set('services.waha.driver', 'waha');
+    $customer2 = Customer::factory()->create(['phone' => '6281234560088']);
+    $realRes = app(CustomerPortalAuthService::class)->requestOtp($customer2->phone);
+    expect($realRes['sent'])->toBeTrue()
+        ->and($realRes)->not->toHaveKey('dev_otp');
+});

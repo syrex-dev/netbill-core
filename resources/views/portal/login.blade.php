@@ -137,11 +137,20 @@
 
         @if ($otpRequested)
             <div class="divider"></div>
+            @if (! empty($isSimulation) && ! empty($devOtp))
+                <div class="alert alert-info">
+                    Simulasi lokal (WAHA fake) — kode OTP: <strong style="font-family: ui-monospace, monospace; letter-spacing: 0.12em;">{{ $devOtp }}</strong>
+                </div>
+            @elseif (! empty($isSimulation))
+                <div class="alert alert-error">
+                    Simulasi lokal: nomor ini belum terdaftar sebagai pelanggan aktif/isolir (contoh demo: <code>081234560001</code>).
+                </div>
+            @endif
             <form method="POST" action="{{ route('portal.verify-otp') }}">
                 @csrf
                 <input type="hidden" name="phone" value="{{ old('phone', $phone) }}">
                 <label for="code">Kode OTP (6 digit)</label>
-                <input id="code" class="otp-input" name="code" type="text" inputmode="numeric" maxlength="6" placeholder="123456" required autocomplete="one-time-code">
+                <input id="code" class="otp-input" name="code" type="text" inputmode="numeric" maxlength="6" value="{{ ! empty($isSimulation) ? ($devOtp ?? '') : '' }}" placeholder="123456" required autocomplete="one-time-code">
                 <button type="submit">Verifikasi &amp; Masuk</button>
             </form>
         @endif
