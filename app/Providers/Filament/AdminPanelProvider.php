@@ -39,6 +39,13 @@ class AdminPanelProvider extends PanelProvider
                 PanelsRenderHook::HEAD_END,
                 fn (): HtmlString => new HtmlString(
                     '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=3" />'
+                    .'<link rel="stylesheet" href="'.asset('css/tantricell-select.css').'?v=1" />'
+                ),
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): HtmlString => new HtmlString(
+                    '<script src="'.asset('js/tantricell-select.js').'?v=1" defer></script>'
                 ),
             )
             ->userMenuItems([

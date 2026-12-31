@@ -1,0 +1,277 @@
+/* ==========================================================================
+   TantriCell Custom Modern Dropdown (.tc-select)
+   Zero dependencies, full light & dark mode, Livewire compatible.
+   ========================================================================== */
+
+:root {
+    --tcs-bg: #ffffff;
+    --tcs-panel-bg: #ffffff;
+    --tcs-border: #cbd5e1;
+    --tcs-border-hover: #94a3b8;
+    --tcs-primary: #0284c7;
+    --tcs-primary-soft: #e0f2fe;
+    --tcs-primary-text: #0369a1;
+    --tcs-text: #0f172a;
+    --tcs-text-muted: #64748b;
+    --tcs-hover: #f1f5f9;
+    --tcs-shadow: 0 14px 34px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.dark {
+    --tcs-bg: #111827;
+    --tcs-panel-bg: #1e293b;
+    --tcs-border: #475569;
+    --tcs-border-hover: #64748b;
+    --tcs-primary: #38bdf8;
+    --tcs-primary-soft: rgba(56, 189, 248, 0.18);
+    --tcs-primary-text: #bae6fd;
+    --tcs-text: #f1f5f9;
+    --tcs-text-muted: #94a3b8;
+    --tcs-hover: #334155;
+    --tcs-shadow: 0 18px 38px rgba(0, 0, 0, 0.5), 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+@media (prefers-color-scheme: dark) {
+    .tc-standalone {
+        --tcs-bg: #0f172a;
+        --tcs-panel-bg: #1e293b;
+        --tcs-border: #475569;
+        --tcs-border-hover: #64748b;
+        --tcs-primary: #38bdf8;
+        --tcs-primary-soft: rgba(56, 189, 248, 0.18);
+        --tcs-primary-text: #bae6fd;
+        --tcs-text: #f1f5f9;
+        --tcs-text-muted: #94a3b8;
+        --tcs-hover: #334155;
+        --tcs-shadow: 0 18px 38px rgba(0, 0, 0, 0.5), 0 2px 10px rgba(0, 0, 0, 0.3);
+    }
+}
+
+.tc-select-native-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+    pointer-events: none !important;
+}
+
+.tc-select {
+    position: relative;
+    display: block;
+    width: 100%;
+    font-family: inherit;
+}
+
+.tc-select.tc-select-inline {
+    display: inline-block;
+    width: auto;
+    min-width: 72px;
+}
+
+.tc-select-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 2.35rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.3;
+    font-weight: 500;
+    text-align: left;
+    color: var(--tcs-text);
+    background-color: var(--tcs-bg);
+    border: 1px solid var(--tcs-border);
+    border-radius: 0.65rem;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    box-sizing: border-box;
+}
+
+.tc-select-trigger:hover:not(:disabled) {
+    border-color: var(--tcs-border-hover);
+}
+
+.tc-select.is-open .tc-select-trigger,
+.tc-select-trigger:focus {
+    outline: none;
+    border-color: var(--tcs-primary);
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.18);
+}
+
+.tc-select-trigger:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.tc-select-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tc-select-chevron {
+    flex: 0 0 auto;
+    width: 1rem;
+    height: 1rem;
+    color: var(--tcs-text-muted);
+    transition: transform 0.18s ease, color 0.18s ease;
+}
+
+.tc-select.is-open .tc-select-chevron {
+    transform: rotate(180deg);
+    color: var(--tcs-primary);
+}
+
+/* Floating portal menu rendered on <body> so overflow:hidden never clips it */
+.tc-select-menu {
+    position: fixed;
+    z-index: 99999;
+    min-width: 160px;
+    background-color: var(--tcs-panel-bg);
+    border: 1px solid var(--tcs-border);
+    border-radius: 0.78rem;
+    box-shadow: var(--tcs-shadow);
+    padding: 0.35rem;
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+    transition: opacity 0.14s ease, transform 0.14s ease;
+    box-sizing: border-box;
+}
+
+.tc-select-menu.is-up {
+    transform: translateY(4px) scale(0.985);
+}
+
+.tc-select-menu.is-visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+.tc-select-search-wrap {
+    padding: 0.15rem 0.15rem 0.4rem;
+    border-bottom: 1px solid var(--tcs-hover);
+    margin-bottom: 0.25rem;
+}
+
+.tc-select-search {
+    display: block;
+    width: 100%;
+    padding: 0.42rem 0.65rem;
+    font-size: 0.82rem;
+    color: var(--tcs-text);
+    background-color: var(--tcs-bg);
+    border: 1px solid var(--tcs-border);
+    border-radius: 0.5rem;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.tc-select-search:focus {
+    border-color: var(--tcs-primary);
+    box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.16);
+}
+
+.tc-select-list {
+    max-height: 256px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tc-select-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.tc-select-list::-webkit-scrollbar-thumb {
+    background-color: var(--tcs-border);
+    border-radius: 9999px;
+}
+
+.tc-select-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.52rem 0.72rem;
+    font-size: 0.84rem;
+    line-height: 1.3;
+    color: var(--tcs-text);
+    border-radius: 0.52rem;
+    cursor: pointer;
+    transition: background-color 0.1s ease, color 0.1s ease;
+    user-select: none;
+}
+
+.tc-select-option:hover:not(.is-disabled),
+.tc-select-option.is-active:not(.is-disabled) {
+    background-color: var(--tcs-hover);
+}
+
+.tc-select-option.is-selected {
+    background-color: var(--tcs-primary-soft);
+    color: var(--tcs-primary-text);
+    font-weight: 600;
+}
+
+.tc-select-option.is-disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.tc-select-option-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    word-break: break-word;
+}
+
+.tc-select-check {
+    flex: 0 0 auto;
+    width: 0.95rem;
+    height: 0.95rem;
+    color: var(--tcs-primary);
+}
+
+.tc-select-empty {
+    padding: 0.75rem;
+    font-size: 0.8rem;
+    color: var(--tcs-text-muted);
+    text-align: center;
+}
+
+/* Smooth rounded styling for Filament's own non-native select popovers */
+.fi-select-input-btn {
+    border-radius: 0.65rem !important;
+}
+
+.fi-select-input-options-ctn {
+    border-radius: 0.78rem !important;
+    box-shadow: var(--tcs-shadow) !important;
+}
+
+.fi-select-input-option {
+    border-radius: 0.5rem !important;
+    margin: 2px 4px !important;
+}
+
+/* Hide OS native arrow on any unenhanced fallback select */
+select:not(.tc-select-native-hidden) {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.65rem center;
+    background-size: 1rem 1rem;
+    padding-right: 2.2rem !important;
+}

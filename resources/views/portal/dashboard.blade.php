@@ -40,8 +40,9 @@
             input, select, textarea { background: #0f172a; border-color: #475569; color: #f8fafc; }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/tantricell-select.css') }}?v=1">
 </head>
-<body>
+<body class="tc-standalone">
     <div class="wrap">
         <div class="header">
             <div>
@@ -270,5 +271,6 @@
             </div>
         </div>
     </div>
+    <script src="{{ asset('js/tantricell-select.js') }}?v=1" defer></script>
 </body>
 </html>

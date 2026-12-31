@@ -28,8 +28,9 @@
             button.ghost { background: #334155; color: #f1f5f9; }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/tantricell-select.css') }}?v=1">
 </head>
-<body>
+<body class="tc-standalone">
     <div class="card">
         <div class="top">
             <h1>Daftar Pasang WiFi {{ $businessName }}</h1>
@@ -104,5 +105,6 @@
             });
         }
     </script>
+    <script src="{{ asset('js/tantricell-select.js') }}?v=1" defer></script>
 </body>
 </html>
