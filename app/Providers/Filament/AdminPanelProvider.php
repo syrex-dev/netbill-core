@@ -38,7 +38,7 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): HtmlString => new HtmlString(
-                    '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=7" />'
+                    '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=8" />'
                     .'<link rel="stylesheet" href="'.asset('css/tantricell-select.css').'?v=1" />'
                 ),
             )

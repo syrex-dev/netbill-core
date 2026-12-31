@@ -87,6 +87,7 @@ class RoleResource extends Resource
                 ->columnSpanFull()
                 ->components([
                     Grid::make(['default' => 1, 'md' => 2, 'xl' => 4])
+                        ->extraAttributes(['class' => 'tc-rbac-grid'])
                         ->schema($permissionSections),
                 ]),
         ]);

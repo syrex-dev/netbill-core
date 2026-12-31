@@ -378,9 +378,46 @@
     font-weight: 500;
 }
 
-/* Equal-height RBAC module cards */
-.fi-sc-grid > .fi-grid-col > .fi-section {
-    height: 100%;
+/* Equal-height symmetric RBAC module cards */
+.tc-rbac-grid {
+    align-items: stretch !important;
+}
+
+.tc-rbac-grid > .fi-grid-col {
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+.tc-rbac-grid > .fi-grid-col > .fi-sc-section,
+.tc-rbac-grid > .fi-grid-col > .fi-sc-component,
+.tc-rbac-grid > .fi-grid-col .fi-section {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    height: 100% !important;
+}
+
+.tc-rbac-grid .fi-section-content-ctn {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+}
+
+.tc-rbac-grid .fi-section-content {
+    flex: 1 1 auto !important;
+}
+
+.tc-rbac-grid .fi-section-header {
+    padding-bottom: 0.6rem !important;
+}
+
+.tc-rbac-grid .fi-section-header-heading {
+    font-size: 0.9rem !important;
+    font-weight: 700 !important;
+}
+
+.tc-rbac-grid .fi-fo-checkbox-list-option-label {
+    padding: 0.36rem 0.45rem !important;
 }
 
 /* ---------- Clean Tables inside Custom Filament Sections ---------- */

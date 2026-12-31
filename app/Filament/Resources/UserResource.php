@@ -154,6 +154,7 @@ class UserResource extends Resource
                 ->collapsible()
                 ->components([
                     Grid::make(['default' => 1, 'md' => 2, 'xl' => 4])
+                        ->extraAttributes(['class' => 'tc-rbac-grid'])
                         ->schema($directPermSections),
                 ]),
         ]);

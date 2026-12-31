@@ -46,14 +46,6 @@ class PermissionCatalog
                     'whatsapp.manage' => 'Kelola koneksi & scan QR WAHA',
                 ],
             ],
-            'operations' => [
-                'label' => 'Operasional & Perangkat',
-                'description' => 'Akses penanganan tiket gangguan dan inventaris perangkat.',
-                'permissions' => [
-                    'tickets.manage' => 'Kelola tiket gangguan',
-                    'devices.manage' => 'Kelola inventaris & peminjaman perangkat',
-                ],
-            ],
             'reports' => [
                 'label' => 'Keuangan & Laporan',
                 'description' => 'Akses pengeluaran, laporan laba rugi, tunggakan, dan setoran.',
@@ -72,6 +64,14 @@ class PermissionCatalog
                     'areas.manage' => 'Kelola wilayah (tambah/ubah/hapus)',
                     'packages.view' => 'Lihat paket internet',
                     'packages.manage' => 'Kelola paket internet (tambah/ubah/hapus)',
+                ],
+            ],
+            'operations' => [
+                'label' => 'Operasional & Perangkat',
+                'description' => 'Akses penanganan tiket gangguan dan inventaris perangkat.',
+                'permissions' => [
+                    'tickets.manage' => 'Kelola tiket gangguan',
+                    'devices.manage' => 'Kelola inventaris & peminjaman perangkat',
                 ],
             ],
             'network' => [
