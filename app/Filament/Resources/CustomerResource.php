@@ -39,6 +39,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
 class CustomerResource extends Resource
@@ -60,7 +61,7 @@ class CustomerResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         $query = parent::getEloquentQuery()->with(['area', 'collector', 'package', 'router']);
-        $user = auth()->user();
+        $user = Auth::user();
 
         if (! $user) {
             return $query->whereRaw('1 = 0');
@@ -166,7 +167,7 @@ class CustomerResource extends Resource
                         ->native(false)
                         ->dehydrated(false)
                         ->live()
-                        ->visible(fn (): bool => auth()->user()?->can('routers.manage') ?? false)
+                        ->visible(fn (): bool => Auth::user()?->can('routers.manage') ?? false)
                         ->helperText('Menampilkan nama, profil, komentar, status online, dan terakhir putus. Password tidak pernah dibaca. Hanya menyimpan di web (router tidak diubah).')
                         ->options(function ($get, ?Customer $record): array {
                             $routerId = $get('router_id');
@@ -547,13 +548,13 @@ class CustomerResource extends Resource
 
                             return implode("\n", $lines);
                         })
-                        ->authorize(fn (Customer $record): bool => auth()->user()?->can('update', $record) ?? false)
+                        ->authorize(fn (Customer $record): bool => Auth::user()?->can('update', $record) ?? false)
                         ->visible(fn (Customer $record): bool => $record->status === CustomerStatus::Active
                             && ! $record->isolation_exempt
-                            && (auth()->user()?->can('customers.update') ?? false))
+                            && (Auth::user()?->can('customers.update') ?? false))
                         ->action(function (Customer $record): void {
-                            abort_unless(auth()->user()?->can('update', $record) ?? false, 403);
-                            $res = app(\App\Services\MikroTik\IsolationService::class)->isolateCustomer($record, auth()->user());
+                            abort_unless(Auth::user()?->can('update', $record) ?? false, 403);
+                            $res = app(\App\Services\MikroTik\IsolationService::class)->isolateCustomer($record, Auth::user());
                             Notification::make()
                                 ->title($res['success'] ? "Pelanggan {$record->name} diisolir" : 'Gagal isolir')
                                 ->body($res['message'])
@@ -565,12 +566,12 @@ class CustomerResource extends Resource
                         ->icon(Heroicon::OutlinedCheckCircle)
                         ->color('success')
                         ->requiresConfirmation()
-                        ->authorize(fn (Customer $record): bool => auth()->user()?->can('update', $record) ?? false)
+                        ->authorize(fn (Customer $record): bool => Auth::user()?->can('update', $record) ?? false)
                         ->visible(fn (Customer $record): bool => $record->status === CustomerStatus::Isolated
-                            && (auth()->user()?->can('customers.update') ?? false))
+                            && (Auth::user()?->can('customers.update') ?? false))
                         ->action(function (Customer $record): void {
-                            abort_unless(auth()->user()?->can('update', $record) ?? false, 403);
-                            $res = app(\App\Services\MikroTik\IsolationService::class)->unisolateCustomer($record, auth()->user());
+                            abort_unless(Auth::user()?->can('update', $record) ?? false, 403);
+                            $res = app(\App\Services\MikroTik\IsolationService::class)->unisolateCustomer($record, Auth::user());
                             Notification::make()
                                 ->title($res['success'] ? "Isolir {$record->name} dibuka" : 'Gagal buka isolir')
                                 ->body($res['message'])
@@ -581,9 +582,9 @@ class CustomerResource extends Resource
                         ->label('Sinkron Router')
                         ->icon(Heroicon::OutlinedArrowsRightLeft)
                         ->color('info')
-                        ->authorize(fn (): bool => auth()->user()?->can('routers.manage') ?? false)
+                        ->authorize(fn (): bool => Auth::user()?->can('routers.manage') ?? false)
                         ->visible(fn (Customer $record): bool => filled($record->pppoe_username)
-                            && (auth()->user()?->can('routers.manage') ?? false))
+                            && (Auth::user()?->can('routers.manage') ?? false))
                         ->form([
                             Select::make('sync_action')
                                 ->label('Aksi ke Router MikroTik')
@@ -598,8 +599,8 @@ class CustomerResource extends Resource
                         ])
                         ->requiresConfirmation()
                         ->action(function (Customer $record, array $data): void {
-                            abort_unless(auth()->user()?->can('routers.manage') ?? false, 403);
-                            \App\Jobs\SyncCustomerToRouterJob::dispatch($record->id, $data['sync_action'], auth()->id());
+                            abort_unless(Auth::user()?->can('routers.manage') ?? false, 403);
+                            \App\Jobs\SyncCustomerToRouterJob::dispatch($record->id, $data['sync_action'], Auth::id());
                             Notification::make()
                                 ->title("Sinkronisasi router untuk {$record->name} diantrekan")
                                 ->body('Hasil perintah dapat dipantau pada menu Log MikroTik.')
@@ -613,8 +614,8 @@ class CustomerResource extends Resource
                     BulkAction::make('change_status')
                         ->label('Ubah Status')
                         ->icon(Heroicon::OutlinedArrowPath)
-                        ->authorize(fn (): bool => auth()->user()?->can('customers.update') ?? false)
-                        ->visible(fn (): bool => auth()->user()?->can('customers.update') ?? false)
+                        ->authorize(fn (): bool => Auth::user()?->can('customers.update') ?? false)
+                        ->visible(fn (): bool => Auth::user()?->can('customers.update') ?? false)
                         ->form([
                             Select::make('status')
                                 ->label('Status Baru')
@@ -627,12 +628,12 @@ class CustomerResource extends Resource
                                 ->label('Antrekan sinkronisasi status ke router MikroTik')
                                 ->helperText('Secret pelanggan berhenti hanya dinonaktifkan, tidak dihapus. Hanya secret berpenanda TantriCell yang diproses.')
                                 ->default(false)
-                                ->visible(fn (): bool => auth()->user()?->can('routers.manage') ?? false),
+                                ->visible(fn (): bool => Auth::user()?->can('routers.manage') ?? false),
                         ])
                         ->action(function (Collection $records, array $data): void {
-                            abort_unless(auth()->user()?->can('customers.update') ?? false, 403);
+                            abort_unless(Auth::user()?->can('customers.update') ?? false, 403);
                             $status = CustomerStatus::from($data['status']);
-                            $shouldSync = (bool) ($data['sync_to_router'] ?? false) && (auth()->user()?->can('routers.manage') ?? false);
+                            $shouldSync = (bool) ($data['sync_to_router'] ?? false) && (Auth::user()?->can('routers.manage') ?? false);
                             $synced = 0;
 
                             $records->each(function (Customer $customer) use ($status, $data, $shouldSync, &$synced): void {
@@ -645,7 +646,7 @@ class CustomerResource extends Resource
 
                                 if ($shouldSync && filled($customer->pppoe_username)) {
                                     $action = $status === CustomerStatus::Stopped ? 'disable' : ($status === CustomerStatus::Active ? 'enable' : 'update_profile');
-                                    \App\Jobs\SyncCustomerToRouterJob::dispatch($customer->id, $action, auth()->id());
+                                    \App\Jobs\SyncCustomerToRouterJob::dispatch($customer->id, $action, Auth::id());
                                     $synced++;
                                 }
                             });
@@ -661,8 +662,8 @@ class CustomerResource extends Resource
                     BulkAction::make('change_area')
                         ->label('Pindah Wilayah')
                         ->icon(Heroicon::OutlinedMapPin)
-                        ->authorize(fn (): bool => auth()->user()?->can('customers.update') ?? false)
-                        ->visible(fn (): bool => auth()->user()?->can('customers.update') ?? false)
+                        ->authorize(fn (): bool => Auth::user()?->can('customers.update') ?? false)
+                        ->visible(fn (): bool => Auth::user()?->can('customers.update') ?? false)
                         ->form([
                             Select::make('area_id')
                                 ->label('Wilayah Baru')
@@ -671,7 +672,7 @@ class CustomerResource extends Resource
                                 ->required(),
                         ])
                         ->action(function (Collection $records, array $data): void {
-                            abort_unless(auth()->user()?->can('customers.update') ?? false, 403);
+                            abort_unless(Auth::user()?->can('customers.update') ?? false, 403);
                             $records->each(function (Customer $customer) use ($data): void {
                                 $customer->update(['area_id' => $data['area_id']]);
                             });
@@ -686,8 +687,8 @@ class CustomerResource extends Resource
                     BulkAction::make('assign_collector')
                         ->label('Tugaskan Kolektor')
                         ->icon(Heroicon::OutlinedUserCircle)
-                        ->authorize(fn (): bool => auth()->user()?->can('customers.update') ?? false)
-                        ->visible(fn (): bool => auth()->user()?->can('customers.update') ?? false)
+                        ->authorize(fn (): bool => Auth::user()?->can('customers.update') ?? false)
+                        ->visible(fn (): bool => Auth::user()?->can('customers.update') ?? false)
                         ->form([
                             Select::make('collector_id')
                                 ->label('Kolektor Penagihan')
@@ -701,7 +702,7 @@ class CustomerResource extends Resource
                                 ->placeholder('Kosongkan (kembali ikuti wilayah)'),
                         ])
                         ->action(function (Collection $records, array $data): void {
-                            abort_unless(auth()->user()?->can('customers.update') ?? false, 403);
+                            abort_unless(Auth::user()?->can('customers.update') ?? false, 403);
                             $collectorId = ! empty($data['collector_id']) ? (int) $data['collector_id'] : null;
                             $records->each(function (Customer $customer) use ($collectorId): void {
                                 $customer->update(['collector_id' => $collectorId]);
@@ -719,8 +720,8 @@ class CustomerResource extends Resource
                     BulkAction::make('change_package')
                         ->label('Ubah Paket')
                         ->icon(Heroicon::OutlinedWifi)
-                        ->authorize(fn (): bool => auth()->user()?->can('customers.update') ?? false)
-                        ->visible(fn (): bool => auth()->user()?->can('customers.update') ?? false)
+                        ->authorize(fn (): bool => Auth::user()?->can('customers.update') ?? false)
+                        ->visible(fn (): bool => Auth::user()?->can('customers.update') ?? false)
                         ->form([
                             Select::make('package_id')
                                 ->label('Paket Baru')
@@ -731,18 +732,18 @@ class CustomerResource extends Resource
                                 ->label('Antrekan perubahan profil PPPoE ke router MikroTik')
                                 ->helperText('Hanya secret berpenanda TantriCell yang diubah.')
                                 ->default(false)
-                                ->visible(fn (): bool => auth()->user()?->can('routers.manage') ?? false),
+                                ->visible(fn (): bool => Auth::user()?->can('routers.manage') ?? false),
                         ])
                         ->action(function (Collection $records, array $data): void {
-                            abort_unless(auth()->user()?->can('customers.update') ?? false, 403);
-                            $shouldSync = (bool) ($data['sync_to_router'] ?? false) && (auth()->user()?->can('routers.manage') ?? false);
+                            abort_unless(Auth::user()?->can('customers.update') ?? false, 403);
+                            $shouldSync = (bool) ($data['sync_to_router'] ?? false) && (Auth::user()?->can('routers.manage') ?? false);
                             $synced = 0;
 
                             $records->each(function (Customer $customer) use ($data, $shouldSync, &$synced): void {
                                 $customer->update(['package_id' => $data['package_id']]);
 
                                 if ($shouldSync && filled($customer->pppoe_username) && $customer->status === CustomerStatus::Active) {
-                                    \App\Jobs\SyncCustomerToRouterJob::dispatch($customer->id, 'update_profile', auth()->id());
+                                    \App\Jobs\SyncCustomerToRouterJob::dispatch($customer->id, 'update_profile', Auth::id());
                                     $synced++;
                                 }
                             });

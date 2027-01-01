@@ -28,6 +28,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Facades\Auth;
 use Throwable;
 
 class ViewCustomer extends ViewRecord
@@ -72,7 +73,7 @@ class ViewCustomer extends ViewRecord
                 ->label('Catat Bayar')
                 ->icon(Heroicon::OutlinedBanknotes)
                 ->color('primary')
-                ->visible(fn (): bool => auth()->user()?->can('payments.record') || auth()->user()?->can('payments.record_cash'))
+                ->visible(fn (): bool => Auth::user()?->can('payments.record') || Auth::user()?->can('payments.record_cash'))
                 ->form([
                     TextInput::make('amount')
                         ->label('Nominal Pembayaran (Rp)')
@@ -87,7 +88,7 @@ class ViewCustomer extends ViewRecord
                         ->required(),
                     Select::make('method')
                         ->label('Metode')
-                        ->options(fn (): array => auth()->user()?->isCollectorOnly()
+                        ->options(fn (): array => Auth::user()?->isCollectorOnly()
                             ? [PaymentMethod::Cash->value => PaymentMethod::Cash->label()]
                             : PaymentMethod::options())
                         ->default(PaymentMethod::Cash->value)
@@ -101,13 +102,13 @@ class ViewCustomer extends ViewRecord
                         ->rows(2),
                 ])
                 ->action(function (array $data) use ($record): void {
-                    abort_unless(auth()->user()?->can('payments.record') || auth()->user()?->can('payments.record_cash'), 403);
+                    abort_unless(Auth::user()?->can('payments.record') || Auth::user()?->can('payments.record_cash'), 403);
                     try {
                         $payment = app(PaymentService::class)->recordPayment(
                             customer: $record,
                             amount: (int) $data['amount'],
                             method: PaymentMethod::from($data['method']),
-                            receiver: auth()->user(),
+                            receiver: Auth::user(),
                             paidAt: $data['paid_at'] ? CarbonImmutable::parse($data['paid_at']) : now(),
                             notes: $data['notes'] ?? null,
                         );
@@ -136,7 +137,7 @@ class ViewCustomer extends ViewRecord
                 Action::make('create_ticket')
                     ->label('Buat Tiket Gangguan')
                     ->icon(Heroicon::OutlinedWrenchScrewdriver)
-                    ->visible(fn (): bool => auth()->user()?->can('tickets.manage') ?? false)
+                    ->visible(fn (): bool => Auth::user()?->can('tickets.manage') ?? false)
                     ->form([
                         Select::make('category')
                             ->label('Kategori')
@@ -163,7 +164,7 @@ class ViewCustomer extends ViewRecord
                             ->rows(3),
                     ])
                     ->action(function (array $data) use ($record): void {
-                        abort_unless(auth()->user()?->can('tickets.manage') ?? false, 403);
+                        abort_unless(Auth::user()?->can('tickets.manage') ?? false, 403);
                         $ticket = Ticket::query()->create([
                             'customer_id' => $record->id,
                             'category' => $data['category'],
@@ -171,7 +172,7 @@ class ViewCustomer extends ViewRecord
                             'status' => TicketStatus::Open,
                             'technician_id' => $data['technician_id'] ?? null,
                             'description' => trim((string) $data['description']),
-                            'created_by' => auth()->id(),
+                            'created_by' => Auth::id(),
                         ]);
                         Notification::make()
                             ->title("Tiket {$ticket->code} berhasil dibuat")
@@ -205,13 +206,13 @@ class ViewCustomer extends ViewRecord
 
                         return implode("\n", $lines);
                     })
-                    ->authorize(fn (): bool => auth()->user()?->can('update', $record) ?? false)
+                    ->authorize(fn (): bool => Auth::user()?->can('update', $record) ?? false)
                     ->visible(fn (): bool => $record->status === CustomerStatus::Active
                         && ! $record->isolation_exempt
-                        && (auth()->user()?->can('customers.update') ?? false))
+                        && (Auth::user()?->can('customers.update') ?? false))
                     ->action(function () use ($record): void {
-                        abort_unless(auth()->user()?->can('update', $record) ?? false, 403);
-                        $res = app(IsolationService::class)->isolateCustomer($record, auth()->user());
+                        abort_unless(Auth::user()?->can('update', $record) ?? false, 403);
+                        $res = app(IsolationService::class)->isolateCustomer($record, Auth::user());
                         $this->record->refresh();
                         Notification::make()
                             ->title($res['success'] ? "Pelanggan {$record->name} diisolir" : 'Gagal isolir')
@@ -225,12 +226,12 @@ class ViewCustomer extends ViewRecord
                     ->icon(Heroicon::OutlinedCheckCircle)
                     ->color('success')
                     ->requiresConfirmation()
-                    ->authorize(fn (): bool => auth()->user()?->can('update', $record) ?? false)
+                    ->authorize(fn (): bool => Auth::user()?->can('update', $record) ?? false)
                     ->visible(fn (): bool => $record->status === CustomerStatus::Isolated
-                        && (auth()->user()?->can('customers.update') ?? false))
+                        && (Auth::user()?->can('customers.update') ?? false))
                     ->action(function () use ($record): void {
-                        abort_unless(auth()->user()?->can('update', $record) ?? false, 403);
-                        $res = app(IsolationService::class)->unisolateCustomer($record, auth()->user());
+                        abort_unless(Auth::user()?->can('update', $record) ?? false, 403);
+                        $res = app(IsolationService::class)->unisolateCustomer($record, Auth::user());
                         $this->record->refresh();
                         Notification::make()
                             ->title($res['success'] ? "Isolir {$record->name} dibuka" : 'Gagal buka isolir')
@@ -243,7 +244,7 @@ class ViewCustomer extends ViewRecord
                     ->label(fn (): string => filled($record->pppoe_username) ? 'Ganti Secret PPPoE' : 'Hubungkan Secret PPPoE')
                     ->icon(Heroicon::OutlinedLink)
                     ->color('info')
-                    ->visible(fn (): bool => auth()->user()?->can('routers.manage') ?? false)
+                    ->visible(fn (): bool => Auth::user()?->can('routers.manage') ?? false)
                     ->modalHeading(fn (): string => "Hubungkan Secret PPPoE - {$record->name}")
                     ->modalDescription('Hanya menyimpan hubungan di database web. Tidak mengubah router dan tidak membaca/menyimpan password secret.')
                     ->form([
@@ -285,7 +286,7 @@ class ViewCustomer extends ViewRecord
                             ->required(),
                     ])
                     ->action(function (array $data) use ($record): void {
-                        abort_unless(auth()->user()?->can('routers.manage') ?? false, 403);
+                        abort_unless(Auth::user()?->can('routers.manage') ?? false, 403);
                         $router = \App\Models\Router::query()->find((int) $data['router_id']);
                         if (! $router) {
                             Notification::make()->title('Router tidak ditemukan')->danger()->send();
@@ -313,9 +314,9 @@ class ViewCustomer extends ViewRecord
                     ->requiresConfirmation()
                     ->modalHeading(fn (): string => "Lepas Secret '{$record->pppoe_username}'?")
                     ->modalDescription("Hubungan antara {$record->name} dan secret '{$record->pppoe_username}' hanya dilepas di web. Data pelanggan dan secret di router tidak dihapus/diubah.")
-                    ->visible(fn (): bool => filled($record->pppoe_username) && (auth()->user()?->can('routers.manage') ?? false))
+                    ->visible(fn (): bool => filled($record->pppoe_username) && (Auth::user()?->can('routers.manage') ?? false))
                     ->action(function () use ($record): void {
-                        abort_unless(auth()->user()?->can('routers.manage') ?? false, 403);
+                        abort_unless(Auth::user()?->can('routers.manage') ?? false, 403);
                         $res = app(\App\Services\MikroTik\CustomerRouterSyncService::class)->unlinkSecret($record);
                         $this->record->refresh();
                         Notification::make()
@@ -329,9 +330,9 @@ class ViewCustomer extends ViewRecord
                     ->label('Cek Status & Trafik Router')
                     ->icon(Heroicon::OutlinedSignal)
                     ->color('success')
-                    ->visible(fn (): bool => filled($record->pppoe_username) && $record->router_id !== null && (auth()->user()?->can('routers.manage') ?? false))
+                    ->visible(fn (): bool => filled($record->pppoe_username) && $record->router_id !== null && (Auth::user()?->can('routers.manage') ?? false))
                     ->action(function () use ($record): void {
-                        abort_unless(auth()->user()?->can('routers.manage') ?? false, 403);
+                        abort_unless(Auth::user()?->can('routers.manage') ?? false, 403);
                         $res = app(\App\Services\MikroTik\CustomerRouterSyncService::class)->refreshCustomerLiveStatus($record);
                         $this->record->refresh();
                         Notification::make()
@@ -345,7 +346,7 @@ class ViewCustomer extends ViewRecord
                     ->label('Sinkron ke Router')
                     ->icon(Heroicon::OutlinedArrowsRightLeft)
                     ->color('info')
-                    ->visible(fn (): bool => filled($record->pppoe_username) && (auth()->user()?->can('routers.manage') ?? false))
+                    ->visible(fn (): bool => filled($record->pppoe_username) && (Auth::user()?->can('routers.manage') ?? false))
                     ->form([
                         Select::make('sync_action')
                             ->label('Aksi ke Router MikroTik')
@@ -360,8 +361,8 @@ class ViewCustomer extends ViewRecord
                     ])
                     ->requiresConfirmation()
                     ->action(function (array $data) use ($record): void {
-                        abort_unless(auth()->user()?->can('routers.manage') ?? false, 403);
-                        SyncCustomerToRouterJob::dispatch($record->id, $data['sync_action'], auth()->id());
+                        abort_unless(Auth::user()?->can('routers.manage') ?? false, 403);
+                        SyncCustomerToRouterJob::dispatch($record->id, $data['sync_action'], Auth::id());
                         Notification::make()
                             ->title('Perintah sinkronisasi router diantrekan')
                             ->success()
@@ -378,13 +379,13 @@ class ViewCustomer extends ViewRecord
                     ->label('Cocokkan Secret')
                     ->icon(Heroicon::OutlinedLink)
                     ->url(fn (): string => \App\Filament\Pages\MatchSecretsPage::getUrl($record->router_id ? ['router' => $record->router_id] : []))
-                    ->visible(fn (): bool => auth()->user()?->can('routers.manage') ?? false),
+                    ->visible(fn (): bool => Auth::user()?->can('routers.manage') ?? false),
 
                 Action::make('open_monitoring')
                     ->label('Monitoring Router')
                     ->icon(Heroicon::OutlinedChartBarSquare)
                     ->url(fn (): string => RouterMonitoringPage::getUrl($record->router_id ? ['router' => $record->router_id] : []))
-                    ->visible(fn (): bool => auth()->user()?->can('routers.manage') ?? false),
+                    ->visible(fn (): bool => Auth::user()?->can('routers.manage') ?? false),
             ])
                 ->label('Aksi')
                 ->icon(Heroicon::OutlinedEllipsisVertical)

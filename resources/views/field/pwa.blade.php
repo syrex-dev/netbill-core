@@ -2388,7 +2388,7 @@
                     <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px;">
                         <div style="background: var(--bg-soft, #f8fafc); border: 1px solid var(--line, #e2e8f0); border-radius: 10px; padding: 8px 10px;">
                             <div style="font-size: 10.5px; color: var(--muted);">Belum Disetor</div>
-                            <div style="font-size: 13.5px; font-weight: 800; color: {{ $depositSummary['cash_on_hand'] > 0 ? '#d97706' : 'var(--ok)' }};">{{ \App\Support\Money::formatRupiah($depositSummary['cash_on_hand']) }}</div>
+                            <div @style(['font-size: 13.5px', 'font-weight: 800', 'color: '.($depositSummary['cash_on_hand'] > 0 ? '#d97706' : 'var(--ok)')])>{{ \App\Support\Money::formatRupiah($depositSummary['cash_on_hand']) }}</div>
                         </div>
                         <div style="background: var(--bg-soft, #f8fafc); border: 1px solid var(--line, #e2e8f0); border-radius: 10px; padding: 8px 10px;">
                             <div style="font-size: 10.5px; color: var(--muted);">Menunggu</div>
@@ -3295,6 +3295,7 @@
         </div>
     @endif
 
+    <textarea id="baseShareTextStore" hidden>{{ $paymentShareText }}</textarea>
     <x-tc-toast />
     <script src="{{ asset('js/tantricell-select.js') }}?v=4" defer></script>
 
@@ -3500,7 +3501,8 @@
             const transferCustLabel = document.getElementById('transferCustLabel');
             const transferAmtLabel = document.getElementById('transferAmtLabel');
             const transferSendWaBtn = document.getElementById('transferSendWaBtn');
-            const baseShareText = @json($paymentShareText);
+            const baseShareTextEl = document.getElementById('baseShareTextStore');
+            const baseShareText = baseShareTextEl ? baseShareTextEl.value : '';
             let selectedDue = 0;
             let selectedPhone = '';
             let selectedName = '';
