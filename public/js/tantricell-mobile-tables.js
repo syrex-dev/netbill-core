@@ -26,6 +26,7 @@
         table.querySelectorAll('tbody tr.fi-ta-row').forEach((row) => {
             const cells = Array.from(row.children);
             const hasSelection = cells.some((c) => c.classList.contains('fi-ta-selection-cell'));
+            let primaryAssigned = false;
 
             cells.forEach((td, idx) => {
                 if (td.classList.contains('fi-ta-selection-cell')) {
@@ -36,14 +37,29 @@
                 if (td.querySelector('.fi-ta-actions')) {
                     if (td.dataset.tcActions !== '1') td.dataset.tcActions = '1';
                     if (td.hasAttribute('data-tc-label')) td.removeAttribute('data-tc-label');
+                    if (td.hasAttribute('data-tc-primary')) td.removeAttribute('data-tc-primary');
                     return;
                 }
 
                 const label = headers[idx] || '';
                 if (label !== '') {
                     if (td.dataset.tcLabel !== label) td.dataset.tcLabel = label;
-                } else if (td.hasAttribute('data-tc-label')) {
-                    td.removeAttribute('data-tc-label');
+
+                    if (!primaryAssigned) {
+                        if (td.dataset.tcPrimary !== '1') td.dataset.tcPrimary = '1';
+                        primaryAssigned = true;
+                    } else if (td.hasAttribute('data-tc-primary')) {
+                        td.removeAttribute('data-tc-primary');
+                    }
+
+                    if (label.toLowerCase() === 'status') {
+                        if (td.dataset.tcStatus !== '1') td.dataset.tcStatus = '1';
+                    } else if (td.hasAttribute('data-tc-status')) {
+                        td.removeAttribute('data-tc-status');
+                    }
+                } else {
+                    if (td.hasAttribute('data-tc-label')) td.removeAttribute('data-tc-label');
+                    if (td.hasAttribute('data-tc-primary')) td.removeAttribute('data-tc-primary');
                 }
             });
 
