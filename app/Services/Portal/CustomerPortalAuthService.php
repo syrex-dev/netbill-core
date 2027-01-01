@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\CustomerPortalOtp;
 use App\Models\Setting;
 use App\Support\PhoneNormalizer;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Throwable;
 
@@ -18,6 +19,8 @@ class CustomerPortalAuthService
     public const MAX_ATTEMPTS = 5;
 
     public const RESEND_COOLDOWN_SECONDS = 60;
+
+    public const MAX_DAILY_REQUESTS = 5;
 
     public function __construct(
         private readonly WhatsAppGateway $whatsapp,
@@ -51,6 +54,13 @@ class CustomerPortalAuthService
 
         $genericMessage = 'Jika nomor WhatsApp terdaftar, kode OTP 6 digit telah dikirim. Berlaku 5 menit.';
 
+        // Terapkan cooldown di cache untuk SEMUA nomor (terdaftar maupun tidak) agar tidak bisa ditebak
+        $cooldownKey = "portal_otp_cd:{$phone}";
+        if (Cache::has($cooldownKey)) {
+            return ['sent' => true, 'message' => $genericMessage];
+        }
+        Cache::put($cooldownKey, true, now()->addSeconds(self::RESEND_COOLDOWN_SECONDS));
+
         $customer = Customer::query()
             ->where('phone', $phone)
             ->whereIn('status', [CustomerStatus::Active->value, CustomerStatus::Isolated->value])
@@ -61,17 +71,23 @@ class CustomerPortalAuthService
             return ['sent' => true, 'message' => $genericMessage];
         }
 
+        // Batasi permintaan OTP harian per nomor (maks 5 kali/hari) tanpa membocorkan status nomor
+        $dailyCount = CustomerPortalOtp::query()
+            ->where('phone', $phone)
+            ->where('created_at', '>=', now()->startOfDay())
+            ->count();
+
+        if ($dailyCount >= self::MAX_DAILY_REQUESTS) {
+            return ['sent' => true, 'message' => $genericMessage];
+        }
+
         $recent = CustomerPortalOtp::query()
             ->where('phone', $phone)
             ->where('created_at', '>=', now()->subSeconds(self::RESEND_COOLDOWN_SECONDS))
             ->exists();
 
         if ($recent) {
-            return [
-                'sent' => false,
-                'cooldown' => true,
-                'message' => 'Mohon tunggu 1 menit sebelum meminta kode OTP baru.',
-            ];
+            return ['sent' => true, 'message' => $genericMessage];
         }
 
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);

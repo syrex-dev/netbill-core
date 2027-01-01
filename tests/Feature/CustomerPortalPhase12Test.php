@@ -74,10 +74,12 @@ test('portal OTP hides phone existence, hashes OTP, enforces cooldown and max at
     expect($otpRecord->code_hash)->not->toBe($plainOtp)
         ->and(Hash::check($plainOtp, $otpRecord->code_hash))->toBeTrue();
 
-    // Resend within 60s hits cooldown
+    // Resend within 60s returns same generic message without sending a second WA or leaking existence (T6)
     $again = $auth->requestOtp('081234567890');
-    expect($again['sent'])->toBeFalse()
-        ->and($again['cooldown'])->toBeTrue();
+    expect($again['sent'])->toBeTrue()
+        ->and($again['message'])->toBe($reg['message'])
+        ->and($this->fakeWa->sentMessages)->toHaveCount(1)
+        ->and(CustomerPortalOtp::query()->where('customer_id', $customer->id)->count())->toBe(1);
 
     // 5 wrong attempts lock the OTP
     for ($i = 0; $i < 5; $i++) {

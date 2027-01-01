@@ -248,3 +248,65 @@ test('T5: /lapangan computes exact totals across all customers and uses server-s
     expect($pagedResponse->viewData('allMyCustomers')->count())->toBeLessThanOrEqual(25)
         ->and($pagedResponse->viewData('unpaidCustomers')->count())->toBeLessThanOrEqual(25);
 });
+
+test('T6: OTP request gives identical response during cooldown for registered and unregistered phones and enforces daily cap', function () {
+    $pkg = Package::factory()->create();
+    Customer::factory()->create([
+        'phone' => '081234567890',
+        'package_id' => $pkg->id,
+        'status' => CustomerStatus::Active,
+    ]);
+
+    $auth = app(\App\Services\Portal\CustomerPortalAuthService::class);
+
+    // 1. Cooldown tidak boleh membedakan nomor terdaftar vs tidak terdaftar
+    $regFirst = $auth->requestOtp('081234567890');
+    $regSecond = $auth->requestOtp('081234567890');
+
+    $unregFirst = $auth->requestOtp('081299999999');
+    $unregSecond = $auth->requestOtp('081299999999');
+
+    expect($regFirst['sent'])->toBeTrue()
+        ->and($regSecond['sent'])->toBe($unregSecond['sent'])
+        ->and($regSecond['message'])->toBe($unregSecond['message'])
+        ->and($regSecond)->not->toHaveKey('cooldown')
+        ->and($unregFirst['sent'])->toBeTrue();
+
+    // 2. Batas harian OTP per nomor (maks 5 per hari)
+    $phone = '081255551111';
+    Customer::factory()->create([
+        'phone' => $phone,
+        'package_id' => $pkg->id,
+        'status' => CustomerStatus::Active,
+    ]);
+
+    for ($i = 0; $i < 5; $i++) {
+        \Illuminate\Support\Facades\Cache::forget('portal_otp_cd:6281255551111');
+        \App\Models\CustomerPortalOtp::query()
+            ->where('phone', '6281255551111')
+            ->update(['created_at' => now()->subMinutes(10)]);
+        $auth->requestOtp($phone);
+    }
+
+    \Illuminate\Support\Facades\Cache::forget('portal_otp_cd:6281255551111');
+    \App\Models\CustomerPortalOtp::query()
+        ->where('phone', '6281255551111')
+        ->update(['created_at' => now()->subMinutes(10)]);
+    $sixth = $auth->requestOtp($phone);
+
+    // OTP ke-6 tetap mengembalikan pesan generik tetapi tidak membuat OTP baru di DB
+    expect($sixth['sent'])->toBeTrue()
+        ->and($sixth['message'])->toBe($regFirst['message'])
+        ->and(\App\Models\CustomerPortalOtp::query()->where('phone', '6281255551111')->count())->toBe(5);
+});
+
+test('T7: Permissions-Policy allows same-origin geolocation for /daftar and /lapangan GPS buttons', function () {
+    $response = $this->get('/daftar');
+    $response->assertSuccessful();
+    expect($response->headers->get('Permissions-Policy'))->toContain('geolocation=(self)');
+
+    $owner = aud2User(UserRole::Owner);
+    $fieldResponse = $this->actingAs($owner)->get('/lapangan');
+    $fieldResponse->assertSuccessful();
+    expect($fieldResponse->headers->get('Permissions-Policy'))->toContain('geolocation=(self)');
+});
