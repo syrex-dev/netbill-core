@@ -9,12 +9,14 @@ use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use App\Enums\UserRole;
 use App\Models\Area;
+use App\Models\CollectorDeposit;
 use App\Models\Customer;
 use App\Models\InstallationLead;
 use App\Models\Package;
 use App\Models\Payment;
 use App\Models\Setting;
 use App\Models\Ticket;
+use App\Services\Billing\CollectorDepositService;
 use App\Services\Billing\PaymentService;
 use App\Support\Money;
 use App\Support\PaymentChannels;
@@ -291,11 +293,34 @@ class FieldPwaController extends Controller
         $qrisInfo = PaymentChannels::qrisInfo();
         $paymentShareText = PaymentChannels::shareText($paymentChannels, $qrisInfo, $businessName);
 
+        $depositSummary = $canSeeBilling
+            ? app(CollectorDepositService::class)->cashSummary($user)
+            : [
+                'total_cash_collected' => 0,
+                'total_approved' => 0,
+                'total_pending' => 0,
+                'cash_on_hand' => 0,
+                'unsubmitted_cash' => 0,
+                'raw_balance' => 0,
+            ];
+
+        $myDeposits = $canSeeBilling
+            ? CollectorDeposit::query()
+                ->with(['receiver'])
+                ->where('collector_id', $user->id)
+                ->orderByDesc('deposited_at')
+                ->orderByDesc('id')
+                ->limit(15)
+                ->get()
+            : collect();
+
         return view('field.pwa', [
             'businessName' => $businessName,
             'paymentChannels' => $paymentChannels,
             'qrisInfo' => $qrisInfo,
             'paymentShareText' => $paymentShareText,
+            'depositSummary' => $depositSummary,
+            'myDeposits' => $myDeposits,
             'user' => $user,
             'firstName' => $firstName,
             'initials' => $initials,
@@ -429,6 +454,54 @@ class FieldPwaController extends Controller
         return redirect()
             ->to(route('field.pwa').'#daftar')
             ->with('status', "Pendaftaran {$lead->name} berhasil disimpan & diteruskan ke admin.");
+    }
+
+    public function submitDeposit(Request $request, CollectorDepositService $deposits): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $user && $user->is_active && ($user->can('payments.record') || $user->can('payments.record_cash') || $user->can('reports.own_deposit')),
+            403
+        );
+
+        $validated = $request->validate([
+            'amount' => ['required', 'integer', 'min:1'],
+            'method' => ['required', 'in:cash,transfer'],
+            'notes' => ['nullable', 'string', 'max:300'],
+            'proof' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:3072'],
+        ], [
+            'amount.required' => 'Nominal setoran wajib diisi.',
+            'amount.min' => 'Nominal setoran harus lebih dari Rp 0.',
+            'proof.image' => 'Bukti setoran harus berupa gambar (PNG/JPG/WEBP).',
+            'proof.max' => 'Ukuran bukti maksimal 3 MB.',
+        ]);
+
+        $proofPath = null;
+        if ($request->hasFile('proof')) {
+            $proofPath = $request->file('proof')->store('collector-deposits', 'local');
+        }
+
+        try {
+            $deposit = $deposits->submitByCollector(
+                collector: $user,
+                amount: (int) $validated['amount'],
+                method: (string) $validated['method'],
+                proofPath: $proofPath,
+                notes: isset($validated['notes']) ? trim($validated['notes']) : null,
+            );
+
+            return redirect()
+                ->to(route('field.pwa').'#setoran')
+                ->with('status', "Pengajuan setoran {$deposit->code} sebesar ".Money::formatRupiah($deposit->amount).' dikirim ke Owner/Admin.');
+        } catch (InvalidArgumentException $e) {
+            return redirect()
+                ->to(route('field.pwa').'#setoran')
+                ->withErrors(['deposit_amount' => $e->getMessage()]);
+        } catch (Throwable) {
+            return redirect()
+                ->to(route('field.pwa').'#setoran')
+                ->withErrors(['deposit_amount' => 'Gagal mengirim pengajuan setoran. Silakan coba lagi.']);
+        }
     }
 
     public function qrisImage(Request $request): BinaryFileResponse

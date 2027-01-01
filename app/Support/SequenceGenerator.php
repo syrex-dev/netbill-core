@@ -75,4 +75,12 @@ class SequenceGenerator
 
         return sprintf('VCH-%s-%04d', $ymd, self::next("voucher_batch:{$ymd}"));
     }
+
+    public static function nextCollectorDepositCode(?CarbonInterface $depositedAt = null): string
+    {
+        $dt = $depositedAt ?? now();
+        $ym = $dt->format('Ym');
+
+        return sprintf('STR/%s/%s/%04d', $dt->format('Y'), $dt->format('m'), self::next("collector_deposit:{$ym}"));
+    }
 }

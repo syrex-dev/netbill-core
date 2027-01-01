@@ -48,6 +48,10 @@ Route::post('/lapangan/payments', [FieldPwaController::class, 'recordCashPayment
     ->middleware(['auth', 'throttle:30,1'])
     ->name('field.pwa.payments');
 
+Route::post('/lapangan/deposits', [FieldPwaController::class, 'submitDeposit'])
+    ->middleware(['auth', 'throttle:20,1'])
+    ->name('field.pwa.deposits');
+
 Route::post('/lapangan/logout', [FieldPwaController::class, 'logout'])
     ->middleware('auth')
     ->name('field.pwa.logout');
@@ -100,6 +104,9 @@ Route::middleware(['auth'])->prefix('admin/downloads')->name('admin.downloads.')
 
     Route::get('/payment-proof/{payment}', [BillingDocumentController::class, 'downloadProof'])
         ->name('payment-proof');
+
+    Route::get('/collector-deposit-proof/{collectorDeposit}', [BillingDocumentController::class, 'downloadCollectorDepositProof'])
+        ->name('collector-deposit-proof');
 
     Route::get('/ticket-attachment/{attachment}', TicketAttachmentController::class)
         ->name('ticket-attachment');

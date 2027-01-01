@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Filament\Resources\CollectorDepositResource\Widgets;
+
+use App\Services\Billing\CollectorDepositService;
+use Filament\Widgets\Widget;
+
+class CollectorCashSummaryWidget extends Widget
+{
+    protected string $view = 'filament.widgets.collector-cash-summary';
+
+    protected static bool $isLazy = false;
+
+    protected int|string|array $columnSpan = 'full';
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        return [
+            'rows' => app(CollectorDepositService::class)->allCollectorsSummary(),
+        ];
+    }
+}

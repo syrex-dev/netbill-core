@@ -2377,6 +2377,72 @@
                     </div>
                 </div>
 
+                {{-- Posisi Kas & Serah Terima Setoran ke Owner/Admin --}}
+                <div class="card" style="margin-bottom: 14px;">
+                    <div class="card-top" style="margin-bottom: 8px;">
+                        <div>
+                            <div class="card-title">Setoran Kas ke Owner / Admin</div>
+                            <div class="card-sub">Catat saat Anda menyerahkan uang tunai atau transfer ke Owner/Admin. Jika tidak membawa HP, Admin/Owner dapat mencatat langsung.</div>
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px;">
+                        <div style="background: var(--bg-soft, #f8fafc); border: 1px solid var(--line, #e2e8f0); border-radius: 10px; padding: 8px 10px;">
+                            <div style="font-size: 10.5px; color: var(--muted);">Belum Disetor</div>
+                            <div style="font-size: 13.5px; font-weight: 800; color: {{ $depositSummary['cash_on_hand'] > 0 ? '#d97706' : 'var(--ok)' }};">{{ \App\Support\Money::formatRupiah($depositSummary['cash_on_hand']) }}</div>
+                        </div>
+                        <div style="background: var(--bg-soft, #f8fafc); border: 1px solid var(--line, #e2e8f0); border-radius: 10px; padding: 8px 10px;">
+                            <div style="font-size: 10.5px; color: var(--muted);">Menunggu</div>
+                            <div style="font-size: 13.5px; font-weight: 800;">{{ \App\Support\Money::formatRupiah($depositSummary['total_pending']) }}</div>
+                        </div>
+                        <div style="background: var(--bg-soft, #f8fafc); border: 1px solid var(--line, #e2e8f0); border-radius: 10px; padding: 8px 10px;">
+                            <div style="font-size: 10.5px; color: var(--muted);">Sudah Diterima</div>
+                            <div style="font-size: 13.5px; font-weight: 800; color: var(--ok);">{{ \App\Support\Money::formatRupiah($depositSummary['total_approved']) }}</div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-pay" style="width: 100%; justify-content: center;" id="openDepositBtn">
+                        Setor ke Owner / Admin
+                    </button>
+                </div>
+
+                @if ($myDeposits->isNotEmpty())
+                    <div class="sec-head">
+                        <h2>Riwayat Setoran ke Owner</h2>
+                    </div>
+                    <div class="stack grid-2" style="margin-bottom: 14px;">
+                        @foreach ($myDeposits as $dep)
+                            @php
+                                $depTone = match ($dep->status) {
+                                    \App\Enums\CollectorDepositStatus::Approved => 'st-ok',
+                                    \App\Enums\CollectorDepositStatus::Rejected => 'st-danger',
+                                    default => 'st-warn',
+                                };
+                            @endphp
+                            <article class="card">
+                                <div class="card-top">
+                                    <span class="code-pill">{{ $dep->code }}</span>
+                                    <span class="status-pill {{ $depTone }}">{{ $dep->status->shortLabel() }}</span>
+                                </div>
+                                <div class="card-top">
+                                    <div>
+                                        <div class="card-title">{{ \App\Support\Money::formatRupiah($dep->amount) }}</div>
+                                        <div class="card-sub">{{ $dep->methodLabel() }} · {{ $dep->sourceLabel() }}</div>
+                                    </div>
+                                    <span class="card-sub">{{ $dep->deposited_at?->translatedFormat('d M Y, H:i') }}</span>
+                                </div>
+                                @if ($dep->receiver)
+                                    <div class="card-sub">Diterima oleh: <strong>{{ $dep->receiver->name }}</strong></div>
+                                @endif
+                                @if ($dep->reject_reason)
+                                    <div class="card-sub" style="color: var(--danger);">Alasan ditolak: {{ $dep->reject_reason }}</div>
+                                @endif
+                                @if ($dep->notes)
+                                    <div class="card-sub">{{ $dep->notes }}</div>
+                                @endif
+                            </article>
+                        @endforeach
+                    </div>
+                @endif
+
                 <div class="sec-head">
                     <h2>Transaksi Tunai Terakhir</h2>
                     @if ($totalDue > 0)
@@ -3177,6 +3243,58 @@
         </div>
     </div>
 
+    {{-- Bottom Sheet: Ajukan Setoran Kas ke Owner / Admin --}}
+    @if ($canSeeBilling)
+        <div class="sheet-backdrop" id="depositSheet" role="dialog" aria-modal="true" aria-labelledby="depositSheetTitle">
+            <div class="sheet">
+                <div class="sheet-handle"></div>
+                <div class="sheet-head">
+                    <h3 id="depositSheetTitle">Setor Kas ke Owner / Admin</h3>
+                    <button type="button" class="sheet-close" id="depositSheetClose" aria-label="Tutup">&times;</button>
+                </div>
+                <div class="sheet-body">
+                    <form method="POST" action="{{ route('field.pwa.deposits') }}" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 12px;">
+                        @csrf
+                        <div style="font-size: 12px; color: var(--muted); background: var(--bg-soft, #f8fafc); border: 1px solid var(--line, #e2e8f0); border-radius: 10px; padding: 9px 11px;">
+                            Sisa kas belum diajukan: <strong>{{ \App\Support\Money::formatRupiah($depositSummary['unsubmitted_cash']) }}</strong>
+                        </div>
+                        <div>
+                            <label class="field-lbl" for="depositAmount">Nominal Setoran (Rp)</label>
+                            <input
+                                id="depositAmount"
+                                type="number"
+                                name="amount"
+                                min="1"
+                                required
+                                value="{{ $depositSummary['unsubmitted_cash'] > 0 ? $depositSummary['unsubmitted_cash'] : '' }}"
+                                placeholder="Masukkan nominal"
+                                class="field-input"
+                            />
+                        </div>
+                        <div>
+                            <label class="field-lbl" for="depositMethod">Metode Penyerahan</label>
+                            <select id="depositMethod" name="method" class="field-input">
+                                <option value="cash">Tunai (Serah Terima Langsung)</option>
+                                <option value="transfer">Transfer Bank / E-Wallet</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="field-lbl" for="depositProof">Foto Bukti (Opsional)</label>
+                            <input id="depositProof" type="file" name="proof" accept="image/png,image/jpeg,image/webp" class="field-input" />
+                        </div>
+                        <div>
+                            <label class="field-lbl" for="depositNotes">Catatan (Opsional)</label>
+                            <textarea id="depositNotes" name="notes" rows="2" placeholder="Contoh: Setoran tagihan RT 01-03" class="field-input"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-pay" style="width: 100%; justify-content: center;">
+                            Kirim Pengajuan Setoran
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    @endif
+
     <x-tc-toast />
     <script src="{{ asset('js/tantricell-select.js') }}?v=2" defer></script>
 
@@ -3317,6 +3435,22 @@
             if (notifSheet) {
                 notifSheet.addEventListener('click', (e) => {
                     if (e.target === notifSheet) notifSheet.classList.remove('is-open');
+                });
+            }
+
+            // Deposit Bottom Sheet
+            const depositSheet = document.getElementById('depositSheet');
+            const openDepositBtn = document.getElementById('openDepositBtn');
+            const depositSheetClose = document.getElementById('depositSheetClose');
+            if (openDepositBtn && depositSheet) {
+                openDepositBtn.addEventListener('click', () => depositSheet.classList.add('is-open'));
+            }
+            if (depositSheetClose && depositSheet) {
+                depositSheetClose.addEventListener('click', () => depositSheet.classList.remove('is-open'));
+            }
+            if (depositSheet) {
+                depositSheet.addEventListener('click', (e) => {
+                    if (e.target === depositSheet) depositSheet.classList.remove('is-open');
                 });
             }
             document.querySelectorAll('[data-notif-filter]').forEach((btn) => {
