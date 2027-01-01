@@ -127,6 +127,8 @@ test('owner dashboard renders executive summary, profit loss, action center, and
         ->assertSee('Tunggakan Terbesar')
         ->assertSee('Pak Menunggak')
         ->assertSee('class="tc-mab-badge"', false)
+        ->assertSee('class="tc-notif-btn"', false)
+        ->assertSee('class="tc-notif-badge"', false)
         ->assertSee('class="tc-mob-hub"', false)
         ->assertSee('tc-hub-sheet', false)
         ->assertSee('Operasional')

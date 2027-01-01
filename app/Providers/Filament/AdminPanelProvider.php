@@ -42,10 +42,14 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): HtmlString => new HtmlString(
-                    '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=26" />'
+                    '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=27" />'
                     .'<link rel="stylesheet" href="'.asset('css/tantricell-select.css').'?v=2" />'
                     .'<link rel="stylesheet" href="'.asset('css/tantricell-auth.css').'?v=3" />'
                 ),
+            )
+            ->renderHook(
+                PanelsRenderHook::USER_MENU_BEFORE,
+                fn (): string => view('filament.components.topbar-notifications')->render(),
             )
             ->renderHook(
                 PanelsRenderHook::TOPBAR_START,
