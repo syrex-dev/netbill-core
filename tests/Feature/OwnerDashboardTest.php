@@ -158,5 +158,11 @@ test('owner can access clickable profile page at /admin/profile', function () {
     $this->actingAs($owner)
         ->get('/admin/profile')
         ->assertSuccessful()
-        ->assertSee('Owner Profil');
+        ->assertSee('Owner Profil')
+        ->assertSee('Informasi Akun')
+        ->assertSee('Nomor WhatsApp')
+        ->assertSee('Keamanan &amp; Kata Sandi', false)
+        ->assertSee('Tema Tampilan')
+        ->assertSee('Akses penuh')
+        ->assertSee('Keluar dari Akun');
 });
