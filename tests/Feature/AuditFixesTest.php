@@ -186,6 +186,7 @@ test('AUD-06: failed WhatsApp send marks error and calls release on retryable at
         'status' => MessageStatus::Queued,
     ]);
 
+    /** @var SendWhatsAppMessageJob&\Mockery\MockInterface $job */
     $job = Mockery::mock(SendWhatsAppMessageJob::class, [$message->id])->makePartial();
     $job->shouldReceive('attempts')->andReturn(1);
     $job->shouldReceive('release')->once()->with(60);
