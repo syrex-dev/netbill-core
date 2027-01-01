@@ -60,6 +60,47 @@ test('ODP port capacity counts active and isolated customers only', function () 
         ->and($odp->available_ports)->toBe(6);
 });
 
+test('network map renders cleanly with populated ODP, customer, and lead GPS markers', function () {
+    $owner = p14User(UserRole::Owner);
+    $area = Area::factory()->create(['name' => 'Area Peta']);
+    $pkg = Package::factory()->create(['name' => 'Paket 20M']);
+    $odp = Odp::query()->create([
+        'code' => 'ODP-MAP-01',
+        'name' => 'ODP Uji Peta',
+        'area_id' => $area->id,
+        'total_ports' => 8,
+        'latitude' => -6.2234,
+        'longitude' => 106.8072,
+    ]);
+    Customer::factory()->create([
+        'name' => 'Pelanggan Peta',
+        'area_id' => $area->id,
+        'package_id' => $pkg->id,
+        'odp_id' => $odp->id,
+        'latitude' => -6.2236,
+        'longitude' => 106.8075,
+        'status' => CustomerStatus::Active,
+        'is_online' => true,
+    ]);
+    InstallationLead::query()->create([
+        'name' => 'Lead Peta',
+        'phone' => '081234560999',
+        'address' => 'Jl. Peta No. 1',
+        'area_id' => $area->id,
+        'package_id' => $pkg->id,
+        'latitude' => -6.2238,
+        'longitude' => 106.8078,
+        'status' => 'new',
+    ]);
+
+    $this->actingAs($owner)
+        ->get('/admin/network-map')
+        ->assertSuccessful()
+        ->assertSee('ODP-MAP-01')
+        ->assertSee('Pelanggan Peta')
+        ->assertSee('Lead Peta');
+});
+
 test('public registration creates lead and field pages enforce role access', function () {
     $owner = p14User(UserRole::Owner);
     $collector = p14User(UserRole::Collector);

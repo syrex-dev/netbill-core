@@ -81,7 +81,7 @@ class NetworkMapPage extends Page
                     'online' => $onlineCount,
                     'isolated' => $isolatedCount,
                     'notes' => $o->notes ?? '',
-                    'edit_url' => OdpResource::getUrl('edit', ['record' => $o->id]),
+                    'edit_url' => OdpResource::getUrl('index'),
                 ];
             })
             ->values()
