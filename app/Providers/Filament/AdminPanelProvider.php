@@ -42,7 +42,7 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): HtmlString => new HtmlString(
-                    '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=27" />'
+                    '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=28" />'
                     .'<link rel="stylesheet" href="'.asset('css/tantricell-select.css').'?v=2" />'
                     .'<link rel="stylesheet" href="'.asset('css/tantricell-auth.css').'?v=3" />'
                 ),
@@ -82,10 +82,6 @@ class AdminPanelProvider extends PanelProvider
                 ),
             )
             ->userMenuItems([
-                MenuItem::make()
-                    ->label('Mode Lapangan (HP)')
-                    ->url('/lapangan')
-                    ->icon(Heroicon::OutlinedDevicePhoneMobile),
                 MenuItem::make()
                     ->label('Form Daftar Baru')
                     ->url('/daftar', shouldOpenInNewTab: true)

@@ -134,7 +134,7 @@ test('owner dashboard renders executive summary, profit loss, action center, and
         ->assertSee('Operasional')
         ->assertSee('Keuangan')
         ->assertSee('Pengaturan')
-        ->assertSee('Lapangan')
+        ->assertDontSee('Mode Lapangan')
         ->assertSee('\u0022badge\u0022:\u00221\u0022', false)
         ->assertSee('/admin/reports');
 });

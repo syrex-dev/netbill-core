@@ -79,7 +79,6 @@
                 @if ($canRouters)
                     <a href="/admin/router-monitoring" class="tc-qa-btn">Router</a>
                 @endif
-                <a href="/lapangan" class="tc-qa-btn">Mode Lapangan</a>
             </div>
         </div>
 
