@@ -48,8 +48,9 @@ class DemoDataSeeder extends Seeder
             ['name' => 'MikroTik Utama (Simulasi)'],
             [
                 'host' => '192.168.88.1',
-                'port' => 8728,
-                'use_ssl' => false,
+                'port' => 8729,
+                'use_ssl' => true,
+                'verify_ssl' => true,
                 'username' => 'api-simulasi',
                 'password' => bin2hex(random_bytes(8)),
                 'isolation_profile' => 'isolir',

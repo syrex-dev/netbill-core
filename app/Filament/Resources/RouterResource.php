@@ -134,10 +134,10 @@ class RouterResource extends Resource
                                             : 'Peringatan: tanpa SSL, data login dikirim plaintext - hanya aman di dalam WireGuard.'),
                                     Toggle::make('verify_ssl')
                                         ->label('Verifikasi Ketat Sertifikat SSL')
-                                        ->default(false)
+                                        ->default(true)
                                         ->inline(false)
                                         ->visible(fn ($get): bool => (bool) ($get('use_ssl') ?? true))
-                                        ->helperText('Nonaktifkan bila memakai sertifikat self-signed bawaan MikroTik di dalam WireGuard.'),
+                                        ->helperText('Disarankan aktif. Hanya matikan sementara jika memakai sertifikat self-signed bawaan MikroTik di dalam WireGuard.'),
                                 ]),
 
                             Section::make('Integrasi PPPoE & Penanda Kepemilikan')

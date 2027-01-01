@@ -870,11 +870,11 @@ class MikroTikRouterGateway implements RouterGateway
             return $this->clients[$router->id];
         }
 
+        $verifySsl = (bool) $router->verify_ssl;
         $sslOptions = [
-            'verify_peer' => (bool) $router->verify_ssl,
-            'verify_peer_name' => (bool) $router->verify_ssl,
-            'allow_self_signed' => ! (bool) $router->verify_ssl,
-            'ciphers' => 'ADH:ALL',
+            'verify_peer' => $verifySsl,
+            'verify_peer_name' => $verifySsl,
+            'allow_self_signed' => ! $verifySsl,
         ];
 
         $config = new Config([

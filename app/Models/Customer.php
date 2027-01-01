@@ -36,6 +36,7 @@ class Customer extends Model
         'package_id',
         'router_id',
         'pppoe_username',
+        'pppoe_password',
         'original_pppoe_profile',
         'due_day',
         'status',
@@ -51,6 +52,10 @@ class Customer extends Model
         'auto_isolation_enabled',
         'broadcast_opt_out',
         'notes',
+    ];
+
+    protected $hidden = [
+        'pppoe_password',
     ];
 
     protected function casts(): array
@@ -69,6 +74,7 @@ class Customer extends Model
             'isolation_exempt' => 'boolean',
             'auto_isolation_enabled' => 'boolean',
             'broadcast_opt_out' => 'boolean',
+            'pppoe_password' => 'encrypted',
         ];
     }
 

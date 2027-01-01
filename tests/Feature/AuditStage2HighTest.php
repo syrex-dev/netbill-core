@@ -310,3 +310,75 @@ test('T7: Permissions-Policy allows same-origin geolocation for /daftar and /lap
     $fieldResponse->assertSuccessful();
     expect($fieldResponse->headers->get('Permissions-Policy'))->toContain('geolocation=(self)');
 });
+
+test('T8: MikroTik TLS defaults to encrypted port 8729 with verify_ssl enabled and never sets ADH:ALL cipher', function () {
+    $router = new Router([
+        'name' => 'RB5009 Baru',
+        'host' => '10.77.0.1',
+        'username' => 'api',
+        'password' => 'secret',
+    ]);
+
+    expect($router->port)->toBe(8729)
+        ->and($router->use_ssl)->toBeTrue()
+        ->and($router->verify_ssl)->toBeTrue();
+
+    // Cek default DB langsung setelah insert tanpa spesifikasi port/use_ssl/verify_ssl
+    $id = \Illuminate\Support\Facades\DB::table('routers')->insertGetId([
+        'name' => 'RB5009 DB Default',
+        'host' => '10.77.0.2',
+        'username' => 'api',
+        'password' => encrypt('secret'),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    $row = \Illuminate\Support\Facades\DB::table('routers')->where('id', $id)->first();
+    expect((int) $row->port)->toBe(8729)
+        ->and((bool) $row->use_ssl)->toBeTrue()
+        ->and((bool) $row->verify_ssl)->toBeTrue();
+
+    // Pastikan MikroTikRouterGateway tidak lagi memakai cipher ADH:ALL yang rentan MITM
+    $gatewaySource = file_get_contents(app_path('Services/MikroTik/MikroTikRouterGateway.php'));
+    expect($gatewaySource)->not->toContain('ADH:ALL');
+});
+
+test('T9: creating a PPPoE secret saves generated password encrypted on customer and returns it without logging plaintext', function () {
+    $router = Router::query()->create([
+        'name' => 'RB5009',
+        'host' => '10.77.0.1',
+        'port' => 8729,
+        'use_ssl' => true,
+        'verify_ssl' => true,
+        'username' => 'api',
+        'password' => 'secret',
+        'isolation_profile' => 'isolir',
+        'read_only' => false,
+        'is_active' => true,
+    ]);
+    $pkg = Package::factory()->create(['pppoe_profile' => 'profile-20m']);
+    $customer = Customer::factory()->create([
+        'package_id' => $pkg->id,
+        'router_id' => $router->id,
+        'pppoe_username' => 'pelanggan_baru_t9',
+        'status' => CustomerStatus::Active,
+    ]);
+
+    $res = app(\App\Services\MikroTik\CustomerRouterSyncService::class)->syncCustomer($customer, 'create', aud2User(UserRole::Owner));
+
+    expect($res['success'])->toBeTrue()
+        ->and($res['generated_password'] ?? null)->not->toBeNull()
+        ->and(strlen((string) $res['generated_password']))->toBeGreaterThanOrEqual(12);
+
+    $generatedPassword = (string) $res['generated_password'];
+    $rawDbValue = \Illuminate\Support\Facades\DB::table('customers')->where('id', $customer->id)->value('pppoe_password');
+
+    expect($rawDbValue)->not->toBeNull()
+        ->and($rawDbValue)->not->toBe($generatedPassword)
+        ->and($customer->fresh()->pppoe_password)->toBe($generatedPassword)
+        ->and($customer->fresh()->toArray())->not->toHaveKey('pppoe_password');
+
+    // Password plaintext tidak boleh bocor ke RouterLog
+    $log = RouterLog::query()->where('customer_id', $customer->id)->where('action', 'sync_create')->first();
+    expect($log)->not->toBeNull()
+        ->and($log->message)->not->toContain($generatedPassword);
+});

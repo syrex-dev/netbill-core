@@ -16,7 +16,7 @@ class Router extends Model
         'port' => 8729,
         'winbox_port' => 8291,
         'use_ssl' => true,
-        'verify_ssl' => false,
+        'verify_ssl' => true,
         'read_only' => true,
         'is_active' => true,
         'managed_comment_prefix' => 'TantriCell',

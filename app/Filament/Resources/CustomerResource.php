@@ -398,6 +398,12 @@ class CustomerResource extends Resource
                             TextEntry::make('installed_at')->label('Tanggal Pasang')->date('d M Y')->placeholder('-'),
                             TextEntry::make('router.name')->label('Router MikroTik')->placeholder('Default aktif'),
                             TextEntry::make('pppoe_username')->label('Username PPPoE')->placeholder('-')->copyable(),
+                            TextEntry::make('pppoe_password')
+                                ->label('Password PPPoE (Dibuat Aplikasi)')
+                                ->placeholder('-')
+                                ->copyable()
+                                ->visible(fn (Customer $record): bool => filled($record->pppoe_password) && Gate::allows('routers.manage'))
+                                ->helperText('Disimpan terenkripsi. Hanya ditampilkan untuk pengelola router saat setting ONT.'),
                             TextEntry::make('original_pppoe_profile')
                                 ->label('Profil Asli Sebelum Isolir')
                                 ->badge()

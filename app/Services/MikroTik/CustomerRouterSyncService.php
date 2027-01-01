@@ -231,9 +231,9 @@ class CustomerRouterSyncService
     /**
      * Terapkan perubahan pelanggan (baru / ganti paket / berhenti / aktif kembali) ke router.
      *
-     * @return array{success: bool, message: string}
+     * @return array{success: bool, message: string, generated_password?: ?string}
      */
-    public function syncCustomer(Customer $customer, string $action, ?User $actor = null): array
+    public function syncCustomer(Customer $customer, string $action, ?User $actor = null, ?string $password = null): array
     {
         $customer->loadMissing(['router', 'package']);
         $router = $customer->router ?? Router::query()->where('is_active', true)->orderBy('id')->first();
@@ -250,14 +250,26 @@ class CustomerRouterSyncService
             ? $isolationProfile
             : (string) ($customer->package?->pppoe_profile ?? 'default');
 
+        $generatedPassword = null;
+        if ($action === 'create') {
+            $generatedPassword = filled($password)
+                ? trim((string) $password)
+                : (filled($customer->pppoe_password) ? (string) $customer->pppoe_password : Str::random(12));
+        }
+
         $res = match ($action) {
-            'create' => $this->gateway->createPppoeSecret($router, $username, Str::random(12), $targetProfile, $comment),
+            'create' => $this->gateway->createPppoeSecret($router, $username, (string) $generatedPassword, $targetProfile, $comment),
             'update_profile' => $this->gateway->updatePppoeSecretProfile($router, $username, $targetProfile, $prefix),
             'disable' => $this->gateway->setPppoeSecretDisabled($router, $username, true, $prefix),
             'enable' => $this->gateway->setPppoeSecretDisabled($router, $username, false, $prefix),
             default => ['success' => false, 'simulated' => true, 'message' => "Aksi sinkronisasi tidak dikenal: {$action}"],
         };
 
+        if ($action === 'create' && $res['success'] && $generatedPassword !== null) {
+            $customer->update(['pppoe_password' => $generatedPassword]);
+        }
+
+        // Jangan pernah menulis password plaintext ke RouterLog
         RouterLog::query()->create([
             'router_id' => $router->id,
             'customer_id' => $customer->id,
@@ -270,7 +282,12 @@ class CustomerRouterSyncService
             'created_at' => now(),
         ]);
 
-        return ['success' => $res['success'], 'message' => $res['message']];
+        $output = ['success' => $res['success'], 'message' => $res['message']];
+        if ($action === 'create' && $res['success'] && $generatedPassword !== null) {
+            $output['generated_password'] = $generatedPassword;
+        }
+
+        return $output;
     }
 
     /**
