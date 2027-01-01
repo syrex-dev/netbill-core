@@ -1663,11 +1663,24 @@
 @media (max-width: 1023px) {
     .tc-mob-hub {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 14px 8px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px 6px;
         padding: 4px 0 2px;
         min-width: 0;
         max-width: 100%;
+    }
+}
+@media (max-width: 359px) {
+    .tc-mob-hub {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+@media (min-width: 1024px) {
+    .tc-mob-hub-section,
+    .tc-exec-mob-hero,
+    .tc-mob-expense-row,
+    .tc-mobile-brand {
+        display: none !important;
     }
 }
 
@@ -2066,10 +2079,10 @@
         right: 0;
         z-index: 20;
         display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         background-color: var(--tc-bg);
         border-top: 1px solid var(--tc-border);
-        padding: 6px 4px calc(10px + env(safe-area-inset-bottom));
+        padding: 6px 6px calc(10px + env(safe-area-inset-bottom));
         box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
     }
 
