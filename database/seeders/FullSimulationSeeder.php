@@ -219,14 +219,14 @@ class FullSimulationSeeder extends Seeder
             'last_checked_at' => now(),
         ]);
 
-        // 5. ODP dengan koordinat GPS realistis (area perumahan klaster)
+        // 5. ODP dengan koordinat GPS realistis di sekitar Desa Panyingkiran, Majalengka (-6.8064, 108.1825)
         $odpDefs = [
-            ['code' => 'ODP-GA-01', 'name' => 'ODP Griya Asri Blok A', 'area_idx' => 0, 'total_ports' => 8, 'lat' => -6.223400, 'lng' => 106.807200, 'notes' => 'Tiang depan pos satpam blok A'],
-            ['code' => 'ODP-GA-02', 'name' => 'ODP Griya Asri Blok B', 'area_idx' => 0, 'total_ports' => 8, 'lat' => -6.224150, 'lng' => 106.808650, 'notes' => 'Persimpangan Jl. Anggrek'],
-            ['code' => 'ODP-KJ-01', 'name' => 'ODP Krajan Mushola', 'area_idx' => 1, 'total_ports' => 8, 'lat' => -6.226100, 'lng' => 106.806500, 'notes' => 'Samping mushola Al-Ikhlas'],
-            ['code' => 'ODP-KJ-02', 'name' => 'ODP Krajan Raya', 'area_idx' => 1, 'total_ports' => 16, 'lat' => -6.227050, 'lng' => 106.807900, 'notes' => 'Splitter 1:16 dekat warung Pak RT'],
-            ['code' => 'ODP-CM-01', 'name' => 'ODP Cluster Melati', 'area_idx' => 2, 'total_ports' => 8, 'lat' => -6.223800, 'lng' => 106.811200, 'notes' => 'Tiang gerbang timur Cluster Melati'],
-            ['code' => 'ODP-KP-01', 'name' => 'ODP Komplek Permata', 'area_idx' => 3, 'total_ports' => 8, 'lat' => -6.226450, 'lng' => 106.811850, 'notes' => 'Dekat taman bermain RT 02'],
+            ['code' => 'ODP-GA-01', 'name' => 'ODP Panyingkiran Blok Utara', 'area_idx' => 0, 'total_ports' => 8, 'lat' => -6.805150, 'lng' => 108.181450, 'notes' => 'Tiang simpang jalan desa utara'],
+            ['code' => 'ODP-GA-02', 'name' => 'ODP Panyingkiran Balai Desa', 'area_idx' => 0, 'total_ports' => 8, 'lat' => -6.806380, 'lng' => 108.182520, 'notes' => 'Depan Balai Desa Panyingkiran'],
+            ['code' => 'ODP-KJ-01', 'name' => 'ODP Krajan Mushola', 'area_idx' => 1, 'total_ports' => 8, 'lat' => -6.807450, 'lng' => 108.180980, 'notes' => 'Samping mushola Kampung Krajan'],
+            ['code' => 'ODP-KJ-02', 'name' => 'ODP Krajan Raya', 'area_idx' => 1, 'total_ports' => 16, 'lat' => -6.808120, 'lng' => 108.182850, 'notes' => 'Splitter 1:16 jalan poros desa'],
+            ['code' => 'ODP-CM-01', 'name' => 'ODP Cluster Melati', 'area_idx' => 2, 'total_ports' => 8, 'lat' => -6.805620, 'lng' => 108.184120, 'notes' => 'Tiang gerbang timur Cluster Melati'],
+            ['code' => 'ODP-KP-01', 'name' => 'ODP Komplek Permata', 'area_idx' => 3, 'total_ports' => 8, 'lat' => -6.807650, 'lng' => 108.184680, 'notes' => 'Dekat taman Komplek Permata'],
         ];
 
         $odps = [];
@@ -282,12 +282,12 @@ class FullSimulationSeeder extends Seeder
 
         // Tambah pelanggan simulasi baru (termasuk variasi due_day & EWS)
         $extraCustomerDefs = [
-            ['name' => 'Bagus Prasetyo', 'phone' => '081270001001', 'address' => 'Jl. Anggrek Blok A No. 8', 'area' => 0, 'pkg' => 1, 'odp' => 'ODP-GA-01', 'due' => max(1, (int) now()->day), 'status' => CustomerStatus::Active, 'pppoe' => 'bagus_ga', 'lat' => -6.223050, 'lng' => 106.807580, 'online' => true],
-            ['name' => 'Lestari Wulandari', 'phone' => '081270001002', 'address' => 'Jl. Melati Blok C No. 11', 'area' => 2, 'pkg' => 2, 'odp' => 'ODP-CM-01', 'due' => max(1, min(28, (int) now()->addDays(2)->day)), 'status' => CustomerStatus::Active, 'pppoe' => 'lestari_cm', 'lat' => -6.223520, 'lng' => 106.811620, 'online' => true],
-            ['name' => 'Eko Saputro', 'phone' => '081270001003', 'address' => 'Gg. Krajan Dalam No. 3', 'area' => 1, 'pkg' => 0, 'odp' => 'ODP-KJ-01', 'due' => 5, 'status' => CustomerStatus::Active, 'pppoe' => 'eko_kj', 'lat' => -6.225810, 'lng' => 106.806920, 'online' => false],
-            ['name' => 'Mega Kurnia', 'phone' => '081270001004', 'address' => 'Komplek Permata B1 No. 5', 'area' => 3, 'pkg' => 3, 'odp' => 'ODP-KP-01', 'due' => 15, 'status' => CustomerStatus::Active, 'pppoe' => 'mega_kp', 'lat' => -6.226180, 'lng' => 106.812240, 'online' => true],
-            ['name' => 'Yusuf Maulana', 'phone' => '081270001005', 'address' => 'Jl. Griya Blok B No. 19', 'area' => 0, 'pkg' => 1, 'odp' => 'ODP-GA-02', 'due' => 20, 'status' => CustomerStatus::Isolated, 'pppoe' => 'yusuf_ga', 'lat' => -6.224490, 'lng' => 106.809010, 'online' => false],
-            ['name' => 'Nia Rahmawati', 'phone' => '081270001006', 'address' => 'Komplek Permata D4 No. 2', 'area' => 3, 'pkg' => 1, 'odp' => 'ODP-KP-01', 'due' => 25, 'status' => CustomerStatus::Active, 'pppoe' => 'nia_kp', 'lat' => -6.226820, 'lng' => 106.811430, 'online' => true],
+            ['name' => 'Bagus Prasetyo', 'phone' => '081270001001', 'address' => 'Blok Utara RT 01 RW 02, Panyingkiran', 'area' => 0, 'pkg' => 1, 'odp' => 'ODP-GA-01', 'due' => max(1, (int) now()->day), 'status' => CustomerStatus::Active, 'pppoe' => 'bagus_ga', 'lat' => -6.804780, 'lng' => 108.181890, 'online' => true],
+            ['name' => 'Lestari Wulandari', 'phone' => '081270001002', 'address' => 'Cluster Melati Blok C No. 11, Panyingkiran', 'area' => 2, 'pkg' => 2, 'odp' => 'ODP-CM-01', 'due' => max(1, min(28, (int) now()->addDays(2)->day)), 'status' => CustomerStatus::Active, 'pppoe' => 'lestari_cm', 'lat' => -6.805280, 'lng' => 108.184560, 'online' => true],
+            ['name' => 'Eko Saputro', 'phone' => '081270001003', 'address' => 'Gg. Krajan Dalam No. 3, Panyingkiran', 'area' => 1, 'pkg' => 0, 'odp' => 'ODP-KJ-01', 'due' => 5, 'status' => CustomerStatus::Active, 'pppoe' => 'eko_kj', 'lat' => -6.807120, 'lng' => 108.181390, 'online' => false],
+            ['name' => 'Mega Kurnia', 'phone' => '081270001004', 'address' => 'Komplek Permata B1 No. 5, Panyingkiran', 'area' => 3, 'pkg' => 3, 'odp' => 'ODP-KP-01', 'due' => 15, 'status' => CustomerStatus::Active, 'pppoe' => 'mega_kp', 'lat' => -6.807310, 'lng' => 108.185120, 'online' => true],
+            ['name' => 'Yusuf Maulana', 'phone' => '081270001005', 'address' => 'Jl. Balai Desa No. 19, Panyingkiran', 'area' => 0, 'pkg' => 1, 'odp' => 'ODP-GA-02', 'due' => 20, 'status' => CustomerStatus::Isolated, 'pppoe' => 'yusuf_ga', 'lat' => -6.806720, 'lng' => 108.182980, 'online' => false],
+            ['name' => 'Nia Rahmawati', 'phone' => '081270001006', 'address' => 'Komplek Permata D4 No. 2, Panyingkiran', 'area' => 3, 'pkg' => 1, 'odp' => 'ODP-KP-01', 'due' => 25, 'status' => CustomerStatus::Active, 'pppoe' => 'nia_kp', 'lat' => -6.808010, 'lng' => 108.184260, 'online' => true],
         ];
 
         $extraCustomers = [];
@@ -492,13 +492,13 @@ class FullSimulationSeeder extends Seeder
             );
         }
 
-        // 11. Pendaftaran Pasang Baru (Installation Leads) dengan koordinat GPS
+        // 11. Pendaftaran Pasang Baru (Installation Leads) dengan koordinat GPS di Desa Panyingkiran, Majalengka
         $leadDefs = [
-            ['name' => 'Taufik Hidayat', 'phone' => '081380002001', 'address' => 'Jl. Anggrek Blok A No. 22', 'area' => 0, 'pkg' => 1, 'lat' => -6.223680, 'lng' => 106.807950, 'status' => 'new', 'tech' => null, 'sched' => null, 'by' => $collector1->id],
-            ['name' => 'Siska Amelia', 'phone' => '081380002002', 'address' => 'Cluster Melati Blok E No. 9', 'area' => 2, 'pkg' => 2, 'lat' => -6.224050, 'lng' => 106.812050, 'status' => 'new', 'tech' => null, 'sched' => null, 'by' => $collector1->id],
-            ['name' => 'Roni Gunawan', 'phone' => '081380002003', 'address' => 'Gg. Mushola No. 14', 'area' => 1, 'pkg' => 0, 'lat' => -6.226320, 'lng' => 106.806880, 'status' => 'scheduled', 'tech' => $tech1->id, 'sched' => now()->setTime(14, 0), 'by' => $collector2->id],
-            ['name' => 'Fitri Handayani', 'phone' => '081380002004', 'address' => 'Komplek Permata C3 No. 7', 'area' => 3, 'pkg' => 1, 'lat' => -6.226710, 'lng' => 106.812100, 'status' => 'scheduled', 'tech' => $tech2->id, 'sched' => now()->addDay()->setTime(10, 0), 'by' => $collector2->id],
-            ['name' => 'Dani Ramdani', 'phone' => '081380002005', 'address' => 'Jl. Griya Asri Blok B No. 4', 'area' => 0, 'pkg' => 1, 'lat' => -6.224290, 'lng' => 106.808310, 'status' => 'installed', 'tech' => $tech1->id, 'sched' => now()->subDays(3), 'by' => $collector1->id],
+            ['name' => 'Taufik Hidayat', 'phone' => '081380002001', 'address' => 'Blok Utara No. 22, Panyingkiran', 'area' => 0, 'pkg' => 1, 'lat' => -6.805480, 'lng' => 108.181980, 'status' => 'new', 'tech' => null, 'sched' => null, 'by' => $collector1->id],
+            ['name' => 'Siska Amelia', 'phone' => '081380002002', 'address' => 'Cluster Melati Blok E No. 9, Panyingkiran', 'area' => 2, 'pkg' => 2, 'lat' => -6.805920, 'lng' => 108.184790, 'status' => 'new', 'tech' => null, 'sched' => null, 'by' => $collector1->id],
+            ['name' => 'Roni Gunawan', 'phone' => '081380002003', 'address' => 'Gg. Mushola No. 14, Panyingkiran', 'area' => 1, 'pkg' => 0, 'lat' => -6.807780, 'lng' => 108.181460, 'status' => 'scheduled', 'tech' => $tech1->id, 'sched' => now()->setTime(14, 0), 'by' => $collector2->id],
+            ['name' => 'Fitri Handayani', 'phone' => '081380002004', 'address' => 'Komplek Permata C3 No. 7, Panyingkiran', 'area' => 3, 'pkg' => 1, 'lat' => -6.807920, 'lng' => 108.185030, 'status' => 'scheduled', 'tech' => $tech2->id, 'sched' => now()->addDay()->setTime(10, 0), 'by' => $collector2->id],
+            ['name' => 'Dani Ramdani', 'phone' => '081380002005', 'address' => 'Jl. Balai Desa No. 4, Panyingkiran', 'area' => 0, 'pkg' => 1, 'lat' => -6.806540, 'lng' => 108.182120, 'status' => 'installed', 'tech' => $tech1->id, 'sched' => now()->subDays(3), 'by' => $collector1->id],
         ];
 
         foreach ($leadDefs as $l) {
