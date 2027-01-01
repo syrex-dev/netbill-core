@@ -1441,6 +1441,220 @@
     }
 }
 
+/* ---------- Mobile Brand Mark in Topbar ---------- */
+.tc-mobile-brand {
+    display: none;
+}
+
+/* ---------- Mobile Executive Hero Card (Owner/Admin < 1024px) ---------- */
+.tc-exec-mob-hero,
+.tc-mob-hub-section,
+.tc-mob-expense-row {
+    display: none;
+}
+
+@media (max-width: 1023px) {
+    .tc-mobile-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+        padding-left: 2px;
+    }
+    .tc-mobile-brand-mark {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background-color: #0f172a;
+        color: #38bdf8;
+        font-size: 11px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        letter-spacing: -0.02em;
+    }
+    .dark .tc-mobile-brand-mark {
+        background-color: #1e293b;
+        color: #38bdf8;
+        border: 1px solid #334155;
+    }
+    .tc-mobile-brand-name {
+        font-size: 1rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: var(--tc-text);
+    }
+    .fi-topbar-start::before {
+        content: none !important;
+    }
+
+    /* Strip outer card chrome on mobile so hero & icon tiles breathe cleanly */
+    .tc-exec-wrap {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        gap: 14px !important;
+        overflow: visible !important;
+    }
+    .tc-exec-desktop-only {
+        display: none !important;
+    }
+
+    .tc-exec-mob-hero {
+        display: grid;
+        gap: 13px;
+        background-color: #0f172a;
+        color: #f8fafc;
+        border-radius: 18px;
+        padding: 16px 17px;
+        border: 1px solid #1e293b;
+    }
+    .dark .tc-exec-mob-hero {
+        background-color: #111827;
+        border-color: #273244;
+    }
+    .tc-mh-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    .tc-mh-kicker {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #94a3b8;
+    }
+    .tc-mh-period {
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.1);
+        color: #e2e8f0;
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .tc-mh-stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+    .tc-mh-stat {
+        display: grid;
+        gap: 2px;
+        text-decoration: none;
+        min-width: 0;
+    }
+    .tc-mh-stat + .tc-mh-stat {
+        padding-left: 12px;
+        border-left: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .tc-mh-lbl { font-size: 11.5px; color: #94a3b8; font-weight: 500; }
+    .tc-mh-val {
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .tc-mh-val.is-neg { color: #fca5a5; }
+    .tc-mh-progress { display: grid; gap: 5px; }
+    .tc-mh-progress-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11.5px;
+        color: #cbd5e1;
+    }
+    .tc-mh-progress-top strong { color: #ffffff; font-variant-numeric: tabular-nums; }
+    .tc-mh-bar {
+        width: 100%;
+        height: 5px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        overflow: hidden;
+    }
+    .tc-mh-bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: #38bdf8;
+    }
+    .tc-mh-progress-sub {
+        font-size: 11px;
+        color: #94a3b8;
+        font-variant-numeric: tabular-nums;
+    }
+    .tc-mh-sys {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        font-size: 11.5px;
+        font-weight: 600;
+    }
+    .tc-mh-dot {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: #cbd5e1;
+    }
+    .tc-mh-dot::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: currentColor;
+    }
+    .tc-mh-dot.is-ok { color: #4ade80; }
+    .tc-mh-dot.is-sim { color: #38bdf8; }
+    .tc-mh-dot.is-warn { color: #fbbf24; }
+    .tc-mh-dot.is-off { color: #94a3b8; }
+
+    .tc-attn-mob-top {
+        padding-top: 0 !important;
+        border-top: none !important;
+        gap: 6px !important;
+    }
+
+    .tc-mob-hub-section {
+        display: grid;
+        gap: 10px;
+        background-color: var(--tc-bg);
+        border: 1px solid var(--tc-border);
+        border-radius: 16px;
+        padding: 14px 10px 12px;
+        box-shadow: var(--tc-shadow-sm);
+    }
+    .tc-mob-hub-head {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--tc-text-soft);
+        padding: 0 6px;
+        letter-spacing: 0.02em;
+    }
+
+    .tc-mob-expense-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 14px;
+        border-radius: 13px;
+        background-color: var(--tc-bg);
+        border: 1px solid var(--tc-border);
+        text-decoration: none;
+        box-shadow: var(--tc-shadow-sm);
+    }
+    .tc-mob-expense-lbl { font-size: 13px; font-weight: 600; color: var(--tc-text-muted); }
+    .tc-mob-expense-val { font-size: 14px; font-weight: 800; color: var(--tc-text); font-variant-numeric: tabular-nums; }
+}
+
 /* ---------- Mobile Icon-Tile Hub + Slide-Up Submenu Sheet (All Roles) ---------- */
 .tc-mob-hub {
     display: none;

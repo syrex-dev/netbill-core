@@ -42,9 +42,18 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): HtmlString => new HtmlString(
-                    '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=24" />'
+                    '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=25" />'
                     .'<link rel="stylesheet" href="'.asset('css/tantricell-select.css').'?v=2" />'
                     .'<link rel="stylesheet" href="'.asset('css/tantricell-auth.css').'?v=3" />'
+                ),
+            )
+            ->renderHook(
+                PanelsRenderHook::TOPBAR_START,
+                fn (): HtmlString => new HtmlString(
+                    '<a href="/admin" class="tc-mobile-brand" aria-label="Beranda '.e(config('app.name', 'TantriCell')).'">'
+                    .'<span class="tc-mobile-brand-mark">TC</span>'
+                    .'<span class="tc-mobile-brand-name">'.e(config('app.name', 'TantriCell')).'</span>'
+                    .'</a>'
                 ),
             )
             ->renderHook(
