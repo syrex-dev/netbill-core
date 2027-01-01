@@ -2056,6 +2056,49 @@
     }
     .tc-mob-expense-lbl { font-size: 13px; font-weight: 600; color: var(--tc-text-muted); }
     .tc-mob-expense-val { font-size: 14px; font-weight: 800; color: var(--tc-text); font-variant-numeric: tabular-nums; }
+
+    .tc-attn-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px 10px;
+        padding: 12px 14px;
+        border-radius: 13px;
+        background-color: var(--tc-bg);
+        border: 1px solid var(--tc-border);
+        box-shadow: var(--tc-shadow-sm);
+    }
+    .tc-attn-pills-wrap {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 6px;
+    }
+}
+
+@media (min-width: 1024px) {
+    .tc-attn-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--tc-border);
+    }
+    .tc-attn-card .tc-mob-expense-lbl {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--tc-text-soft);
+    }
+    .tc-attn-pills-wrap {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 7px;
+    }
 }
 
 /* ---------- Mobile Icon-Tile Hub + Slide-Up Submenu Sheet (All Roles) ---------- */

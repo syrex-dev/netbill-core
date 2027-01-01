@@ -91,23 +91,6 @@
         @php
             $hasAttention = $pendingTransfers > 0 || $newLeads > 0 || $pendingPackageChanges > 0 || $activeTickets > 0;
         @endphp
-        @if ($hasAttention)
-            <div class="tc-attn-row tc-attn-mob-top" aria-label="Perlu perhatian">
-                <span class="tc-attn-label">Perlu Tindak Lanjut:</span>
-                @if ($pendingTransfers > 0)
-                    <a href="/admin/payment-confirmations" class="tc-attn-pill is-warn">{{ $pendingTransfers }} Konfirmasi Transfer</a>
-                @endif
-                @if ($newLeads > 0)
-                    <a href="/admin/installation-leads" class="tc-attn-pill is-info">{{ $newLeads }} Pendaftar Baru</a>
-                @endif
-                @if ($pendingPackageChanges > 0)
-                    <a href="/admin/package-change-requests" class="tc-attn-pill is-info">{{ $pendingPackageChanges }} Ganti Paket</a>
-                @endif
-                @if ($activeTickets > 0)
-                    <a href="/admin/tickets" class="tc-attn-pill is-danger">{{ $activeTickets }} Tiket Aktif</a>
-                @endif
-            </div>
-        @endif
 
         {{-- Mobile-only: Airy Sidebar Icon-Tile Hub (tap any group tile -> slide-up submenu sheet!) --}}
         @if (! empty($mobileNavGroups))
@@ -182,6 +165,26 @@
                             </a>
                         </template>
                     </div>
+                </div>
+            </div>
+        @endif
+
+        @if ($hasAttention)
+            <div class="tc-attn-card" aria-label="Perlu perhatian">
+                <span class="tc-mob-expense-lbl">Perlu Tindak Lanjut</span>
+                <div class="tc-attn-pills-wrap">
+                    @if ($pendingTransfers > 0)
+                        <a href="/admin/payment-confirmations" class="tc-attn-pill is-warn">{{ $pendingTransfers }} Konfirmasi Transfer</a>
+                    @endif
+                    @if ($newLeads > 0)
+                        <a href="/admin/installation-leads" class="tc-attn-pill is-info">{{ $newLeads }} Pendaftar Baru</a>
+                    @endif
+                    @if ($pendingPackageChanges > 0)
+                        <a href="/admin/package-change-requests" class="tc-attn-pill is-info">{{ $pendingPackageChanges }} Ganti Paket</a>
+                    @endif
+                    @if ($activeTickets > 0)
+                        <a href="/admin/tickets" class="tc-attn-pill is-danger">{{ $activeTickets }} Tiket Aktif</a>
+                    @endif
                 </div>
             </div>
         @endif
