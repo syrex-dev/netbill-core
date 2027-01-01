@@ -56,3 +56,72 @@ test('T3: postpaid first invoice uses calculateProrata for mid-month install and
     expect($secondInvoice->total)->toBe(200000)
         ->and($secondInvoice->items->contains(fn ($i): bool => $i->item_type === InvoiceItemType::Installation))->toBeFalse();
 });
+
+test('S1: SendWhatsAppMessageJob defers queued messages outside send hours instead of blasting at night', function () {
+    Setting::setValue('whatsapp.send_start_hour', '08:00', 'whatsapp');
+    Setting::setValue('whatsapp.send_end_hour', '20:00', 'whatsapp');
+
+    $this->travelTo(CarbonImmutable::parse('2027-01-02 02:30:00', config('app.timezone', 'Asia/Jakarta')));
+
+    $customer = Customer::factory()->create(['phone' => '081234567890']);
+    $message = \App\Models\Message::query()->create([
+        'customer_id' => $customer->id,
+        'type' => \App\Enums\MessageType::ReminderHMinus3,
+        'phone' => $customer->phone,
+        'body' => 'Pengingat tagihan tertunda',
+        'status' => \App\Enums\MessageStatus::Queued,
+        'scheduled_at' => now()->subHours(8),
+    ]);
+
+    $fakeWa = new \App\Services\WhatsApp\FakeWhatsAppGateway;
+
+    /** @var \App\Jobs\SendWhatsAppMessageJob&\Mockery\MockInterface $job */
+    $job = \Mockery::mock(\App\Jobs\SendWhatsAppMessageJob::class, [$message->id])->makePartial();
+    $job->shouldReceive('release')->once()->with(\Mockery::on(fn ($delay): bool => $delay > 0));
+
+    $job->handle($fakeWa);
+
+    expect($fakeWa->sentMessages)->toBeEmpty()
+        ->and($message->fresh()->status)->toBe(\App\Enums\MessageStatus::Queued)
+        ->and($message->fresh()->attempts)->toBe(0);
+});
+
+test('S2: auto reply ignores raw @lid identifiers and rate limits repeated requests per phone', function () {
+    $fakeWa = new \App\Services\WhatsApp\FakeWhatsAppGateway;
+    $service = new \App\Services\WhatsApp\WhatsAppAutoReplyService($fakeWa);
+
+    Customer::factory()->create(['phone' => '081234567890']);
+
+    // @lid tanpa nomor telepon alternatif harus diabaikan (tidak diubah jadi nomor palsu)
+    $lidRes = $service->handleIncoming([
+        'event' => 'message',
+        'payload' => [
+            'from' => '184726192837465@lid',
+            'fromMe' => false,
+            'body' => 'cek tagihan',
+        ],
+    ]);
+
+    expect($lidRes['replied'])->toBeFalse()
+        ->and($lidRes['action'])->toBe('ignored_lid')
+        ->and($fakeWa->sentMessages)->toBeEmpty();
+
+    // Rate limit: maksimal 5 balasan otomatis per menit per nomor
+    \Illuminate\Support\Facades\RateLimiter::clear('wa_autoreply:6281234567890');
+    $actions = [];
+    for ($i = 0; $i < 7; $i++) {
+        $res = $service->handleIncoming([
+            'event' => 'message',
+            'payload' => [
+                'from' => '6281234567890@c.us',
+                'fromMe' => false,
+                'body' => 'cek tagihan',
+            ],
+        ]);
+        $actions[] = $res['action'];
+    }
+
+    expect($fakeWa->sentMessages)->toHaveCount(5)
+        ->and($actions[5])->toBe('rate_limited')
+        ->and($actions[6])->toBe('rate_limited');
+});

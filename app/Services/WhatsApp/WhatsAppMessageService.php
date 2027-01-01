@@ -89,6 +89,17 @@ class WhatsAppMessageService
         return $candidate;
     }
 
+    public function isWithinSendWindow(?CarbonInterface $at = null): bool
+    {
+        $tz = config('app.timezone', 'Asia/Jakarta');
+        $now = $at ? CarbonImmutable::instance($at)->setTimezone($tz) : CarbonImmutable::now($tz);
+        $startHour = (string) Setting::getValue('whatsapp.send_start_hour', '08:00');
+        $endHour = (string) Setting::getValue('whatsapp.send_end_hour', '20:00');
+
+        return $now->gte($this->applyTime($now, $startHour))
+            && $now->lte($this->applyTime($now, $endHour));
+    }
+
     public function enqueue(
         Customer $customer,
         MessageType $type,

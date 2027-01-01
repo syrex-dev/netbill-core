@@ -57,6 +57,17 @@ class SendWhatsAppMessageJob implements ShouldQueue
             return;
         }
 
+        // S1: Jangan kirim pesan antrean secara beruntun di luar jam kirim (mis. setelah worker mati semalaman)
+        $waService = app(\App\Services\WhatsApp\WhatsAppMessageService::class);
+        if (! $waService->isWithinSendWindow()) {
+            $nextSlot = $waService->calculateScheduledAt();
+            $message->update(['scheduled_at' => $nextSlot]);
+            $delaySeconds = max(60, (int) now()->diffInSeconds($nextSlot, false));
+            $this->release($delaySeconds);
+
+            return;
+        }
+
         $message->increment('attempts');
 
         $result = $gateway->sendText($message->phone, $message->body);

@@ -12,6 +12,7 @@ use App\Models\Setting;
 use App\Models\Ticket;
 use App\Support\Money;
 use App\Support\PhoneNormalizer;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -45,13 +46,37 @@ class WhatsAppAutoReplyService
             return ['replied' => false, 'action' => null, 'message' => null];
         }
 
-        $rawPhone = preg_replace('/@(c\.us|s\.whatsapp\.net|lid)$/i', '', $from) ?? '';
+        // S2: Jangan mengubah identifier @lid menjadi nomor telepon palsu; gunakan alt JID bila tersedia dari WAHA
+        if (str_ends_with(strtolower($from), '@lid')) {
+            $altJid = (string) (
+                $data['fromAlt']
+                ?? $data['participantAlt']
+                ?? data_get($data, '_data.key.remoteJidAlt')
+                ?? data_get($data, '_data.key.participantAlt')
+                ?? ''
+            );
+
+            if ($altJid === '' || str_ends_with(strtolower($altJid), '@lid')) {
+                return ['replied' => false, 'action' => 'ignored_lid', 'message' => null];
+            }
+
+            $from = $altJid;
+        }
+
+        $rawPhone = preg_replace('/@(c\.us|s\.whatsapp\.net)$/i', '', $from) ?? '';
         $phone = PhoneNormalizer::normalize($rawPhone);
         $text = trim((string) ($data['body'] ?? ''));
 
         if ($phone === '' || $text === '') {
             return ['replied' => false, 'action' => null, 'message' => null];
         }
+
+        // S2: Batasi balasan otomatis maks 5 pesan per menit per nomor pengirim
+        $rateKey = "wa_autoreply:{$phone}";
+        if (RateLimiter::tooManyAttempts($rateKey, 5)) {
+            return ['replied' => false, 'action' => 'rate_limited', 'message' => null];
+        }
+        RateLimiter::hit($rateKey, 60);
 
         $lower = Str::lower($text);
         $customer = Customer::query()->where('phone', $phone)->orderBy('id')->first();
