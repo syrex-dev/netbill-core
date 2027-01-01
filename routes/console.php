@@ -20,11 +20,17 @@ Schedule::command('mikrotik:auto-isolate')->dailyAt('09:00');
 // Rekonsiliasi ulang buka isolir bila router sempat mati saat pembayaran diterima
 Schedule::command('mikrotik:reconcile-unisolate')->hourly();
 
-// Cek status router & Netwatch AP/ODP tiap 1 menit (alert WA/Telegram dengan cooldown)
+// Cek status router & Netwatch AP/ODP tiap 1 menit (alert WA/Telegram terkonfirmasi)
 Schedule::command('mikrotik:check-alerts')->everyMinute()->withoutOverlapping();
 
 // Polling monitoring riwayat grafik trafik & sesi pelanggan setiap 5 menit
 Schedule::command('mikrotik:poll --prune')->everyFiveMinutes()->withoutOverlapping();
+
+// Polling OLT HSGQ EPON (SNMP read-only, otomatis skip bila belum terdeteksi & diverifikasi)
+Schedule::command('olt:poll')->everyFiveMinutes()->withoutOverlapping();
+
+// Watchdog anti silent-stop & ping dead-man-switch eksternal setiap 1 menit
+Schedule::command('monitoring:watchdog')->everyMinute()->withoutOverlapping();
 
 // Backup konfigurasi router terenkripsi terjadwal setiap pukul 02.30 WIB
 Schedule::command('mikrotik:backup')->dailyAt('02:30');

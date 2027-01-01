@@ -2,14 +2,17 @@
 
 namespace App\Filament\Pages;
 
+use App\Contracts\OltGateway;
 use App\Models\Setting;
 use App\Support\PaymentChannels;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use Livewire\WithFileUploads;
+use Throwable;
 use UnitEnum;
 
 class SettingsPage extends Page
@@ -75,6 +78,66 @@ class SettingsPage extends Page
 
     public int $monitoringBackupRetentionDays = 30;
 
+    // Bagian 12.7 — Deteksi Dini Gangguan, Watchdog & OLT HSGQ EPON
+    public int $confirmFailChecks = 3;
+
+    public int $confirmRecoverChecks = 2;
+
+    public int $odpConfirmChecks = 2;
+
+    public bool $wanCheckEnabled = false;
+
+    public string $wanPingTargets = '1.1.1.1,8.8.8.8';
+
+    public int $odpDisconnectThreshold = 3;
+
+    public int $areaDisconnectThreshold = 5;
+
+    public int $flappingThreshold = 5;
+
+    public int $flappingWindowMinutes = 60;
+
+    public int $cpuHighPercent = 85;
+
+    public int $tempHighCelsius = 70;
+
+    public string $voltageMin = '';
+
+    public string $voltageMax = '';
+
+    /** @var array<string, float|int> */
+    public array $voltageBaselines = [];
+
+    public bool $autoTicketEnabled = true;
+
+    public int $watchdogStaleMinutes = 10;
+
+    public string $heartbeatWebhookUrl = '';
+
+    public string $oltHost = '';
+
+    public int $oltSnmpPort = 161;
+
+    public string $oltSnmpCommunity = '';
+
+    public bool $oltCommunitySaved = false;
+
+    public string $oltDetectedModel = '';
+
+    public string $oltDetectedFirmware = '';
+
+    public string $oltDetectedSysDescr = '';
+
+    public bool $oltVerified = false;
+
+    public bool $oltEnabled = false;
+
+    public float $oltRxWarnDbm = -26.0;
+
+    public float $oltRxCriticalDbm = -28.5;
+
+    public string $oltDetectMessage = '';
+
     public static function canAccess(): bool
     {
         return auth()->user()?->can('settings.manage') ?? false;
@@ -107,6 +170,108 @@ class SettingsPage extends Page
         $this->monitoringCooldownMinutes = (int) Setting::getValue('monitoring.alert_cooldown_minutes', 30);
         $this->monitoringMassDisconnectThreshold = (int) Setting::getValue('monitoring.mass_disconnect_threshold', 5);
         $this->monitoringBackupRetentionDays = (int) Setting::getValue('monitoring.backup_retention_days', 30);
+        $this->confirmFailChecks = (int) Setting::getValue('monitoring.confirm_fail_checks', 3);
+        $this->confirmRecoverChecks = (int) Setting::getValue('monitoring.confirm_recover_checks', 2);
+        $this->odpConfirmChecks = (int) Setting::getValue('monitoring.odp_confirm_checks', 2);
+        $this->wanCheckEnabled = (bool) Setting::getValue('monitoring.wan_check_enabled', false);
+        $this->wanPingTargets = (string) Setting::getValue('monitoring.wan_ping_targets', '1.1.1.1,8.8.8.8');
+        $this->odpDisconnectThreshold = (int) Setting::getValue('monitoring.odp_disconnect_threshold', 3);
+        $this->areaDisconnectThreshold = (int) Setting::getValue('monitoring.area_disconnect_threshold', 5);
+        $this->flappingThreshold = (int) Setting::getValue('monitoring.flapping_threshold', 5);
+        $this->flappingWindowMinutes = (int) Setting::getValue('monitoring.flapping_window_minutes', 60);
+        $this->cpuHighPercent = (int) Setting::getValue('monitoring.cpu_high_percent', 85);
+        $this->tempHighCelsius = (int) Setting::getValue('monitoring.temp_high_celsius', 70);
+        $vMin = Setting::getValue('monitoring.voltage_min', null);
+        $vMax = Setting::getValue('monitoring.voltage_max', null);
+        $this->voltageMin = is_numeric($vMin) ? (string) $vMin : '';
+        $this->voltageMax = is_numeric($vMax) ? (string) $vMax : '';
+        $rawBaselines = Setting::getValue('monitoring.voltage_baselines', []);
+        $this->voltageBaselines = is_array($rawBaselines) ? $rawBaselines : [];
+        $this->autoTicketEnabled = (bool) Setting::getValue('monitoring.auto_ticket_enabled', true);
+        $this->watchdogStaleMinutes = (int) Setting::getValue('monitoring.watchdog_stale_minutes', 10);
+        $this->heartbeatWebhookUrl = (string) Setting::getValue('monitoring.heartbeat_webhook_url', '');
+        $this->oltHost = (string) Setting::getValue('monitoring.olt_host', '');
+        $this->oltSnmpPort = (int) Setting::getValue('monitoring.olt_snmp_port', 161);
+        $this->oltCommunitySaved = trim((string) Setting::getValue('monitoring.olt_snmp_community_enc', '')) !== '';
+        $this->oltDetectedModel = (string) Setting::getValue('monitoring.olt_detected_model', '');
+        $this->oltDetectedFirmware = (string) Setting::getValue('monitoring.olt_detected_firmware', '');
+        $this->oltDetectedSysDescr = (string) Setting::getValue('monitoring.olt_detected_sysdescr', '');
+        $this->oltVerified = (bool) Setting::getValue('monitoring.olt_verified', false);
+        $this->oltEnabled = (bool) Setting::getValue('monitoring.olt_enabled', false);
+        $this->oltRxWarnDbm = (float) Setting::getValue('monitoring.olt_rx_warn_dbm', -26.0);
+        $this->oltRxCriticalDbm = (float) Setting::getValue('monitoring.olt_rx_critical_dbm', -28.5);
+    }
+
+    public function detectOlt(): void
+    {
+        $host = trim($this->oltHost);
+        if ($host === '' || filter_var($host, FILTER_VALIDATE_IP) === false) {
+            Notification::make()->title('IP OLT harus berupa alamat IP privat VPN yang valid.')->danger()->send();
+
+            return;
+        }
+
+        if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
+            Notification::make()->title('Demi keamanan, IP OLT wajib IP privat (hanya lewat VPN WireGuard), bukan IP publik.')->danger()->send();
+
+            return;
+        }
+
+        $community = trim($this->oltSnmpCommunity);
+        if ($community === '' && $this->oltCommunitySaved) {
+            try {
+                $community = Crypt::decryptString((string) Setting::getValue('monitoring.olt_snmp_community_enc', ''));
+            } catch (Throwable) {
+                $community = '';
+            }
+        }
+
+        $lower = strtolower($community);
+        if ($community === '' || in_array($lower, ['public', 'private'], true)) {
+            Notification::make()->title('Community SNMP wajib diisi dan tidak boleh "public" atau "private".')->danger()->send();
+
+            return;
+        }
+
+        $result = app(OltGateway::class)->detectDevice([
+            'host' => $host,
+            'port' => $this->oltSnmpPort,
+            'community' => $community,
+            'pon_mode' => 'EPON',
+        ]);
+
+        if (! $result['success']) {
+            $this->oltDetectMessage = $result['message'];
+            Notification::make()->title('Deteksi OLT gagal')->body($result['message'])->danger()->send();
+
+            return;
+        }
+
+        $this->oltDetectedModel = (string) ($result['model'] ?? '');
+        $this->oltDetectedFirmware = (string) ($result['firmware'] ?? '');
+        $this->oltDetectedSysDescr = (string) ($result['sys_descr'] ?? '');
+        $this->oltVerified = false;
+        $this->oltEnabled = false;
+        $this->oltDetectMessage = $result['message'].' (OID HSGQ masih berstatus BELUM DIVERIFIKASI).';
+
+        Setting::setValue('monitoring.olt_host', $host, 'monitoring');
+        Setting::setValue('monitoring.olt_snmp_port', (int) $this->oltSnmpPort, 'monitoring');
+        if (trim($this->oltSnmpCommunity) !== '') {
+            Setting::setValue('monitoring.olt_snmp_community_enc', Crypt::encryptString($community), 'monitoring');
+            $this->oltCommunitySaved = true;
+            $this->oltSnmpCommunity = '';
+        }
+        Setting::setValue('monitoring.olt_detected_model', $this->oltDetectedModel, 'monitoring');
+        Setting::setValue('monitoring.olt_detected_firmware', $this->oltDetectedFirmware, 'monitoring');
+        Setting::setValue('monitoring.olt_detected_sysdescr', $this->oltDetectedSysDescr, 'monitoring');
+        Setting::setValue('monitoring.olt_verified', false, 'monitoring');
+        Setting::setValue('monitoring.olt_enabled', false, 'monitoring');
+
+        Notification::make()
+            ->title('Model OLT terdeteksi: '.$this->oltDetectedModel)
+            ->body('Periksa kesesuaian model/firmware, lalu centang verifikasi sebelum mengaktifkan pemantauan OLT.')
+            ->warning()
+            ->send();
     }
 
     public function addPaymentChannel(): void
@@ -168,7 +333,55 @@ class SettingsPage extends Page
             'monitoringCooldownMinutes' => ['required', 'integer', 'min:1', 'max:1440'],
             'monitoringMassDisconnectThreshold' => ['required', 'integer', 'min:1', 'max:500'],
             'monitoringBackupRetentionDays' => ['required', 'integer', 'min:1', 'max:365'],
+            'confirmFailChecks' => ['required', 'integer', 'min:1', 'max:10'],
+            'confirmRecoverChecks' => ['required', 'integer', 'min:1', 'max:10'],
+            'odpConfirmChecks' => ['required', 'integer', 'min:1', 'max:10'],
+            'wanPingTargets' => ['nullable', 'string', 'max:255'],
+            'odpDisconnectThreshold' => ['required', 'integer', 'min:2', 'max:100'],
+            'areaDisconnectThreshold' => ['required', 'integer', 'min:2', 'max:200'],
+            'flappingThreshold' => ['required', 'integer', 'min:2', 'max:50'],
+            'flappingWindowMinutes' => ['required', 'integer', 'min:10', 'max:1440'],
+            'cpuHighPercent' => ['required', 'integer', 'min:30', 'max:100'],
+            'tempHighCelsius' => ['required', 'integer', 'min:40', 'max:110'],
+            'voltageMin' => ['nullable', 'numeric', 'min:5', 'max:70'],
+            'voltageMax' => ['nullable', 'numeric', 'min:5', 'max:70'],
+            'watchdogStaleMinutes' => ['required', 'integer', 'min:3', 'max:120'],
+            'heartbeatWebhookUrl' => ['nullable', 'url', 'starts_with:https://', 'max:500'],
+            'oltHost' => ['nullable', 'ip'],
+            'oltSnmpPort' => ['required', 'integer', 'min:1', 'max:65535'],
+            'oltSnmpCommunity' => ['nullable', 'string', 'max:120'],
+            'oltRxWarnDbm' => ['required', 'numeric', 'min:-45', 'max:-5'],
+            'oltRxCriticalDbm' => ['required', 'numeric', 'min:-45', 'max:-5'],
         ]);
+
+        // Tolak IP publik & community default untuk OLT SNMP
+        $cleanOltHost = trim($this->oltHost);
+        if ($cleanOltHost !== '' && filter_var($cleanOltHost, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
+            $this->addError('oltHost', 'IP OLT wajib alamat privat VPN (WireGuard), bukan IP publik.');
+
+            return;
+        }
+
+        $cleanCommunity = trim($this->oltSnmpCommunity);
+        if ($cleanCommunity !== '' && in_array(strtolower($cleanCommunity), ['public', 'private'], true)) {
+            $this->addError('oltSnmpCommunity', 'Community SNMP tidak boleh menggunakan "public" atau "private".');
+
+            return;
+        }
+
+        if ($this->voltageMin !== '' && $this->voltageMax !== '' && (float) $this->voltageMax <= (float) $this->voltageMin) {
+            $this->addError('voltageMax', 'Batas atas voltase harus lebih besar dari batas bawah.');
+
+            return;
+        }
+
+        $canEnableOlt = $this->oltDetectedModel !== '' && $this->oltVerified;
+        if ($this->oltEnabled && ! $canEnableOlt) {
+            $this->oltEnabled = false;
+            $this->addError('oltEnabled', 'Deteksi dan verifikasi model/firmware OLT terlebih dahulu sebelum mengaktifkan.');
+
+            return;
+        }
 
         $cleanChannels = [];
         foreach ($this->paymentChannels as $ch) {
@@ -223,6 +436,33 @@ class SettingsPage extends Page
         Setting::setValue('monitoring.alert_cooldown_minutes', (int) $this->monitoringCooldownMinutes, 'monitoring');
         Setting::setValue('monitoring.mass_disconnect_threshold', (int) $this->monitoringMassDisconnectThreshold, 'monitoring');
         Setting::setValue('monitoring.backup_retention_days', (int) $this->monitoringBackupRetentionDays, 'monitoring');
+        Setting::setValue('monitoring.confirm_fail_checks', (int) $this->confirmFailChecks, 'monitoring');
+        Setting::setValue('monitoring.confirm_recover_checks', (int) $this->confirmRecoverChecks, 'monitoring');
+        Setting::setValue('monitoring.odp_confirm_checks', (int) $this->odpConfirmChecks, 'monitoring');
+        Setting::setValue('monitoring.wan_check_enabled', (bool) $this->wanCheckEnabled, 'monitoring');
+        Setting::setValue('monitoring.wan_ping_targets', trim($this->wanPingTargets) ?: '1.1.1.1,8.8.8.8', 'monitoring');
+        Setting::setValue('monitoring.odp_disconnect_threshold', (int) $this->odpDisconnectThreshold, 'monitoring');
+        Setting::setValue('monitoring.area_disconnect_threshold', (int) $this->areaDisconnectThreshold, 'monitoring');
+        Setting::setValue('monitoring.flapping_threshold', (int) $this->flappingThreshold, 'monitoring');
+        Setting::setValue('monitoring.flapping_window_minutes', (int) $this->flappingWindowMinutes, 'monitoring');
+        Setting::setValue('monitoring.cpu_high_percent', (int) $this->cpuHighPercent, 'monitoring');
+        Setting::setValue('monitoring.temp_high_celsius', (int) $this->tempHighCelsius, 'monitoring');
+        Setting::setValue('monitoring.voltage_min', $this->voltageMin !== '' ? (float) $this->voltageMin : null, 'monitoring');
+        Setting::setValue('monitoring.voltage_max', $this->voltageMax !== '' ? (float) $this->voltageMax : null, 'monitoring');
+        Setting::setValue('monitoring.auto_ticket_enabled', (bool) $this->autoTicketEnabled, 'monitoring');
+        Setting::setValue('monitoring.watchdog_stale_minutes', (int) $this->watchdogStaleMinutes, 'monitoring');
+        Setting::setValue('monitoring.heartbeat_webhook_url', trim($this->heartbeatWebhookUrl), 'monitoring');
+        Setting::setValue('monitoring.olt_host', $cleanOltHost, 'monitoring');
+        Setting::setValue('monitoring.olt_snmp_port', (int) $this->oltSnmpPort, 'monitoring');
+        if ($cleanCommunity !== '') {
+            Setting::setValue('monitoring.olt_snmp_community_enc', Crypt::encryptString($cleanCommunity), 'monitoring');
+            $this->oltCommunitySaved = true;
+            $this->oltSnmpCommunity = '';
+        }
+        Setting::setValue('monitoring.olt_verified', (bool) $this->oltVerified, 'monitoring');
+        Setting::setValue('monitoring.olt_enabled', (bool) $this->oltEnabled && $canEnableOlt, 'monitoring');
+        Setting::setValue('monitoring.olt_rx_warn_dbm', (float) $this->oltRxWarnDbm, 'monitoring');
+        Setting::setValue('monitoring.olt_rx_critical_dbm', (float) $this->oltRxCriticalDbm, 'monitoring');
 
         Notification::make()
             ->title('Pengaturan berhasil disimpan')

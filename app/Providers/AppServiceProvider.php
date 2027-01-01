@@ -2,11 +2,15 @@
 
 namespace App\Providers;
 
+use App\Contracts\OltGateway;
 use App\Contracts\RouterGateway;
 use App\Contracts\WhatsAppGateway;
 use App\Http\Responses\LoginResponse;
+use App\Models\Setting;
 use App\Policies\RolePolicy;
 use App\Services\MikroTik\MikroTikRouterGateway;
+use App\Services\Olt\FakeOltGateway;
+use App\Services\Olt\HsgqSnmpGateway;
 use App\Services\WhatsApp\FakeWhatsAppGateway;
 use App\Services\WhatsApp\WahaWhatsAppGateway;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse as LoginResponseContract;
@@ -15,6 +19,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Spatie\Permission\Models\Role;
+use Throwable;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,6 +34,15 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton(RouterGateway::class, fn (): RouterGateway => new MikroTikRouterGateway);
+        $this->app->bind(OltGateway::class, function (): OltGateway {
+            try {
+                $sim = (bool) Setting::getValue('mikrotik.simulation_mode', (bool) env('MIKROTIK_SIMULATION_MODE', true));
+            } catch (Throwable) {
+                $sim = (bool) env('MIKROTIK_SIMULATION_MODE', true);
+            }
+
+            return $sim ? new FakeOltGateway : new HsgqSnmpGateway;
+        });
         $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
     }
 

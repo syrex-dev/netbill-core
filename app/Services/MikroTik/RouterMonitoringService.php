@@ -4,15 +4,18 @@ namespace App\Services\MikroTik;
 
 use App\Contracts\RouterGateway;
 use App\Contracts\WhatsAppGateway;
+use App\Enums\CustomerStatus;
 use App\Models\Customer;
 use App\Models\CustomerSessionEvent;
 use App\Models\CustomerTrafficSample;
+use App\Models\MonitoringHeartbeat;
 use App\Models\Router;
 use App\Models\RouterAlert;
 use App\Models\RouterBackup;
 use App\Models\RouterTrafficSample;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Monitoring\IncidentCorrelationService;
 use App\Services\Notifications\TelegramNotifier;
 use App\Support\PhoneNormalizer;
 use Illuminate\Support\Facades\Cache;
@@ -26,6 +29,7 @@ class RouterMonitoringService
         private readonly RouterGateway $gateway,
         private readonly WhatsAppGateway $whatsapp,
         private readonly TelegramNotifier $telegram,
+        private readonly IncidentCorrelationService $incidents,
     ) {}
 
     /**
@@ -60,7 +64,10 @@ class RouterMonitoringService
                 severity: 'critical',
                 message: "⚠️ Router *{$router->name}* ({$router->host}) OFFLINE / tidak merespons.\nDetail: {$sys['message']}",
                 affectedCount: 1,
+                includeTelegram: false,
             );
+
+            MonitoringHeartbeat::touchKey('router_poll', 'error', "Router {$router->name} offline: {$sys['message']}");
 
             return [
                 'success' => false,
@@ -95,6 +102,7 @@ class RouterMonitoringService
                 severity: 'info',
                 message: "✅ Router *{$router->name}* ({$router->host}) kembali ONLINE.",
                 affectedCount: 0,
+                includeTelegram: false,
             );
         }
 
@@ -162,6 +170,7 @@ class RouterMonitoringService
         }
 
         $customers = Customer::query()
+            ->with(['odp', 'area'])
             ->where(function ($q) use ($router): void {
                 $q->where('router_id', $router->id)->orWhereNull('router_id');
             })
@@ -173,6 +182,7 @@ class RouterMonitoringService
         $connectedEvents = 0;
         $disconnectedEvents = 0;
         $disconnectedNames = [];
+        $currentlyOfflineCustomers = [];
 
         foreach ($customers as $customer) {
             $username = trim((string) $customer->pppoe_username);
@@ -249,6 +259,10 @@ class RouterMonitoringService
                 if ($wasOnline) {
                     $customer->forceFill(['is_online' => false])->saveQuietly();
                 }
+
+                if ($customer->status === CustomerStatus::Active) {
+                    $currentlyOfflineCustomers[] = $customer;
+                }
             }
         }
 
@@ -261,8 +275,13 @@ class RouterMonitoringService
                 severity: 'warning',
                 message: "⚠️ Putus massal di router *{$router->name}*: {$disconnectedEvents} pelanggan offline bersamaan.\nContoh: {$sampleNames}",
                 affectedCount: $disconnectedEvents,
+                includeTelegram: false,
             );
         }
+
+        $this->incidents->evaluateOdpAndAreaDisconnects($router, $currentlyOfflineCustomers);
+        $this->incidents->evaluateFlapping($router);
+        MonitoringHeartbeat::touchKey('router_poll', 'ok', "Router {$router->name}: {$onlineCount} online, {$disconnectedEvents} putus.");
 
         return [
             'success' => true,
@@ -284,6 +303,8 @@ class RouterMonitoringService
     {
         $now = now();
         $previousStatus = $router->last_status;
+        $confirmHits = max(1, (int) Setting::getValue('monitoring.confirm_fail_checks', 3));
+        $recoverHits = max(1, (int) Setting::getValue('monitoring.confirm_recover_checks', 2));
         $sys = $this->gateway->getSystemInfo($router);
 
         if (! $sys['success']) {
@@ -299,7 +320,20 @@ class RouterMonitoringService
                 severity: 'critical',
                 message: "Router {$router->name} ({$router->host}) OFFLINE / tidak merespons.\nDetail: {$sys['message']}",
                 affectedCount: 1,
+                includeTelegram: false,
             );
+
+            $this->incidents->recordFailure(
+                incidentKey: "router_offline:{$router->id}",
+                category: 'router_offline',
+                severity: 'critical',
+                locationLabel: "Router {$router->name} ({$router->host})",
+                suspectedCause: "Router tidak merespons (mati listrik, VPN/kabel putus, atau hang): {$sys['message']}",
+                confirmHits: $confirmHits,
+                routerId: $router->id,
+            );
+
+            MonitoringHeartbeat::touchKey('check_alerts', 'error', "Router {$router->name} offline: {$sys['message']}");
 
             return ['success' => false, 'message' => $sys['message'], 'netwatch_down' => 0];
         }
@@ -326,9 +360,22 @@ class RouterMonitoringService
                 severity: 'info',
                 message: "Router {$router->name} ({$router->host}) kembali ONLINE.",
                 affectedCount: 0,
+                includeTelegram: false,
             );
         }
 
+        $this->incidents->recordSuccess("router_offline:{$router->id}", $recoverHits);
+
+        $healthRes = $this->gateway->getSystemHealth($router);
+        $this->incidents->evaluateRouterHealth(
+            $router,
+            $info,
+            $healthRes['success'] ? ($healthRes['data'] ?? []) : [],
+        );
+
+        $this->incidents->evaluateWanPing($router);
+
+        $routerOfflineOpen = $this->incidents->hasOpenRouterOffline($router->id);
         $nwRes = $this->gateway->getNetwatch($router);
         $downCount = 0;
 
@@ -347,6 +394,7 @@ class RouterMonitoringService
                 $status = strtolower((string) ($item['status'] ?? 'unknown'));
                 $cacheKey = "netwatch_state:{$router->id}:{$host}";
                 $prevHostStatus = Cache::get($cacheKey);
+                $incidentKey = "netwatch_down:{$router->id}:".str($host)->slug('-');
 
                 if ($status === 'down') {
                     $downCount++;
@@ -357,21 +405,40 @@ class RouterMonitoringService
                         message: "Perangkat Netwatch DOWN di {$router->name}: {$label} (sejak {$item['since']}).",
                         affectedCount: 1,
                         cooldownKey: "netwatch_down:{$host}",
+                        includeTelegram: false,
                     );
-                } elseif ($status === 'up' && $prevHostStatus === 'down') {
-                    $this->sendAlertWithCooldown(
-                        router: $router,
-                        type: 'netwatch_recovered',
-                        severity: 'info',
-                        message: "Perangkat Netwatch PULIH di {$router->name}: {$label}.",
-                        affectedCount: 0,
-                        cooldownKey: "netwatch_recovered:{$host}",
+
+                    $this->incidents->recordFailure(
+                        incidentKey: $incidentKey,
+                        category: 'netwatch_down',
+                        severity: 'critical',
+                        locationLabel: "Perangkat {$label} — Router {$router->name}",
+                        suspectedCause: 'Perangkat AP/ODP/OLT mati listrik, adaptor bermasalah, atau kabel LAN/FO terputus.',
+                        confirmHits: $confirmHits,
+                        routerId: $router->id,
+                        suppressed: $routerOfflineOpen,
                     );
+                } elseif ($status === 'up') {
+                    $this->incidents->recordSuccess($incidentKey, $recoverHits);
+
+                    if ($prevHostStatus === 'down') {
+                        $this->sendAlertWithCooldown(
+                            router: $router,
+                            type: 'netwatch_recovered',
+                            severity: 'info',
+                            message: "Perangkat Netwatch PULIH di {$router->name}: {$label}.",
+                            affectedCount: 0,
+                            cooldownKey: "netwatch_recovered:{$host}",
+                            includeTelegram: false,
+                        );
+                    }
                 }
 
                 Cache::put($cacheKey, $status, now()->addDays(7));
             }
         }
+
+        MonitoringHeartbeat::touchKey('check_alerts', 'ok', "Router {$router->name} OK, perangkat Netwatch down: {$downCount}.");
 
         return [
             'success' => true,
@@ -381,7 +448,8 @@ class RouterMonitoringService
     }
 
     /**
-     * Buat peringatan ke WhatsApp dan/atau Telegram dengan mekanisme cooldown anti-spam.
+     * Buat peringatan ke WhatsApp (dan opsional Telegram legacy) dengan cooldown anti-spam.
+     * Pengiriman Telegram grup insiden terkonfirmasi ditangani terpusat oleh IncidentCorrelationService.
      */
     public function sendAlertWithCooldown(
         Router $router,
@@ -390,6 +458,7 @@ class RouterMonitoringService
         string $message,
         int $affectedCount = 0,
         ?string $cooldownKey = null,
+        bool $includeTelegram = true,
     ): ?RouterAlert {
         $cooldownMinutes = max(1, (int) Setting::getValue('monitoring.alert_cooldown_minutes', 30));
 
@@ -427,11 +496,13 @@ class RouterMonitoringService
             }
         }
 
-        $telegramChatId = trim((string) Setting::getValue('monitoring.telegram_chat_id', ''));
-        if ($telegramChatId !== '' && trim((string) config('services.telegram.bot_token', '')) !== '') {
-            $channelsUsed[] = 'telegram';
-            if ($this->telegram->send($telegramChatId, $message)) {
-                $notified = true;
+        if ($includeTelegram) {
+            $telegramChatId = trim((string) Setting::getValue('monitoring.telegram_chat_id', ''));
+            if ($telegramChatId !== '' && trim((string) config('services.telegram.bot_token', '')) !== '') {
+                $channelsUsed[] = 'telegram';
+                if ($this->telegram->send($telegramChatId, $message)) {
+                    $notified = true;
+                }
             }
         }
 

@@ -61,7 +61,8 @@ class TicketResource extends Resource
                         ->options(fn (): array => Customer::query()->orderBy('name')->get()
                             ->mapWithKeys(fn (Customer $c): array => [$c->id => "{$c->code} — {$c->name}"])->all())
                         ->searchable()
-                        ->required(),
+                        ->nullable()
+                        ->placeholder('Infrastruktur / Tanpa Pelanggan'),
                     Select::make('category')
                         ->label('Kategori Gangguan')
                         ->options([
@@ -136,7 +137,14 @@ class TicketResource extends Resource
                 ->columns(3)
                 ->components([
                     TextEntry::make('code')->label('Kode')->copyable(),
-                    TextEntry::make('customer.name')->label('Pelanggan'),
+                    TextEntry::make('customer.name')
+                        ->label('Pelanggan / Lokasi')
+                        ->placeholder(fn (Ticket $record): string => $record->odp?->name ?? $record->router?->name ?? 'Infrastruktur'),
+                    TextEntry::make('source')
+                        ->label('Sumber')
+                        ->badge()
+                        ->formatStateUsing(fn (?string $state): string => $state === 'auto_monitoring' ? 'Otomatis' : 'Manual')
+                        ->color(fn (?string $state): string => $state === 'auto_monitoring' ? 'warning' : 'gray'),
                     TextEntry::make('status')
                         ->label('Status')
                         ->badge()
@@ -177,10 +185,11 @@ class TicketResource extends Resource
             ->columns([
                 TextColumn::make('code')->label('Kode')->searchable()->sortable()->copyable(),
                 TextColumn::make('customer.name')
-                    ->label('Pelanggan')
+                    ->label('Pelanggan / Lokasi')
+                    ->default(fn (Ticket $record): string => $record->odp?->name ?? $record->router?->name ?? 'Infrastruktur')
                     ->searchable()
                     ->sortable()
-                    ->description(fn (Ticket $record): string => $record->category),
+                    ->description(fn (Ticket $record): string => ($record->source === 'auto_monitoring' ? '[Otomatis] ' : '').$record->category),
                 TextColumn::make('priority')
                     ->label('Prioritas')
                     ->badge()

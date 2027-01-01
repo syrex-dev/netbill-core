@@ -19,10 +19,14 @@ class Ticket extends Model
     protected $fillable = [
         'code',
         'customer_id',
+        'router_id',
+        'odp_id',
         'technician_id',
         'category',
         'priority',
         'status',
+        'source',
+        'incident_id',
         'description',
         'resolution_note',
         'resolved_at',
@@ -74,6 +78,21 @@ class Ticket extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function router(): BelongsTo
+    {
+        return $this->belongsTo(Router::class);
+    }
+
+    public function odp(): BelongsTo
+    {
+        return $this->belongsTo(Odp::class);
+    }
+
+    public function incident(): BelongsTo
+    {
+        return $this->belongsTo(MonitoringIncident::class, 'incident_id');
     }
 
     public function technician(): BelongsTo

@@ -175,6 +175,191 @@
             </div>
         </x-filament::section>
 
+        <x-filament::section>
+            <x-slot name="heading">Deteksi Dini Gangguan &amp; Peringatan Telegram (Bagian 12.7)</x-slot>
+            <x-slot name="description">Peringatan insiden terkonfirmasi dikirim ke satu grup Telegram (Pemilik &amp; teknisi). Tiket gangguan otomatis dibuat terbuka untuk semua teknisi (belum ditugaskan).</x-slot>
+
+            <div class="space-y-5">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">Konfirmasi Gagal (× cek)</label>
+                        <input type="number" wire:model="confirmFailChecks" min="1" max="10" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">Konfirmasi Pulih (× cek)</label>
+                        <input type="number" wire:model="confirmRecoverChecks" min="1" max="10" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">Konfirmasi Putus ODP (× cek)</label>
+                        <input type="number" wire:model="odpConfirmChecks" min="1" max="10" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                    </div>
+                    <div class="flex items-end pb-2">
+                        <label class="inline-flex items-center gap-2 text-sm font-medium">
+                            <input type="checkbox" wire:model="autoTicketEnabled" class="h-4 w-4 rounded border-gray-300 text-sky-600" />
+                            Buat Tiket Otomatis
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 border-t border-gray-200 pt-4 dark:border-gray-700 md:grid-cols-4">
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">Ambang Putus per ODP</label>
+                        <input type="number" wire:model="odpDisconnectThreshold" min="2" max="100" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">Ambang Putus per Area</label>
+                        <input type="number" wire:model="areaDisconnectThreshold" min="2" max="200" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">Ambang Flapping (× putus)</label>
+                        <input type="number" wire:model="flappingThreshold" min="2" max="50" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">Jendela Flapping (menit)</label>
+                        <input type="number" wire:model="flappingWindowMinutes" min="10" max="1440" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 border-t border-gray-200 pt-4 dark:border-gray-700 md:grid-cols-3">
+                    <div class="flex items-center gap-2 pt-2">
+                        <input type="checkbox" wire:model="wanCheckEnabled" id="wan-check-enabled" class="h-4 w-4 rounded border-gray-300 text-sky-600" />
+                        <label for="wan-check-enabled" class="text-sm font-medium">Aktifkan Cek Internet Utama (WAN Ping via policy=test)</label>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="mb-1 block text-sm font-medium">Target IP WAN Ping (pisahkan koma)</label>
+                        <input type="text" wire:model="wanPingTargets" placeholder="1.1.1.1,8.8.8.8" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-mono dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 border-t border-gray-200 pt-4 dark:border-gray-700 md:grid-cols-4">
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">Batas CPU Tinggi (%)</label>
+                        <input type="number" wire:model="cpuHighPercent" min="30" max="100" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">Batas Suhu Tinggi (°C)</label>
+                        <input type="number" wire:model="tempHighCelsius" min="40" max="110" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">Koreksi Voltase Min (V, opsional)</label>
+                        <input type="number" step="0.1" wire:model="voltageMin" placeholder="Otomatis (-15%)" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">Koreksi Voltase Maks (V, opsional)</label>
+                        <input type="number" step="0.1" wire:model="voltageMax" placeholder="Otomatis (+15%)" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                        @error('voltageMax') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+
+                <div class="rounded-lg border border-sky-200 bg-sky-50/70 p-3 text-xs text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200">
+                    <div class="font-semibold">Acuan Voltase RB5009 Otomatis (tanpa asumsi 24V)</div>
+                    <p class="mt-1">RB5009 mendukung input 12–57V (jack DC, PoE-in, atau terminal 2-pin). Sistem mempelajari nilai normal dari <code>/system/health</code> dan memakai batas ±15% bila kolom koreksi manual dikosongkan.</p>
+                    @if (! empty($voltageBaselines))
+                        <ul class="mt-2 flex flex-wrap gap-2">
+                            @foreach ($voltageBaselines as $sensor => $volt)
+                                <li class="rounded bg-white px-2 py-1 font-mono text-[11px] shadow-sm dark:bg-gray-900">
+                                    {{ $sensor }}: <strong>{{ number_format((float) $volt, 1) }} V</strong>
+                                    (rentang {{ number_format((float) $volt * 0.85, 1) }}–{{ number_format((float) $volt * 1.15, 1) }} V)
+                                </li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <p class="mt-1 italic opacity-80">Belum ada pembacaan voltase tersimpan — akan terisi otomatis saat pengecekan router berjalan.</p>
+                    @endif
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 border-t border-gray-200 pt-4 dark:border-gray-700 md:grid-cols-3">
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">Batas Watchdog Macet (menit)</label>
+                        <input type="number" wire:model="watchdogStaleMinutes" min="3" max="120" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="mb-1 block text-sm font-medium">URL Dead-Man's-Switch Eksternal (HTTPS, mis. Healthchecks.io)</label>
+                        <input type="url" wire:model="heartbeatWebhookUrl" placeholder="https://hc-ping.com/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-mono dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                        @error('heartbeatWebhookUrl') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+            </div>
+        </x-filament::section>
+
+        <x-filament::section>
+            <x-slot name="heading">OLT HSGQ EPON (SNMP Baca Saja via WireGuard)</x-slot>
+            <x-slot name="description">SNMP bersifat hanya baca, wajib memakai community non-default (bukan &ldquo;public&rdquo;/&ldquo;private&rdquo;), dan hanya boleh menjangkau IP privat lewat VPN WireGuard. Pemantauan OLT tetap nonaktif sampai model &amp; firmware terdeteksi dan diverifikasi. Semua OID HSGQ berstatus BELUM DIVERIFIKASI.</x-slot>
+
+            <div class="space-y-4">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">IP Privat OLT (via VPN)</label>
+                        <input type="text" wire:model="oltHost" placeholder="192.168.100.2" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-mono dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                        @error('oltHost') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">Port SNMP</label>
+                        <input type="number" wire:model="oltSnmpPort" min="1" max="65535" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-mono dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">Community Read-Only {{ $oltCommunitySaved ? '(tersimpan terenkripsi)' : '' }}</label>
+                        <input type="password" wire:model="oltSnmpCommunity" placeholder="{{ $oltCommunitySaved ? 'Kosongkan jika tidak diubah' : 'Bukan public/private' }}" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-mono dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                        @error('oltSnmpCommunity') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                    <div class="flex items-end">
+                        <x-filament::button type="button" color="gray" wire:click="detectOlt" icon="heroicon-o-magnifying-glass" class="w-full">
+                            Deteksi Model &amp; Firmware
+                        </x-filament::button>
+                    </div>
+                </div>
+
+                @if ($oltDetectMessage !== '')
+                    <p class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">{{ $oltDetectMessage }}</p>
+                @endif
+
+                <div class="grid grid-cols-1 gap-4 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700 md:grid-cols-3">
+                    <div>
+                        <span class="text-xs text-gray-500">Model Terdeteksi</span>
+                        <div class="font-semibold">{{ $oltDetectedModel !== '' ? $oltDetectedModel : 'Belum terdeteksi' }}</div>
+                    </div>
+                    <div>
+                        <span class="text-xs text-gray-500">Firmware Terdeteksi</span>
+                        <div class="font-semibold">{{ $oltDetectedFirmware !== '' ? $oltDetectedFirmware : 'Belum terdeteksi' }}</div>
+                    </div>
+                    <div>
+                        <span class="text-xs text-gray-500">Status OID HSGQ</span>
+                        <div class="font-semibold text-amber-600 dark:text-amber-400">BELUM DIVERIFIKASI</div>
+                    </div>
+                    @if ($oltDetectedSysDescr !== '')
+                        <div class="md:col-span-3">
+                            <span class="text-xs text-gray-500">sysDescr</span>
+                            <div class="font-mono text-xs break-all">{{ $oltDetectedSysDescr }}</div>
+                        </div>
+                    @endif
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">Ambang Rx Peringatan (dBm)</label>
+                        <input type="number" step="0.1" wire:model="oltRxWarnDbm" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-mono dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">Ambang Rx Kritis (dBm)</label>
+                        <input type="number" step="0.1" wire:model="oltRxCriticalDbm" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-mono dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                    </div>
+                    <div class="flex items-end pb-2">
+                        <label class="inline-flex items-center gap-2 text-sm font-medium">
+                            <input type="checkbox" wire:model="oltVerified" @disabled($oltDetectedModel === '') class="h-4 w-4 rounded border-gray-300 text-sky-600 disabled:opacity-50" />
+                            Model &amp; Firmware Cocok
+                        </label>
+                    </div>
+                    <div class="flex items-end pb-2">
+                        <label class="inline-flex items-center gap-2 text-sm font-medium">
+                            <input type="checkbox" wire:model="oltEnabled" @disabled($oltDetectedModel === '' || ! $oltVerified) class="h-4 w-4 rounded border-gray-300 text-sky-600 disabled:opacity-50" />
+                            Aktifkan Polling OLT
+                        </label>
+                        @error('oltEnabled') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+            </div>
+        </x-filament::section>
+
         <div class="flex justify-end">
             <x-filament::button type="submit" icon="heroicon-o-check">
                 Simpan Pengaturan

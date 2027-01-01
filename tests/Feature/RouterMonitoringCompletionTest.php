@@ -94,17 +94,19 @@ test('ping target validator rejects injection and allows valid IPs and hostnames
         ->and($ok['data']['packet_loss'])->toBe(0);
 });
 
-test('1-minute netwatch check alerts both WhatsApp and Telegram with per-host cooldown and recovery', function () {
+test('1-minute netwatch check alerts WA with cooldown and confirms Telegram after 3 hits', function () {
     Http::fake(['https://api.telegram.org/*' => Http::response(['ok' => true], 200)]);
     config()->set('services.telegram.bot_token', 'fake-bot-token');
     Setting::setValue('monitoring.owner_whatsapp', '6281234567890', 'monitoring');
     Setting::setValue('monitoring.telegram_chat_id', '-100123456789', 'monitoring');
     Setting::setValue('monitoring.alert_cooldown_minutes', 30, 'monitoring');
+    Setting::setValue('monitoring.confirm_fail_checks', 3, 'monitoring');
+    Setting::setValue('monitoring.confirm_recover_checks', 2, 'monitoring');
 
     $router = monRouter();
     $service = app(RouterMonitoringService::class);
 
-    // AP-RT01 goes down
+    // AP-RT01 goes down (hit 1): WA cooldown triggers, Telegram NOT sent yet (anti false-alarm)
     $this->fakeRouter->customNetwatch = [
         ['host' => '192.168.88.10', 'type' => 'icmp', 'status' => 'down', 'since' => '19:00:00', 'comment' => 'AP-RT01', 'disabled' => false],
     ];
@@ -112,24 +114,28 @@ test('1-minute netwatch check alerts both WhatsApp and Telegram with per-host co
     expect($r1['netwatch_down'])->toBe(1)
         ->and(RouterAlert::query()->where('type', 'netwatch_down')->count())->toBe(1)
         ->and($this->fakeWa->sentMessages)->toHaveCount(1);
+    Http::assertSentCount(0);
 
-    Http::assertSentCount(1);
-    $alert = RouterAlert::query()->where('type', 'netwatch_down')->first();
-    expect($alert->channel)->toBe('whatsapp+telegram')
-        ->and($alert->notified)->toBeTrue();
-
-    // Repeat within cooldown -> NO duplicate WA/Telegram
+    // Hit 2: WA blocked by cooldown, Telegram still waiting confirmation
     $service->checkRouterAndNetwatch($router);
     expect(RouterAlert::query()->where('type', 'netwatch_down')->count())->toBe(1)
         ->and($this->fakeWa->sentMessages)->toHaveCount(1);
+    Http::assertSentCount(0);
+
+    // Hit 3: Confirmed! Telegram sent once to group
+    $service->checkRouterAndNetwatch($router);
     Http::assertSentCount(1);
 
-    // AP-RT01 recovers
+    // AP-RT01 recovers (2x healthy closes incident and sends recovery Telegram)
     $this->fakeRouter->customNetwatch = [
         ['host' => '192.168.88.10', 'type' => 'icmp', 'status' => 'up', 'since' => '19:05:00', 'comment' => 'AP-RT01', 'disabled' => false],
     ];
     $service->checkRouterAndNetwatch($router);
     expect(RouterAlert::query()->where('type', 'netwatch_recovered')->count())->toBe(1);
+    Http::assertSentCount(1);
+
+    $service->checkRouterAndNetwatch($router);
+    Http::assertSentCount(2);
 
     $this->artisan('mikrotik:check-alerts')->assertExitCode(0);
 });

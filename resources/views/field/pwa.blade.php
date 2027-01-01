@@ -2203,16 +2203,19 @@
                 </div>
                 <div class="stack grid-2">
                     @forelse ($tickets->take(3) as $t)
-                        @php $prio = $t->priority?->value ?? 'medium'; @endphp
+                        @php
+                            $prio = $t->priority?->value ?? 'medium';
+                            $ticketTitle = $t->customer?->name ?? ($t->odp ? $t->odp->code.' · '.$t->odp->name : ($t->router?->name ?? $t->category));
+                        @endphp
                         <article class="card">
                             <div class="card-top">
-                                <span class="code-pill">{{ $t->code }}</span>
+                                <span class="code-pill">{{ $t->code }}@if ($t->source === 'auto_monitoring') · Otomatis @endif</span>
                                 <span class="status-pill {{ in_array($prio, ['urgent', 'high'], true) ? 'st-danger' : 'st-info' }}">
                                     {{ $t->priority?->label() ?? 'Sedang' }}
                                 </span>
                             </div>
                             <div>
-                                <div class="card-title">{{ $t->customer?->name ?? '-' }}</div>
+                                <div class="card-title">{{ $ticketTitle }}</div>
                                 <div class="card-sub">{{ $t->category }} — {{ $t->description }}</div>
                             </div>
                             <div class="card-actions">
@@ -2790,15 +2793,16 @@
                     @forelse ($tickets as $t)
                         @php
                             $prio = $t->priority?->value ?? 'medium';
-                            $key = mb_strtolower(($t->customer?->name ?? '').' '.$t->code.' '.$t->category.' '.$t->description);
+                            $ticketTitle = $t->customer?->name ?? ($t->odp ? $t->odp->code.' · '.$t->odp->name : ($t->router?->name ?? $t->category));
+                            $key = mb_strtolower($ticketTitle.' '.$t->code.' '.$t->category.' '.$t->description);
                         @endphp
                         <article class="card" data-search-item data-search="{{ $key }}">
                             <div class="card-top">
-                                <span class="code-pill">{{ $t->code }}</span>
+                                <span class="code-pill">{{ $t->code }}@if ($t->source === 'auto_monitoring') · Otomatis @endif</span>
                                 <span class="status-pill {{ in_array($prio, ['urgent', 'high'], true) ? 'st-danger' : 'st-info' }}">{{ $t->priority?->label() ?? 'Sedang' }}</span>
                             </div>
                             <div>
-                                <div class="card-title">{{ $t->customer?->name ?? '-' }}</div>
+                                <div class="card-title">{{ $ticketTitle }}</div>
                                 <div class="card-sub">{{ $t->category }} — {{ $t->description }}</div>
                             </div>
                             <div class="card-actions">

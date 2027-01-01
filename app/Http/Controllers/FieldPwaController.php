@@ -44,7 +44,7 @@ class FieldPwaController extends Controller
 
         $tickets = $canSeeTickets
             ? Ticket::query()
-                ->with('customer.area')
+                ->with(['customer.area', 'odp', 'router'])
                 ->whereIn('status', [TicketStatus::Open->value, TicketStatus::InProgress->value])
                 ->when(
                     ! $isAdminOrOwner,
