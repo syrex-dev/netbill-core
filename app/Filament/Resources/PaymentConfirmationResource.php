@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Enums\UserRole;
 use App\Filament\Resources\PaymentConfirmationResource\Pages;
 use App\Models\PaymentConfirmation;
+use App\Models\User;
 use App\Services\Portal\PaymentConfirmationService;
 use App\Support\Money;
 use BackedEnum;
@@ -16,6 +17,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Auth;
 use Throwable;
 use UnitEnum;
 
@@ -37,7 +39,10 @@ class PaymentConfirmationResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->hasAnyRole([UserRole::Owner->value, UserRole::Admin->value]) ?? false;
+        /** @var User|null $user */
+        $user = Auth::user();
+
+        return $user?->hasAnyRole([UserRole::Owner->value, UserRole::Admin->value]) ?? false;
     }
 
     public static function canCreate(): bool
@@ -111,7 +116,9 @@ class PaymentConfirmationResource extends Resource
                     ->action(function (PaymentConfirmation $record, $livewire): void {
                         abort_unless(static::canViewAny(), 403);
                         try {
-                            $payment = app(PaymentConfirmationService::class)->approve($record, auth()->user());
+                            /** @var User|null $user */
+                            $user = Auth::user();
+                            $payment = app(PaymentConfirmationService::class)->approve($record, $user);
                             Notification::make()
                                 ->title("Transfer disetujui - Kwitansi {$payment->receipt_number}")
                                 ->body('Pembayaran dicatat, tagihan dialokasikan, dan buka isolir diantrekan bila perlu.')
@@ -134,7 +141,9 @@ class PaymentConfirmationResource extends Resource
                     ->action(function (PaymentConfirmation $record, array $data, $livewire): void {
                         abort_unless(static::canViewAny(), 403);
                         try {
-                            app(PaymentConfirmationService::class)->reject($record, auth()->user(), (string) $data['rejection_reason']);
+                            /** @var User|null $user */
+                            $user = Auth::user();
+                            app(PaymentConfirmationService::class)->reject($record, $user, (string) $data['rejection_reason']);
                             Notification::make()->title('Konfirmasi transfer ditolak')->warning()->send();
                             $livewire->redirect(static::getUrl('index'), navigate: true);
                         } catch (Throwable $e) {

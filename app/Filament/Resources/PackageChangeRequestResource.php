@@ -8,6 +8,7 @@ use App\Filament\Resources\PackageChangeRequestResource\Pages;
 use App\Jobs\SyncCustomerToRouterJob;
 use App\Models\PackageChangeRequest;
 use App\Models\Router;
+use App\Models\User;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -17,6 +18,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
 class PackageChangeRequestResource extends Resource
@@ -37,7 +39,10 @@ class PackageChangeRequestResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->hasAnyRole([UserRole::Owner->value, UserRole::Admin->value]) ?? false;
+        /** @var User|null $user */
+        $user = Auth::user();
+
+        return $user?->hasAnyRole([UserRole::Owner->value, UserRole::Admin->value]) ?? false;
     }
 
     public static function canCreate(): bool
@@ -104,7 +109,7 @@ class PackageChangeRequestResource extends Resource
                         $record->customer->update(['package_id' => $record->requested_package_id]);
                         $record->update([
                             'status' => 'approved',
-                            'reviewed_by' => auth()->id(),
+                            'reviewed_by' => Auth::id(),
                             'reviewed_at' => now(),
                             'rejection_reason' => null,
                         ]);
@@ -112,7 +117,7 @@ class PackageChangeRequestResource extends Resource
                         if (filled($record->customer->pppoe_username)
                             && $record->customer->status === CustomerStatus::Active
                             && ($record->customer->router_id || Router::query()->where('is_active', true)->exists())) {
-                            SyncCustomerToRouterJob::dispatch($record->customer_id, 'update_profile', auth()->id());
+                            SyncCustomerToRouterJob::dispatch($record->customer_id, 'update_profile', Auth::id());
                         }
 
                         Notification::make()
@@ -139,7 +144,7 @@ class PackageChangeRequestResource extends Resource
 
                         $record->update([
                             'status' => 'rejected',
-                            'reviewed_by' => auth()->id(),
+                            'reviewed_by' => Auth::id(),
                             'reviewed_at' => now(),
                             'rejection_reason' => trim((string) $data['rejection_reason']),
                         ]);

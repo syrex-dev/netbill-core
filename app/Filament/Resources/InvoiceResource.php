@@ -9,6 +9,7 @@ use App\Enums\PaymentMethod;
 use App\Filament\Resources\InvoiceResource\Pages;
 use App\Models\Customer;
 use App\Models\Invoice;
+use App\Models\User;
 use App\Services\Billing\BillingService;
 use App\Services\Billing\PaymentService;
 use App\Support\Money;
@@ -35,6 +36,8 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Throwable;
 use UnitEnum;
 
@@ -57,7 +60,8 @@ class InvoiceResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         $query = parent::getEloquentQuery()->with(['customer.area', 'customer.package']);
-        $user = auth()->user();
+        /** @var User|null $user */
+        $user = Auth::user();
 
         if (! $user) {
             return $query->whereRaw('1 = 0');
@@ -331,10 +335,10 @@ class InvoiceResource extends Resource
                     ->color('success')
                     ->button()
                     ->size('xs')
-                    ->authorize(fn (Invoice $record): bool => (auth()->user()?->can('view', $record) ?? false)
-                        && (auth()->user()?->can('payments.record') || auth()->user()?->can('payments.record_cash')))
+                    ->authorize(fn (Invoice $record): bool => Gate::allows('view', $record)
+                        && (Gate::allows('payments.record') || Gate::allows('payments.record_cash')))
                     ->visible(fn (Invoice $record): bool => in_array($record->status, [InvoiceStatus::Unpaid, InvoiceStatus::Partial], true)
-                        && (auth()->user()?->can('payments.record') || auth()->user()?->can('payments.record_cash')))
+                        && (Gate::allows('payments.record') || Gate::allows('payments.record_cash')))
                     ->form([
                         TextInput::make('amount')
                             ->label('Nominal Pembayaran (Rp)')
@@ -346,9 +350,14 @@ class InvoiceResource extends Resource
                             ->required(),
                         Select::make('method')
                             ->label('Metode')
-                            ->options(fn (): array => auth()->user()?->isCollectorOnly()
-                                ? [PaymentMethod::Cash->value => PaymentMethod::Cash->label()]
-                                : PaymentMethod::options())
+                            ->options(function (): array {
+                                /** @var User|null $user */
+                                $user = Auth::user();
+
+                                return $user?->isCollectorOnly()
+                                    ? [PaymentMethod::Cash->value => PaymentMethod::Cash->label()]
+                                    : PaymentMethod::options();
+                            })
                             ->default(PaymentMethod::Cash->value)
                             ->required(),
                         DateTimePicker::make('paid_at')
@@ -367,14 +376,16 @@ class InvoiceResource extends Resource
                             ->rows(2),
                     ])
                     ->action(function (Invoice $record, array $data, $livewire): void {
-                        abort_unless((auth()->user()?->can('view', $record) ?? false)
-                            && (auth()->user()?->can('payments.record') || auth()->user()?->can('payments.record_cash')), 403);
+                        abort_unless(Gate::allows('view', $record)
+                            && (Gate::allows('payments.record') || Gate::allows('payments.record_cash')), 403);
                         try {
+                            /** @var User|null $receiver */
+                            $receiver = Auth::user();
                             $payment = app(PaymentService::class)->recordPayment(
                                 customer: $record->customer,
                                 amount: (int) $data['amount'],
                                 method: PaymentMethod::from($data['method']),
-                                receiver: auth()->user(),
+                                receiver: $receiver,
                                 paidAt: $data['paid_at'] ? \Carbon\CarbonImmutable::parse($data['paid_at']) : now(),
                                 proofPath: $data['proof_path'] ?? null,
                                 notes: $data['notes'] ?? null,
@@ -407,13 +418,13 @@ class InvoiceResource extends Resource
                         ->label('Kirim WA')
                         ->icon(Heroicon::OutlinedChatBubbleLeftRight)
                         ->color('info')
-                        ->authorize(fn (Invoice $record): bool => (auth()->user()?->can('view', $record) ?? false)
-                            && (auth()->user()?->can('whatsapp.send') || auth()->user()?->can('whatsapp.send_invoice')))
+                        ->authorize(fn (Invoice $record): bool => Gate::allows('view', $record)
+                            && (Gate::allows('whatsapp.send') || Gate::allows('whatsapp.send_invoice')))
                         ->visible(fn (Invoice $record): bool => in_array($record->status, [InvoiceStatus::Unpaid, InvoiceStatus::Partial], true)
-                            && (auth()->user()?->can('whatsapp.send') || auth()->user()?->can('whatsapp.send_invoice')))
+                            && (Gate::allows('whatsapp.send') || Gate::allows('whatsapp.send_invoice')))
                         ->action(function (Invoice $record): void {
-                            abort_unless((auth()->user()?->can('view', $record) ?? false)
-                                && (auth()->user()?->can('whatsapp.send') || auth()->user()?->can('whatsapp.send_invoice')), 403);
+                            abort_unless(Gate::allows('view', $record)
+                                && (Gate::allows('whatsapp.send') || Gate::allows('whatsapp.send_invoice')), 403);
                             $template = \App\Models\MessageTemplate::query()
                                 ->where('type', \App\Enums\MessageType::InvoiceCreated->value)
                                 ->first();
@@ -427,7 +438,7 @@ class InvoiceResource extends Resource
                                 body: $rendered,
                                 invoice: $record,
                                 template: $template,
-                                createdBy: auth()->id(),
+                                createdBy: Auth::id(),
                             );
 
                             Notification::make()
@@ -439,10 +450,10 @@ class InvoiceResource extends Resource
                         ->label('Batal')
                         ->icon(Heroicon::OutlinedXCircle)
                         ->color('danger')
-                        ->authorize(fn (Invoice $record): bool => auth()->user()?->can('cancel', $record) ?? false)
+                        ->authorize(fn (Invoice $record): bool => Gate::allows('cancel', $record))
                         ->visible(fn (Invoice $record): bool => $record->status !== InvoiceStatus::Cancelled
                             && $record->paid_amount === 0
-                            && (auth()->user()?->can('cancel', $record) ?? false))
+                            && Gate::allows('cancel', $record))
                         ->form([
                             Textarea::make('reason')
                                 ->label('Alasan Pembatalan')
@@ -451,10 +462,10 @@ class InvoiceResource extends Resource
                         ])
                         ->requiresConfirmation()
                         ->action(function (Invoice $record, array $data, $livewire): void {
-                            abort_unless((auth()->user()?->can('view', $record) ?? false)
-                                && (auth()->user()?->can('payments.record') || auth()->user()?->can('payments.record_cash')), 403);
+                            abort_unless(Gate::allows('view', $record)
+                                && (Gate::allows('payments.record') || Gate::allows('payments.record_cash')), 403);
                             try {
-                                app(BillingService::class)->cancelInvoice($record, $data['reason'], auth()->id());
+                                app(BillingService::class)->cancelInvoice($record, $data['reason'], Auth::id());
                                 Notification::make()
                                     ->title('Tagihan dibatalkan')
                                     ->success()
