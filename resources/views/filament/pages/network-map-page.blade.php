@@ -477,13 +477,15 @@
                             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
                         }[ch]));
 
-                        const map = L.map('tc-network-map').setView([first.lat, first.lng], 15);
+                        const map = L.map('tc-network-map', { maxZoom: 20 }).setView([first.lat, first.lng], 15);
                         const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                            maxZoom: 19,
+                            maxNativeZoom: 19,
+                            maxZoom: 20,
                             attribution: '&copy; OpenStreetMap'
                         });
                         const satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-                            maxZoom: 19,
+                            maxNativeZoom: 17,
+                            maxZoom: 20,
                             attribution: 'Imagery &copy; Esri'
                         });
                         streetLayer.addTo(map);
