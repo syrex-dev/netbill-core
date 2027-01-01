@@ -16,7 +16,7 @@ class MonitoringWatchdogCommand extends Command
         $result = $incidents->runWatchdog();
         $staleCount = count($result['stale_checks']);
 
-        $this->info("Watchdog selesai — check terhenti: {$staleCount}, ping eksternal: ".($result['pinged_external'] ? 'OK' : 'skip/gagal'));
+        $this->info("Watchdog selesai - check terhenti: {$staleCount}, ping eksternal: ".($result['pinged_external'] ? 'OK' : 'skip/gagal'));
 
         return self::SUCCESS;
     }

@@ -237,7 +237,7 @@ class IncidentCorrelationService
 
     /**
      * Evaluasi CPU, suhu, dan voltase RB5009 secara dinamis.
-     * PENTING: Tidak mengasumsikan 24V — baseline voltase dipelajari otomatis
+     * PENTING: Tidak mengasumsikan 24V - baseline voltase dipelajari otomatis
      * dari pembacaan normal per sensor dan dapat dikoreksi pemilik di Pengaturan.
      *
      * @param  array<string, mixed>  $sysInfo
@@ -397,7 +397,7 @@ class IncidentCorrelationService
                     incidentKey: $key,
                     category: 'odp_down',
                     severity: 'critical',
-                    locationLabel: "{$location} — Router {$router->name}",
+                    locationLabel: "{$location} - Router {$router->name}",
                     suspectedCause: 'Kabel distribusi/splitter ODP putus, gangguan satu jalur PON, atau pemadaman listrik lokal.',
                     confirmHits: $confirmHits,
                     routerId: $router->id,
@@ -431,7 +431,7 @@ class IncidentCorrelationService
                     incidentKey: $key,
                     category: 'area_down',
                     severity: 'warning',
-                    locationLabel: "Area {$areaName} — Router {$router->name}",
+                    locationLabel: "Area {$areaName} - Router {$router->name}",
                     suspectedCause: 'Pemadaman listrik di area terkait atau gangguan jalur distribusi utama.',
                     confirmHits: $confirmHits,
                     routerId: $router->id,
@@ -797,7 +797,7 @@ class IncidentCorrelationService
         }
 
         $recoveredAt = $incident->recovered_at?->translatedFormat('d M Y, H:i') ?? now()->translatedFormat('d M Y, H:i');
-        $note = "\n\n[Sistem — PULIH pukul {$recoveredAt} WIB | Lama gangguan: {$durationText}]";
+        $note = "\n\n[Sistem - PULIH pukul {$recoveredAt} WIB | Lama gangguan: {$durationText}]";
         $ticket->update([
             'description' => trim((string) $ticket->description).$note,
         ]);

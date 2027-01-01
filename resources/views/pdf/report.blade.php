@@ -21,7 +21,7 @@
 </head>
 <body>
     <div class="head">
-        <p class="title">{{ $title }} — {{ config('app.name', 'TantriCell') }}</p>
+        <p class="title">{{ $title }} - {{ config('app.name', 'TantriCell') }}</p>
         <div class="sub">{{ $subtitle }}</div>
     </div>
 

@@ -79,7 +79,7 @@ class InvoiceResource extends Resource
                             ->orderBy('name')
                             ->get()
                             ->mapWithKeys(fn (Customer $c): array => [
-                                $c->id => "{$c->code} — {$c->name} ({$c->package?->name})",
+                                $c->id => "{$c->code} - {$c->name} ({$c->package?->name})",
                             ])->all())
                         ->searchable()
                         ->required()

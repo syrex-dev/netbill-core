@@ -197,7 +197,7 @@ class ViewCustomer extends ViewRecord
                                 $lines[] = 'PERHATIAN: Secret ini TIDAK memiliki penanda TantriCell (buatan Winbox). Pastikan secret ini memang milik pelanggan tersebut sebelum melanjutkan.';
                             }
                             if ($info['read_only'] && ! $info['simulated']) {
-                                $lines[] = 'Router sedang mode BACA SAJA — perintah akan ditolak dan status pelanggan tidak berubah.';
+                                $lines[] = 'Router sedang mode BACA SAJA - perintah akan ditolak dan status pelanggan tidak berubah.';
                             }
                         } else {
                             $lines[] = 'Pelanggan belum memiliki secret PPPoE terhubung (isolir hanya dicatat di web).';
@@ -244,7 +244,7 @@ class ViewCustomer extends ViewRecord
                     ->icon(Heroicon::OutlinedLink)
                     ->color('info')
                     ->visible(fn (): bool => auth()->user()?->can('routers.manage') ?? false)
-                    ->modalHeading(fn (): string => "Hubungkan Secret PPPoE — {$record->name}")
+                    ->modalHeading(fn (): string => "Hubungkan Secret PPPoE - {$record->name}")
                     ->modalDescription('Hanya menyimpan hubungan di database web. Tidak mengubah router dan tidak membaca/menyimpan password secret.')
                     ->form([
                         Select::make('router_id')

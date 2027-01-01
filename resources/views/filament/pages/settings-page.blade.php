@@ -264,7 +264,7 @@
                             @endforeach
                         </ul>
                     @else
-                        <p class="mt-1 italic opacity-80">Belum ada pembacaan voltase tersimpan — akan terisi otomatis saat pengecekan router berjalan.</p>
+                        <p class="mt-1 italic opacity-80">Belum ada pembacaan voltase tersimpan - akan terisi otomatis saat pengecekan router berjalan.</p>
                     @endif
                 </div>
 

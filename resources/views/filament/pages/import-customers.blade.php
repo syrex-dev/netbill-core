@@ -149,7 +149,7 @@
                 @endphp
                 <div class="tc-imp-form">
                     <div class="tc-imp-banner tc-imp-banner--info">
-                        <span>File: <strong>{{ $originalFileName }}</strong> — terdeteksi <strong>{{ number_format($detectedRows, 0, ',', '.') }}</strong> baris data.</span>
+                        <span>File: <strong>{{ $originalFileName }}</strong> - terdeteksi <strong>{{ number_format($detectedRows, 0, ',', '.') }}</strong> baris data.</span>
                         <span class="tc-imp-banner-sub">Menampilkan maksimal 10 baris pertama.</span>
                     </div>
 

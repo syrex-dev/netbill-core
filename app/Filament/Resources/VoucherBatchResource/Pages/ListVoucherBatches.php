@@ -36,7 +36,7 @@ class ListVoucherBatches extends ListRecords
                         ->options(fn (): array => Router::query()->where('is_active', true)->pluck('name', 'id')->all())
                         ->placeholder('Simpan di web saja dulu'),
                     Select::make('reseller_id')
-                        ->label('Reseller (Opsional — langsung ditandai terjual)')
+                        ->label('Reseller (Opsional - langsung ditandai terjual)')
                         ->options(fn (): array => VoucherReseller::query()->where('is_active', true)->pluck('name', 'id')->all())
                         ->placeholder('Penjualan langsung'),
                     TextInput::make('quantity')->label('Jumlah Voucher')->numeric()->integer()->minValue(1)->maxValue(500)->default(20)->required(),

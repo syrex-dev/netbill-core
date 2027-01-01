@@ -308,7 +308,7 @@
                                             @if ($row['is_managed'])
                                                 <input type="checkbox" value="{{ $row['customer_id'] }}" wire:model.live="selectedProfileIds" class="rounded border-gray-300" />
                                             @else
-                                                <span class="text-xs text-gray-400" title="Tidak memiliki penanda aplikasi">🔒</span>
+                                                <span class="text-xs text-gray-400" title="Tidak memiliki penanda aplikasi">Manual</span>
                                             @endif
                                         </td>
                                         <td class="px-3 py-2 font-medium">{{ $row['name'] }} <span class="text-xs text-gray-500">({{ $row['code'] }})</span></td>
@@ -360,7 +360,7 @@
                                             @if ($row['is_managed'])
                                                 <input type="checkbox" value="{{ $row['customer_id'] }}" wire:model.live="selectedStatusIds" class="rounded border-gray-300" />
                                             @else
-                                                <span class="text-xs text-gray-400" title="Tidak memiliki penanda aplikasi">🔒</span>
+                                                <span class="text-xs text-gray-400" title="Tidak memiliki penanda aplikasi">Manual</span>
                                             @endif
                                         </td>
                                         <td class="px-3 py-2 font-medium">{{ $row['name'] }} <span class="text-xs text-gray-500">({{ $row['code'] }})</span></td>

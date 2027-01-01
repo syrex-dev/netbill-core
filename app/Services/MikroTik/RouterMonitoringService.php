@@ -62,7 +62,7 @@ class RouterMonitoringService
                 router: $router,
                 type: 'router_offline',
                 severity: 'critical',
-                message: "⚠️ Router *{$router->name}* ({$router->host}) OFFLINE / tidak merespons.\nDetail: {$sys['message']}",
+                message: "[KRITIS] Router *{$router->name}* ({$router->host}) OFFLINE / tidak merespons.\nDetail: {$sys['message']}",
                 affectedCount: 1,
                 includeTelegram: false,
             );
@@ -100,7 +100,7 @@ class RouterMonitoringService
                 router: $router,
                 type: 'router_recovered',
                 severity: 'info',
-                message: "✅ Router *{$router->name}* ({$router->host}) kembali ONLINE.",
+                message: "[PULIH] Router *{$router->name}* ({$router->host}) kembali ONLINE.",
                 affectedCount: 0,
                 includeTelegram: false,
             );
@@ -273,7 +273,7 @@ class RouterMonitoringService
                 router: $router,
                 type: 'mass_disconnect',
                 severity: 'warning',
-                message: "⚠️ Putus massal di router *{$router->name}*: {$disconnectedEvents} pelanggan offline bersamaan.\nContoh: {$sampleNames}",
+                message: "[PERINGATAN] Putus massal di router *{$router->name}*: {$disconnectedEvents} pelanggan offline bersamaan.\nContoh: {$sampleNames}",
                 affectedCount: $disconnectedEvents,
                 includeTelegram: false,
             );
@@ -412,7 +412,7 @@ class RouterMonitoringService
                         incidentKey: $incidentKey,
                         category: 'netwatch_down',
                         severity: 'critical',
-                        locationLabel: "Perangkat {$label} — Router {$router->name}",
+                        locationLabel: "Perangkat {$label} - Router {$router->name}",
                         suspectedCause: 'Perangkat AP/ODP/OLT mati listrik, adaptor bermasalah, atau kabel LAN/FO terputus.',
                         confirmHits: $confirmHits,
                         routerId: $router->id,

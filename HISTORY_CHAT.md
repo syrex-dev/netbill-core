@@ -40,7 +40,7 @@ Berikut 5 poin yang Anda minta:
   4. Pemantauan pemasukan, tunggakan, pengeluaran, laba rugi, dan setoran kolektor secara real-time.
 - **Di luar cakupan versi 1:** aplikasi mobile native, payment gateway, voucher hotspot, dan multi-usaha (SaaS).
 - **Tech stack & arsitektur:** Laravel 13, Filament 5 (Livewire 4, Tailwind CSS 4), PostgreSQL, Laravel Queue (`database`) & Scheduler, `spatie/laravel-permission`, `spatie/laravel-activitylog`, `maatwebsite/excel` atau `OpenSpout`, `barryvdh/laravel-dompdf`, WAHA (self-hosted Docker), library PHP RouterOS API, dan Pest. Integrasi eksternal wajib berada di balik interface `WhatsAppGateway` dan `RouterGateway` beserta implementasi palsu untuk testing.
-- **Peran & hak akses (RBAC):** 4 peran — **Owner** (penuh), **Admin** (operasional pelanggan/tagihan/pembayaran/WA/tiket, laporan tunggakan saja, tanpa pengaturan/pengguna), **Kolektor** (lihat pelanggan/tagihan hanya di wilayahnya via `area_user`, catat bayar tunai, kirim WA tagihan, lihat setoran sendiri), dan **Teknisi** (lihat pelanggan, penuh tiket & perangkat). Pembatalan (`void`) pembayaran hanya oleh **Owner**.
+- **Peran & hak akses (RBAC):** 4 peran - **Owner** (penuh), **Admin** (operasional pelanggan/tagihan/pembayaran/WA/tiket, laporan tunggakan saja, tanpa pengaturan/pengguna), **Kolektor** (lihat pelanggan/tagihan hanya di wilayahnya via `area_user`, catat bayar tunai, kirim WA tagihan, lihat setoran sendiri), dan **Teknisi** (lihat pelanggan, penuh tiket & perangkat). Pembatalan (`void`) pembayaran hanya oleh **Owner**.
 - **Aturan penting:** uang disimpan sebagai integer rupiah, zona waktu `Asia/Jakarta`, UI/error/dokumentasi dalam Bahasa Indonesia, sedangkan nama tabel/kolom/kode dalam Bahasa Inggris. Kredensial hanya di `.env` (dengan `.env.example`), password router terenkripsi, mode simulasi MikroTik aktif secara default, transaksi DB + row locking untuk nomor kwitansi & alokasi pembayaran, backup DB harian 14 hari.
 - **Pengerjaan bertahap (8 fase):** satu fase per giliran, lalu migrasi + test + verifikasi browser + laporan, kemudian berhenti menunggu instruksi.
 
@@ -59,7 +59,7 @@ Mohon konfirmasi poin-poin berikut sebelum saya mulai Fase 1:
 ### B. Pelanggan & Impor (Fase 1–2)
 5. **Validasi input manual vs impor:** Saat impor, nomor WA sama pada nama berbeda hanya diberi peringatan. Apakah pada input manual hal yang sama juga diperbolehkan? Apakah `pppoe_username` wajib unik (jika diisi)?
 6. **Paket/wilayah belum ada saat impor:** Jika nama `paket` atau `wilayah` di file impor belum terdaftar di database, apakah baris tersebut ditolak (masuk laporan gagal) atau dibuatkan otomatis?
-7. **Deteksi duplikat impor:** Jika `username_pppoe` kosong, duplikat dicek dari gabungan `nomor_wa + nama` (case-insensitive & trim spasi) — setuju?
+7. **Deteksi duplikat impor:** Jika `username_pppoe` kosong, duplikat dicek dari gabungan `nomor_wa + nama` (case-insensitive & trim spasi) - setuju?
 
 ### C. Tagihan, Pembayaran, & Keuangan (Fase 3 & 5)
 8. **Skema prabayar atau pascabayar:** Apakah tagihan bulanan bersifat **prabayar** (bayar untuk bulan berjalan/mendatang) atau **pascabayar**? Ini memengaruhi arti `period` dan rumus prorata pelanggan baru (hari aktif dari `installed_at` sampai akhir bulan atau sampai `due_date`).
@@ -127,7 +127,7 @@ erDiagram
 - **Tabel Spatie Activitylog:** `activity_log`.
 - **Tabel Laravel sistem:** `password_reset_tokens`, `sessions`, `jobs`, `job_batches`, `failed_jobs`, `cache`, `cache_locks`.
 - **`settings`**: `key` PK varchar(100), `value` jsonb/text nullable, `group` varchar(50) default `'general'`, `description` nullable, timestamps.
-- **`sequences`** *(usulan tambahan — penguncian baris nomor urut)*: `key` PK varchar(50) (mis. `customer`, `invoice:202612`, `receipt:202612`, `ticket`), `last_value` bigint default `0`, `updated_at`.
+- **`sequences`** *(usulan tambahan - penguncian baris nomor urut)*: `key` PK varchar(50) (mis. `customer`, `invoice:202612`, `receipt:202612`, `ticket`), `last_value` bigint default `0`, `updated_at`.
 
 #### B. Master Data & Pelanggan
 - **`areas`**: `id` PK, `name` varchar(100), `rt` varchar(10) nullable, `rw` varchar(10) nullable, `odp` varchar(100) nullable, `description` text nullable, timestamps. Index `(name, rt, rw)`.
@@ -149,7 +149,7 @@ erDiagram
 - **`payments`**: `id` PK, `receipt_number` varchar(40) UNIQUE, `customer_id` FK→`customers.id` RESTRICT, `amount` bigint, `unallocated_amount` bigint default `0`, `method` varchar(20) *(`cash`, `transfer`)*, `proof_path` varchar(255) nullable, `received_by` FK→`users.id` RESTRICT, `paid_at` timestamp, `notes` text nullable, `voided_at` timestamp nullable, `voided_by` FK→`users.id` SET NULL nullable, `void_reason` text nullable, timestamps.
   - **Index:** `(customer_id, paid_at)`, `(received_by, paid_at)`, `(paid_at)` WHERE `voided_at IS NULL`.
 - **`payment_allocations`**: `id` PK, `payment_id` FK→`payments.id` RESTRICT, `invoice_id` FK→`invoices.id` RESTRICT, `amount` bigint, timestamps. UNIQUE `(payment_id, invoice_id)`.
-- **`customer_balance_transactions`** *(usulan tambahan — audit mutasi saldo)*: `id` PK, `customer_id` FK→`customers.id` RESTRICT, `payment_id` FK→`payments.id` SET NULL nullable, `invoice_id` FK→`invoices.id` SET NULL nullable, `type` varchar(30) *(`overpayment`, `invoice_deduction`, `void_reversal`, `adjustment`)*, `amount` bigint *(+/-)*, `balance_after` bigint, `note` text nullable, `created_by` FK→`users.id` SET NULL nullable, `created_at` timestamp.
+- **`customer_balance_transactions`** *(usulan tambahan - audit mutasi saldo)*: `id` PK, `customer_id` FK→`customers.id` RESTRICT, `payment_id` FK→`payments.id` SET NULL nullable, `invoice_id` FK→`invoices.id` SET NULL nullable, `type` varchar(30) *(`overpayment`, `invoice_deduction`, `void_reversal`, `adjustment`)*, `amount` bigint *(+/-)*, `balance_after` bigint, `note` text nullable, `created_by` FK→`users.id` SET NULL nullable, `created_at` timestamp.
 
 #### D. WhatsApp
 - **`message_templates`**: `id` PK, `type` varchar(40) UNIQUE *(`invoice_created`, `reminder_h_minus_3`, `reminder_due`, `reminder_h_plus_3`, `payment_received`, `isolated`, `broadcast`)*, `name` varchar(100), `body` text, `is_active` bool default `true`, timestamps.
@@ -158,16 +158,16 @@ erDiagram
 
 #### E. Operasional, Keuangan, Impor, & MikroTik
 - **`tickets`**: `id` PK, `code` varchar(30) UNIQUE, `customer_id` FK→`customers.id` RESTRICT, `technician_id` FK→`users.id` SET NULL nullable, `category` varchar(50), `priority` varchar(20) *(`low`, `medium`, `high`, `urgent`)*, `status` varchar(20) *(`open`, `in_progress`, `resolved`, `closed`)*, `description` text, `resolution_note` text nullable, `resolved_at` timestamp nullable, `closed_at` timestamp nullable, `created_by` FK→`users.id` SET NULL nullable, timestamps.
-- **`ticket_attachments`** *(usulan tambahan — foto tiket)*: `id` PK, `ticket_id` FK→`tickets.id` CASCADE, `file_path` varchar(255), `caption` varchar(255) nullable, `uploaded_by` FK→`users.id` SET NULL nullable, `created_at` timestamp.
+- **`ticket_attachments`** *(usulan tambahan - foto tiket)*: `id` PK, `ticket_id` FK→`tickets.id` CASCADE, `file_path` varchar(255), `caption` varchar(255) nullable, `uploaded_by` FK→`users.id` SET NULL nullable, `created_at` timestamp.
 - **`devices`**: `id` PK, `name` varchar(100), `type` varchar(50), `brand` varchar(50) nullable, `model` varchar(100) nullable, `serial_number` varchar(100) UNIQUE, `status` varchar(20) *(`available`, `loaned`, `damaged`, `retired`)*, `customer_id` FK→`customers.id` SET NULL nullable, `purchased_at` date nullable, `price` bigint nullable, `notes` text nullable, timestamps.
-- **`device_assignments`** *(usulan opsional — riwayat pinjam)*: `id` PK, `device_id` FK→`devices.id` RESTRICT, `customer_id` FK→`customers.id` RESTRICT, `assigned_at` timestamp, `returned_at` timestamp nullable, `assigned_by` FK→`users.id` SET NULL nullable, `note` text nullable, timestamps.
+- **`device_assignments`** *(usulan opsional - riwayat pinjam)*: `id` PK, `device_id` FK→`devices.id` RESTRICT, `customer_id` FK→`customers.id` RESTRICT, `assigned_at` timestamp, `returned_at` timestamp nullable, `assigned_by` FK→`users.id` SET NULL nullable, `note` text nullable, timestamps.
 - **`expenses`**: `id` PK, `category` varchar(60), `amount` bigint, `spent_at` date, `note` text nullable, `receipt_path` varchar(255) nullable, `created_by` FK→`users.id` SET NULL nullable, timestamps. Index `(spent_at, category)`.
 - **`import_batches`**: `id` PK, `type` varchar(30) default `'customers'`, `file_name` varchar(255), `file_path` varchar(255) nullable, `duplicate_mode` varchar(20) *(`skip`, `update`)*, `status` varchar(20) *(`pending`, `processing`, `completed`, `failed`)*, `mapping` jsonb nullable, `total` integer default `0`, `success` integer default `0`, `failed` integer default `0`, `warnings` integer default `0`, `error_report_path` varchar(255) nullable, `summary` jsonb nullable, `user_id` FK→`users.id` RESTRICT, `started_at` timestamp nullable, `finished_at` timestamp nullable, timestamps.
 - **`router_logs`**: `id` PK, `router_id` FK→`routers.id` SET NULL nullable, `customer_id` FK→`customers.id` SET NULL nullable, `pppoe_username` varchar(100) nullable, `action` varchar(40) *(`test_connection`, `isolate`, `unisolate`, `sync`)*, `simulated` bool default `true`, `result` varchar(20) *(`success`, `failed`)*, `message` text nullable, `executed_by` FK→`users.id` SET NULL nullable, `created_at` timestamp.
 
 ---
 
-## 4. Rencana dan Daftar Tugas — Fase 1
+## 4. Rencana dan Daftar Tugas - Fase 1
 
 Cakupan PRD Fase 1: **Setup proyek, autentikasi, peran, paket, wilayah, dan pelanggan.**
 
@@ -204,7 +204,7 @@ Cakupan PRD Fase 1: **Setup proyek, autentikasi, peran, paket, wilayah, dan pela
 
 | Software | Kebutuhan | Status di Komputer | Versi / Catatan |
 |---|---|---|---|
-| **PHP** | 8.3+ *(8.4+ jika ingin `activitylog` v5 & `pest` v5)* | **Sudah ada (2 instalasi)** | • **Laragon (aktif di PATH):** `PHP 8.3.36` — ekstensi `pdo_pgsql`, `pgsql`, `sockets` **BELUM aktif** (file DLL ada, masih di-comment di [php.ini](file:///C:/laragon/bin/php/php-8.3.36-Win32-vs16-x64/php.ini#L960-L970)).<br>• **Laravel Herd:** `PHP 8.5.13` (`C:\Users\deder\.config\herd\bin\php85.bat`) — **semua ekstensi wajib OK** (`pdo_pgsql`, `pgsql`, `sockets`, `mbstring`, `xml`, `curl`, `zip`, `gd`, `intl`, `bcmath`, `fileinfo`, `openssl`, `exif`). |
+| **PHP** | 8.3+ *(8.4+ jika ingin `activitylog` v5 & `pest` v5)* | **Sudah ada (2 instalasi)** | • **Laragon (aktif di PATH):** `PHP 8.3.36` - ekstensi `pdo_pgsql`, `pgsql`, `sockets` **BELUM aktif** (file DLL ada, masih di-comment di [php.ini](file:///C:/laragon/bin/php/php-8.3.36-Win32-vs16-x64/php.ini#L960-L970)).<br>• **Laravel Herd:** `PHP 8.5.13` (`C:\Users\deder\.config\herd\bin\php85.bat`) - **semua ekstensi wajib OK** (`pdo_pgsql`, `pgsql`, `sockets`, `mbstring`, `xml`, `curl`, `zip`, `gd`, `intl`, `bcmath`, `fileinfo`, `openssl`, `exif`). |
 | **Composer** | 2.x | **Sudah ada** | `2.11.3` |
 | **PostgreSQL** | 15+ (disarankan 16/17/18) | **Belum ada** | `psql` tidak ada di PATH, tidak ada service Windows, tidak ditemukan di Laragon maupun `C:\Program Files\PostgreSQL`. **Perlu dipasang sebelum Fase 1.** |
 | **Node.js & npm** | Node 20+ LTS | **Sudah ada** | Node `v24.21.0`, npm `11.19.0` |
@@ -222,7 +222,7 @@ Cakupan PRD Fase 1: **Setup proyek, autentikasi, peran, paket, wilayah, dan pela
 ### Hanya untuk Server Produksi (Fase 8)
 Tidak perlu dipasang di Windows lokal: **Ubuntu VPS**, **Nginx**, **Supervisor** (queue worker), **Cron** (Laravel Scheduler), dan **SSL/Certbot**.
 
-> **Catatan tambahan:** `winget` tersedia di komputer Anda, sehingga nanti bila disetujui saya bisa membantu memasang/mengonfigurasi PostgreSQL (dan Docker bila diperlukan) — atau Anda bisa memasangnya sendiri terlebih dahulu.
+> **Catatan tambahan:** `winget` tersedia di komputer Anda, sehingga nanti bila disetujui saya bisa membantu memasang/mengonfigurasi PostgreSQL (dan Docker bila diperlukan) - atau Anda bisa memasangnya sendiri terlebih dahulu.
 
 ---
 
@@ -342,7 +342,7 @@ Seluruh **23 test Pest (57 assertion)** lulus di PostgreSQL 18 dan `DemoDataSeed
 ### Hasil Pengujian
 
 - **Migrasi & Seeder:** `php artisan migrate:fresh --seed` dan `DemoDataSeeder` **berhasil** di PostgreSQL 18.
-- **Test Pest (`vendor\bin\pest`):** **23/23 lulus (57 assertion)** dalam 36,2 detik di PostgreSQL `tantricell_test` — mencakup [PhoneNormalizerTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Unit/PhoneNormalizerTest.php), [AuthAndAccessTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/AuthAndAccessTest.php), [CustomerManagementTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/CustomerManagementTest.php), dan [MasterDataTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/MasterDataTest.php).
+- **Test Pest (`vendor\bin\pest`):** **23/23 lulus (57 assertion)** dalam 36,2 detik di PostgreSQL `tantricell_test` - mencakup [PhoneNormalizerTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Unit/PhoneNormalizerTest.php), [AuthAndAccessTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/AuthAndAccessTest.php), [CustomerManagementTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/CustomerManagementTest.php), dan [MasterDataTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/MasterDataTest.php).
   - *(Perbaikan yang ditemukan saat test: `UserFactory` dan default atribut model `User` sebelumnya belum mengisi `is_active = true`, sudah diperbaiki.)*
 
 ### Status Verifikasi Browser
@@ -425,8 +425,8 @@ Semuanya sudah dipindahkan sesuai permintaan Anda:
 
 | Komponen | Lokasi / Alamat | Status |
 |---|---|---|
-| **Web / PHP** | **Laravel Herd** — `http://tantricell.test` (PHP `8.5`) | Aktif (`HTTP 200`, `APP_URL` diperbarui di [.env](file:///c:/Users/deder/Downloads/TantriCell/.env)) |
-| **PostgreSQL** | **Laragon** — `C:\laragon\bin\postgresql\postgresql-18.2` (data: `C:\laragon\data\postgresql-18`, port `5432`) | Aktif (daemon berjalan, `DB_PORT=5432` di `.env` & [.env.example](file:///c:/Users/deder/Downloads/TantriCell/.env.example)) |
+| **Web / PHP** | **Laravel Herd** - `http://tantricell.test` (PHP `8.5`) | Aktif (`HTTP 200`, `APP_URL` diperbarui di [.env](file:///c:/Users/deder/Downloads/TantriCell/.env)) |
+| **PostgreSQL** | **Laragon** - `C:\laragon\bin\postgresql\postgresql-18.2` (data: `C:\laragon\data\postgresql-18`, port `5432`) | Aktif (daemon berjalan, `DB_PORT=5432` di `.env` & [.env.example](file:///c:/Users/deder/Downloads/TantriCell/.env.example)) |
 | **Docker (WAHA, Fase 4)** | **WSL Ubuntu** (`Docker 29.9.2`) | Tetap di WSL Ubuntu (tidak diubah) |
 
 ### Hasil Verifikasi
@@ -455,9 +455,9 @@ udah ?
 
 Sudah selesai semua dan aktif:
 
-- **Web:** `http://tantricell.test` (Laravel Herd, PHP 8.5) — merespons `HTTP 200`
+- **Web:** `http://tantricell.test` (Laravel Herd, PHP 8.5) - merespons `HTTP 200`
 - **Database:** PostgreSQL 18.2 di **Laragon** (`127.0.0.1:5432`, sudah termigrasi & terisi `DemoDataSeeder`)
-- **Test:** Pest 5 — **23/23 lulus** (7,47 detik)
+- **Test:** Pest 5 - **23/23 lulus** (7,47 detik)
 - **Docker:** tetap di **WSL Ubuntu** (siap dipakai untuk WAHA di Fase 4)
 
 Akun login Owner lokal ada di [.env](file:///c:/Users/deder/Downloads/TantriCell/.env) (`OWNER_EMAIL` dan `OWNER_PASSWORD`). Kalau sudah dicek dan cocok, beri tahu saya untuk lanjut ke **Fase 2 (Impor dan ekspor)**.
@@ -475,7 +475,7 @@ apa ini email sama password
 Berikut akun **Owner** lokal dari [.env](file:///c:/Users/deder/Downloads/TantriCell/.env) untuk login di `http://tantricell.test`:
 
 - **Email:** `owner@tantricell.local`
-- **Password:** `[DISAMARKAN — lihat OWNER_PASSWORD di .env]`
+- **Password:** `[DISAMARKAN - lihat OWNER_PASSWORD di .env]`
 
 *(Password ini acak khusus environment lokal Anda. Anda bisa menggantinya kapan saja lewat menu **Pengguna & Peran** setelah login atau di `.env`.)*
 
@@ -529,7 +529,7 @@ Migrasi `import_batches` berhasil (61 ms). Saat ini sedang menjalankan seluruh s
 ### Hasil Pengujian
 
 - **Migrasi:** `2026_12_31_000030_create_import_batches_table` berhasil (61 ms) di PostgreSQL 18.2 Laragon.
-- **Test Pest (`vendor\bin\pest`):** **30/30 lulus (109 assertion)** — termasuk [ImportExportTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/ImportExportTest.php) yang menguji:
+- **Test Pest (`vendor\bin\pest`):** **30/30 lulus (109 assertion)** - termasuk [ImportExportTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/ImportExportTest.php) yang menguji:
   - auto-mapping alias header,
   - proteksi hak akses halaman & template,
   - impor campur baris valid, duplikat mode *lewati* & *perbarui*, peringatan WA sama pada nama berbeda, auto-create wilayah, dan isi laporan `.xlsx` baris gagal,
@@ -633,7 +633,7 @@ Sedang membangun ulang autoloader Composer (membersihkan cache `bootstrap/cache`
 ### Hasil Pengujian
 
 - **Migrasi:** seluruh 5 tabel Fase 3 berhasil dibuat di PostgreSQL 18.2 Laragon.
-- **Test Pest (`vendor\bin\pest`):** **37/37 lulus (159 assertion)** — termasuk [BillingAndPaymentTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/BillingAndPaymentTest.php) yang menguji:
+- **Test Pest (`vendor\bin\pest`):** **37/37 lulus (159 assertion)** - termasuk [BillingAndPaymentTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/BillingAndPaymentTest.php) yang menguji:
   - aturan jatuh tempo tanggal 29–31 (termasuk tahun kabisat),
   - pembulatan prorata,
   - penerbitan otomatis dijalankan dua kali tanpa duplikat & melewati pelanggan `Berhenti`,
@@ -689,7 +689,7 @@ Memperbaiki slug URL `WhatsAppConnection` menjadi `/admin/whatsapp-connection` d
      - Jadwal kirim otomatis menghormati jam **08.00–20.00 WIB**, **jeda acak 8–20 detik**, dan **batas harian** (melompat otomatis ke hari berikutnya pukul 08.00 WIB bila penuh).
      - Idempotensi pengingat (`invoice:{id}:type:{type}`) dan penghormatan `broadcast_opt_out` (khusus pengumuman).
      - Update status webhook monotonik (`sent` → `delivered` → `read`, tidak turun oleh event terlambat).
-   - [SendWhatsAppMessageJob.php](file:///c:/Users/deder/Downloads/TantriCell/app/Jobs/SendWhatsAppMessageJob.php): cek ulang status tagihan tepat sebelum mengirim — otomatis dibatalkan bila tagihan sudah lunas/batal atau pelanggan opt-out pengumuman.
+   - [SendWhatsAppMessageJob.php](file:///c:/Users/deder/Downloads/TantriCell/app/Jobs/SendWhatsAppMessageJob.php): cek ulang status tagihan tepat sebelum mengirim - otomatis dibatalkan bila tagihan sudah lunas/batal atau pelanggan opt-out pengumuman.
    - [QueueWhatsAppRemindersCommand.php](file:///c:/Users/deder/Downloads/TantriCell/app/Console/Commands/QueueWhatsAppRemindersCommand.php) (`whatsapp:queue-reminders`) dijadwalkan harian pukul `08:05` WIB di [routes/console.php](file:///c:/Users/deder/Downloads/TantriCell/routes/console.php).
    - [WhatsAppWebhookController.php](file:///c:/Users/deder/Downloads/TantriCell/app/Http/Controllers/WhatsAppWebhookController.php) di **`POST /api/webhooks/waha`** (`routes/api.php`), wajib verifikasi `X-Webhook-Secret` dengan `hash_equals`.
 
@@ -704,7 +704,7 @@ Memperbaiki slug URL `WhatsAppConnection` menjadi `/admin/whatsapp-connection` d
 ### Hasil Pengujian
 
 - **Migrasi & Seeder:** `message_templates`, `messages`, dan `MessageTemplateSeeder` berhasil di PostgreSQL 18.2 Laragon.
-- **Test Pest:** **43/43 lulus** (42/43 di run penuh + perbaikan slug `whatsapp-connection` diverifikasi ulang lulus 10/10 assertion) — mencakup [WhatsAppTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/WhatsAppTest.php):
+- **Test Pest:** **43/43 lulus** (42/43 di run penuh + perbaikan slug `whatsapp-connection` diverifikasi ulang lulus 10/10 assertion) - mencakup [WhatsAppTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/WhatsAppTest.php):
   - substitusi 5 variabel template,
   - idempotensi pengingat ganda & pembatalan otomatis bila tagihan lunas sebelum terkirim,
   - jam kirim `08.00–20.00 WIB`, jeda acak `8–20 detik`, dan batas harian,
@@ -768,7 +768,7 @@ Memperbaiki bug kecil `->all()` pada array di `ReportService::collectorDeposits(
 ### Hasil Pengujian
 
 - **Migrasi:** `expenses` berhasil (59 ms) di PostgreSQL 18.2 Laragon.
-- **Test Pest:** **45/45 lulus** (43/43 pada run penuh + perbaikan bug `->all()` pada array di `ReportService::collectorDeposits()` diverifikasi ulang lulus 2/2 test, 32 assertion) — mencakup [ReportsAndDashboardTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/ReportsAndDashboardTest.php):
+- **Test Pest:** **45/45 lulus** (43/43 pada run penuh + perbaikan bug `->all()` pada array di `ReportService::collectorDeposits()` diverifikasi ulang lulus 2/2 test, 32 assertion) - mencakup [ReportsAndDashboardTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/ReportsAndDashboardTest.php):
   - akurasi laba rugi (mengecualikan pembayaran `void`), tunggakan, pemasukan per wilayah & paket, setoran kolektor (sendiri vs semua), dan grafik 12 bulan,
   - kepatuhan matriks hak akses Dashboard, Pengeluaran, Laporan, dan ekspor Excel/PDF.
 
@@ -814,7 +814,7 @@ Seluruh 4 migrasi Fase 6 (`tickets`, `ticket_attachments`, `devices`, `device_as
 
 ### Hasil Pengujian
 
-- **Test Pest (`vendor\bin\pest`):** **48/48 lulus (251 assertion)** — mencakup [TicketsAndDevicesTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/TicketsAndDevicesTest.php):
+- **Test Pest (`vendor\bin\pest`):** **48/48 lulus (251 assertion)** - mencakup [TicketsAndDevicesTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/TicketsAndDevicesTest.php):
   - penomoran urut `TKT-0001`, `TKT-0002` dan pencatatan otomatis `resolved_at` / `closed_at`,
   - peminjaman & pengembalian perangkat atomik + pencegahan pinjam ganda saat status `Dipinjamkan`,
   - hak akses Owner, Admin, Teknisi (diizinkan) vs Kolektor (403).
@@ -868,7 +868,7 @@ Migrasi `router_logs` berhasil (88 ms). Sedang menjalankan seluruh suite test Pe
 ### Hasil Pengujian
 
 - **Migrasi:** `router_logs` berhasil (88 ms) di PostgreSQL 18.2 Laragon.
-- **Test Pest (`vendor\bin\pest`):** **53/53 lulus (276 assertion)** — mencakup [MikroTikTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/MikroTikTest.php):
+- **Test Pest (`vendor\bin\pest`):** **53/53 lulus (276 assertion)** - mencakup [MikroTikTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/MikroTikTest.php):
   - password router tersimpan terenkripsi di PostgreSQL,
   - mode simulasi `MikroTikRouterGateway` tidak menyentuh router asli,
   - isolir otomatis >7 hari, pengecualian `isolation_exempt`, pencatatan `router_logs`, dan antrean notifikasi WA isolir,
@@ -895,7 +895,7 @@ lanjut
 
 ## 58. Asisten (2026-12-31 16:56:50 WIB)
 
-**Fase 8** (*Pengamanan, pengujian akhir, seeder, README, dan panduan deploy*) telah selesai — seluruh **8 fase** di [prd.md](file:///c:/Users/deder/Downloads/TantriCell/prd.md) kini tuntas dan lulus pengujian.
+**Fase 8** (*Pengamanan, pengujian akhir, seeder, README, dan panduan deploy*) telah selesai - seluruh **8 fase** di [prd.md](file:///c:/Users/deder/Downloads/TantriCell/prd.md) kini tuntas dan lulus pengujian.
 
 ### Yang Telah Dikerjakan pada Fase 8
 
@@ -918,7 +918,7 @@ lanjut
 
 - **Migrasi bersih (`migrate:fresh --seed`):** seluruh **27 migrasi** berhasil di PostgreSQL 18.2 Laragon.
 - **Seeder:** `RolePermissionSeeder`, `SettingSeeder`, `MessageTemplateSeeder`, dan `DemoDataSeeder` berhasil tanpa error.
-- **Test Pest (`vendor\bin\pest`):** **56/56 lulus (294 assertion)** — mencakup [SecurityAndPerformanceTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/SecurityAndPerformanceTest.php):
+- **Test Pest (`vendor\bin\pest`):** **56/56 lulus (294 assertion)** - mencakup [SecurityAndPerformanceTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/SecurityAndPerformanceTest.php):
   - security headers aktif pada respons,
   - `/admin/settings` dan `/admin/activity-logs` dibatasi khusus Owner,
   - **uji performa 1.000 pelanggan:** halaman daftar pelanggan merender dalam **< 2 detik** di PostgreSQL.
@@ -951,9 +951,9 @@ Seluruh history percakapan dari awal sampai permintaan terakhir telah diekspor k
 - [HISTORY_CHAT.md](file:///c:/Users/deder/Downloads/TantriCell/HISTORY_CHAT.md) (`945` baris, `80.4 KB`)
 
 **Detail ekspor:**
-- Sumber: transkrip lengkap (`transcript_full.jsonl`) — **59 pesan** (`14` pesan pengguna dan `45` balasan asisten) beserta stempel waktu `WIB` (`Asia/Jakarta`).
+- Sumber: transkrip lengkap (`transcript_full.jsonl`) - **59 pesan** (`14` pesan pengguna dan `45` balasan asisten) beserta stempel waktu `WIB` (`Asia/Jakarta`).
 - Pesan sistem internal, log tool, dan thinking internal tidak disertakan agar rapi dibaca.
-- Nilai literal `OWNER_PASSWORD` lokal **disamarkan** (`[DISAMARKAN — lihat OWNER_PASSWORD di .env]`) agar aman jika file ini ikut ter-commit ke Git.
+- Nilai literal `OWNER_PASSWORD` lokal **disamarkan** (`[DISAMARKAN - lihat OWNER_PASSWORD di .env]`) agar aman jika file ini ikut ter-commit ke Git.
 
 ---
 
@@ -1043,11 +1043,11 @@ Audit independen telah selesai **tanpa mengubah kode, konfigurasi, dependensi, m
 
 ### 5 Risiko Terbesar
 
-1. **[Kritis — AUD-01]** `docker-compose.waha.yml` tidak mengirim header `X-Webhook-Secret` / `WHATSAPP_HOOK_HMAC_KEY` dan tanpa `extra_hosts` untuk `host.docker.internal` → semua webhook WAHA asli akan ditolak (`401`/`503`).
-2. **[Tinggi — AUD-02 & AUD-03]** Celah IDOR di `CreatePayment.php:21` (tanpa `visibleTo`) dan beberapa aksi/bulk action Filament memakai `->visible()` tanpa `->authorize()`.
-3. **[Tinggi — AUD-04]** Dibuktikan langsung di `tantricell_audit`: void berantai setelah kelebihan bayar otomatis memotong tagihan berikutnya membuat **`credit_balance = -50000`** sementara tagihan kedua tetap tercatat `paid_amount = 50000` (`SUM(payment_allocations) = 0`).
-4. **[Tinggi — AUD-05 & AUD-06]** Buka isolir otomatis berjalan sinkron tanpa retry saat router mati, dan `SendWhatsAppMessageJob` tidak melempar exception/release sehingga kegagalan sementara tidak di-retry.
-5. **[Tinggi — AUD-07 & Bagian 4]** Proyek belum menjadi repositori Git, `scripts/backup-db.sh` belum memiliki backup off-site/cek integritas gzip, dan **audit visual browser belum bisa dilakukan**.
+1. **[Kritis - AUD-01]** `docker-compose.waha.yml` tidak mengirim header `X-Webhook-Secret` / `WHATSAPP_HOOK_HMAC_KEY` dan tanpa `extra_hosts` untuk `host.docker.internal` → semua webhook WAHA asli akan ditolak (`401`/`503`).
+2. **[Tinggi - AUD-02 & AUD-03]** Celah IDOR di `CreatePayment.php:21` (tanpa `visibleTo`) dan beberapa aksi/bulk action Filament memakai `->visible()` tanpa `->authorize()`.
+3. **[Tinggi - AUD-04]** Dibuktikan langsung di `tantricell_audit`: void berantai setelah kelebihan bayar otomatis memotong tagihan berikutnya membuat **`credit_balance = -50000`** sementara tagihan kedua tetap tercatat `paid_amount = 50000` (`SUM(payment_allocations) = 0`).
+4. **[Tinggi - AUD-05 & AUD-06]** Buka isolir otomatis berjalan sinkron tanpa retry saat router mati, dan `SendWhatsAppMessageJob` tidak melempar exception/release sehingga kegagalan sementara tidak di-retry.
+5. **[Tinggi - AUD-07 & Bagian 4]** Proyek belum menjadi repositori Git, `scripts/backup-db.sh` belum memiliki backup off-site/cek integritas gzip, dan **audit visual browser belum bisa dilakukan**.
 
 ### Cara Mengaktifkan Audit Visual Browser
 
@@ -1162,7 +1162,7 @@ File yang diperiksa: [RouterGateway.php](file:///c:/Users/deder/Downloads/Tantri
 
 ---
 
-## 5. Usulan Fitur Tambahan *(Belum Dijadwalkan — Pilih Bila Perlu)*
+## 5. Usulan Fitur Tambahan *(Belum Dijadwalkan - Pilih Bila Perlu)*
 
 | Usulan | Manfaat | Risiko / Catatan | Perkiraan Usaha |
 |---|---|---|---|
@@ -1230,7 +1230,7 @@ Jawaban teknis Anda (MikroTik **RB5009UG+S+ arm64**, **RouterOS v7.20.7 long-ter
 ### Hasil Pengujian
 
 - **Migrasi:** `2026_12_31_000081_add_credit_applied_amount_to_invoices_table` berhasil (42 ms) di PostgreSQL 18.2 Laragon.
-- **Test Pest penuh (`vendor\bin\pest`):** **`62/62` lulus (`312` assertion, `54,24` detik)** — termasuk suite regresi baru [AuditFixesTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/AuditFixesTest.php) dan pembaruan [MikroTikTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/MikroTikTest.php) serta [ReportsAndDashboardTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/ReportsAndDashboardTest.php) *(yang sebelumnya belum menugaskan wilayah ke `$collectorA`/`$collectorB` dan langsung tertangkap oleh perbaikan AUD-02!)*.
+- **Test Pest penuh (`vendor\bin\pest`):** **`62/62` lulus (`312` assertion, `54,24` detik)** - termasuk suite regresi baru [AuditFixesTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/AuditFixesTest.php) dan pembaruan [MikroTikTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/MikroTikTest.php) serta [ReportsAndDashboardTest.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/ReportsAndDashboardTest.php) *(yang sebelumnya belum menugaskan wilayah ke `$collectorA`/`$collectorB` dan langsung tertangkap oleh perbaikan AUD-02!)*.
 
 ---
 
@@ -1252,7 +1252,7 @@ Migrasi kolom Fase 9 pada tabel `routers` berhasil (17 ms). Sedang menjalankan s
 
 ## 71. Asisten (2026-12-31 17:53:13 WIB)
 
-**Fase 9** (*Koneksi & baca data router — mode baca saja*) telah selesai dibangun dan diuji.
+**Fase 9** (*Koneksi & baca data router - mode baca saja*) telah selesai dibangun dan diuji.
 
 ### Yang Telah Dikerjakan
 
@@ -1290,7 +1290,7 @@ ertifikat self-signed API-SSL
 ### Hasil Pengujian
 
 - **Migrasi:** `2026_12_31_000090_add_phase9_columns_to_routers_table` berhasil (17 ms) di PostgreSQL 18.2 Laragon.
-- **Test Pest (`vendor\bin\pest`):** **`67/67` lulus (`344` assertion, `30,02` detik)** — mencakup [RouterInspectorPhase9Test.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/RouterInspectorPhase9Test.php).
+- **Test Pest (`vendor\bin\pest`):** **`67/67` lulus (`344` assertion, `30,02` detik)** - mencakup [RouterInspectorPhase9Test.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/RouterInspectorPhase9Test.php).
 - **Verifikasi browser:** Chrome remote debugging masih belum aktif (`DevToolsActivePort` tidak ditemukan), sehingga pengecekan visual langsung belum dijalankan pada giliran ini.
 
 ---
@@ -1313,14 +1313,14 @@ Sedang menjalankan seluruh test suite Pest untuk memverifikasi implementasi Fase
 
 ## 74. Asisten (2026-12-31 18:00:55 WIB)
 
-**Fase 10 — Sinkronisasi Pelanggan (Web ↔ MikroTik RB5009)** selesai dikerjakan dan seluruh test otomatis lulus.
+**Fase 10 - Sinkronisasi Pelanggan (Web ↔ MikroTik RB5009)** selesai dikerjakan dan seluruh test otomatis lulus.
 
 ### Ringkasan Perubahan
 
 1. **Kontrak & Gateway Router (Aman & Tidak Pernah Hapus Secret)**
    - [RouterGateway.php](file:///c:/Users/deder/Downloads/TantriCell/app/Contracts/RouterGateway.php): menambahkan `createPppoeSecret`, `updatePppoeSecretProfile`, dan `setPppoeSecretDisabled`.
    - [FakeRouterGateway.php](file:///c:/Users/deder/Downloads/TantriCell/app/Services/MikroTik/FakeRouterGateway.php): implementasi simulasi ketiga perintah di atas.
-   - [MikroTikRouterGateway.php](file:///c:/Users/deder/Downloads/TantriCell/app/Services/MikroTik/MikroTikRouterGateway.php): menerapkan pengamanan berlapis — menghormati Mode Simulasi, menolak semua perintah tulis saat `read_only = true`, menolak menimpa secret duplikat, memeriksa prefix komentar kepemilikan (`managed_comment_prefix`) agar secret manual Winbox tidak diubah, dan menonaktifkan secret (bukan menghapus) untuk pelanggan berhenti.
+   - [MikroTikRouterGateway.php](file:///c:/Users/deder/Downloads/TantriCell/app/Services/MikroTik/MikroTikRouterGateway.php): menerapkan pengamanan berlapis - menghormati Mode Simulasi, menolak semua perintah tulis saat `read_only = true`, menolak menimpa secret duplikat, memeriksa prefix komentar kepemilikan (`managed_comment_prefix`) agar secret manual Winbox tidak diubah, dan menonaktifkan secret (bukan menghapus) untuk pelanggan berhenti.
 
 2. **Layanan Sinkronisasi & Antrean Job**
    - [CustomerRouterSyncService.php](file:///c:/Users/deder/Downloads/TantriCell/app/Services/MikroTik/CustomerRouterSyncService.php):
@@ -1337,10 +1337,10 @@ TantriCell/app/Filament/Resources/RouterLogResource.php): label dan filter Bahas
 
 - **Test otomatis (Pest):** Ditambahkan 7 skenario pengujian baru di [CustomerRouterSyncPhase10Test.php](file:///c:/Users/deder/Downloads/TantriCell/tests/Feature/CustomerRouterSyncPhase10Test.php). Seluruh suite dijalankan penuh:
   - **74 passed, 0 failed (382 assertions, 88,28 detik)**.
-- **Verifikasi visual browser:** **BELUM DIVERIFIKASI** — file `DevToolsActivePort` Chrome belum ditemukan (`False`). Jika ingin saya memeriksa tampilan halaman `/admin/router-sync` di browser, silakan buka Chrome dan aktifkan remote debugging di `chrome://inspect/#remote-debugging`.
-- **Router asli (RB5009):** **BELUM DIVERIFIKASI** — Mode Simulasi dan `read_only = true` tetap aktif sesuai aturan keamanan.
+- **Verifikasi visual browser:** **BELUM DIVERIFIKASI** - file `DevToolsActivePort` Chrome belum ditemukan (`False`). Jika ingin saya memeriksa tampilan halaman `/admin/router-sync` di browser, silakan buka Chrome dan aktifkan remote debugging di `chrome://inspect/#remote-debugging`.
+- **Router asli (RB5009):** **BELUM DIVERIFIKASI** - Mode Simulasi dan `read_only = true` tetap aktif sesuai aturan keamanan.
 
-Catatan kecil sebelum live: saat membuat secret baru dari web (`sync_create`), sistem membuat password PPPoE acak 12 karakter yang tidak dicatat di log demi keamanan — Anda dapat melihat atau menyesuaikannya di Winbox bila diperlukan.
+Catatan kecil sebelum live: saat membuat secret baru dari web (`sync_create`), sistem membuat password PPPoE acak 12 karakter yang tidak dicatat di log demi keamanan - Anda dapat melihat atau menyesuaikannya di Winbox bila diperlukan.
 
 Apakah saya boleh lanjut ke **Fase 11: Monitoring** (status online/offline, riwayat putus sesi, grafik trafik interface & pelanggan, peringatan cooldown WA, dan backup konfigurasi router terenkripsi terjadwal)?
 
@@ -1350,7 +1350,7 @@ Apakah saya boleh lanjut ke **Fase 11: Monitoring** (status online/offline, riwa
 
 Catatan sistem: proses daemon **PostgreSQL 18.2 (Laragon)** di port `5432` baru saja berhenti (exit code `1073807364`). Seluruh hasil pengujian Fase 10 sebelumnya (**74 passed, 382 assertions**) sudah selesai sebelum proses berhenti.
 
-Saya akan menyalakannya kembali saat kita melanjutkan ke **Fase 11: Monitoring** — atau silakan jalankan lewat Laragon jika Anda ingin mengakses `http://tantricell.test` sekarang.
+Saya akan menyalakannya kembali saat kita melanjutkan ke **Fase 11: Monitoring** - atau silakan jalankan lewat Laragon jika Anda ingin mengakses `http://tantricell.test` sekarang.
 
 Apakah saya boleh lanjut ke **Fase 11**?
 
@@ -1376,7 +1376,7 @@ Masih menunggu hasil akhir dari test suite Pest (`task-933`); terlihat satu erro
 
 ## 79. Asisten (2026-12-31 18:20:37 WIB)
 
-**Fase 11 — Monitoring** selesai dikerjakan, migrasi database dev sudah dijalankan, dan seluruh test otomatis lulus.
+**Fase 11 - Monitoring** selesai dikerjakan, migrasi database dev sudah dijalankan, dan seluruh test otomatis lulus.
 
 ### Ringkasan Perubahan
 
@@ -1441,7 +1441,7 @@ Migrasi dan seeder Fase 12 sudah selesai di database dev. Masih menunggu hasil a
 
 ## 83. Asisten (2026-12-31 18:33:39 WIB)
 
-**PRD diperbarui** (tanpa payment gateway) dan **Fase 12 — Portal Pelanggan & Konfirmasi Transfer Manual** selesai dikerjakan.
+**PRD diperbarui** (tanpa payment gateway) dan **Fase 12 - Portal Pelanggan & Konfirmasi Transfer Manual** selesai dikerjakan.
 
 ### 1. Perubahan Kebijakan di PRD
 - [prd.md](file:///c:/Users/deder/Downloads/TantriCell/prd.md): menegaskan bahwa **payment gateway tidak digunakan**. Penagihan utama memakai **tim penagihan door-to-door (kolektor tunai)** ditambah opsi **transfer bank manual** dengan unggah bukti transfer & verifikasi Admin/Owner. Tidak ada dependensi atau kode gateway pihak ketiga di proyek.
@@ -1491,7 +1491,7 @@ Migrasi Fase 13 sudah diterapkan ke database dev (`82,36 ms`). Sedang menjalanka
 
 ## 86. Asisten (2026-12-31 18:40:45 WIB)
 
-**Fase 13 — Voucher Hotspot** selesai dikerjakan, migrasi database dev sudah diterapkan, dan seluruh test otomatis lulus.
+**Fase 13 - Voucher Hotspot** selesai dikerjakan, migrasi database dev sudah diterapkan, dan seluruh test otomatis lulus.
 
 ### Ringkasan Perubahan
 
@@ -1545,7 +1545,7 @@ Memperbaiki redirect login guest pada [app.php](file:///c:/Users/deder/Downloads
 
 ## 90. Asisten (2026-12-31 18:44:49 WIB)
 
-**Fase 14 — Operasional Lapangan** selesai dikerjakan, migrasi database dev sudah diterapkan, dan seluruh **92 test otomatis lulus**! Dengan ini seluruh roadmap (**Fase 1–14**) sudah selesai diimplementasikan.
+**Fase 14 - Operasional Lapangan** selesai dikerjakan, migrasi database dev sudah diterapkan, dan seluruh **92 test otomatis lulus**! Dengan ini seluruh roadmap (**Fase 1–14**) sudah selesai diimplementasikan.
 
 ### Ringkasan Perubahan Fase 14
 

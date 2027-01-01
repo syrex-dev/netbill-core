@@ -88,7 +88,7 @@ class CollectorDepositResource extends Resource
                 ->columnSpanFull()
                 ->components([
                     Section::make('Form Penerimaan Setoran')
-                        ->description('Input langsung oleh Admin/Owner saat kolektor menyerahkan uang — termasuk ketika kolektor tidak membawa HP. Status langsung tercatat Diterima.')
+                        ->description('Input langsung oleh Admin/Owner saat kolektor menyerahkan uang - termasuk ketika kolektor tidak membawa HP. Status langsung tercatat Diterima.')
                         ->columnSpan(['default' => 1, 'lg' => 2])
                         ->columns(['default' => 1, 'md' => 2])
                         ->components([

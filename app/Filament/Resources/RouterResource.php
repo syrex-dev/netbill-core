@@ -131,7 +131,7 @@ class RouterResource extends Resource
                                         })
                                         ->helperText(fn ($get): string => (bool) ($get('use_ssl') ?? true)
                                             ? 'Koneksi terenkripsi TLS (port 8729).'
-                                            : 'Peringatan: tanpa SSL, data login dikirim plaintext — hanya aman di dalam WireGuard.'),
+                                            : 'Peringatan: tanpa SSL, data login dikirim plaintext - hanya aman di dalam WireGuard.'),
                                     Toggle::make('verify_ssl')
                                         ->label('Verifikasi Ketat Sertifikat SSL')
                                         ->default(false)

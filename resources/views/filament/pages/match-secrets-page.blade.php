@@ -45,7 +45,7 @@
             <div class="tc-ms-safe-strip">
                 <x-filament::icon icon="heroicon-o-shield-check" class="tc-ms-icon tc-ms-safe-icon" />
                 <span>
-                    <strong>Mode Aman (Hanya Web):</strong> Menghubungkan secret tidak mengubah router MikroTik. Password secret tidak pernah dibaca atau disimpan — semua pasangan wajib Anda konfirmasi.
+                    <strong>Mode Aman (Hanya Web):</strong> Menghubungkan secret tidak mengubah router MikroTik. Password secret tidak pernah dibaca atau disimpan - semua pasangan wajib Anda konfirmasi.
                 </span>
             </div>
         </section>
@@ -521,7 +521,7 @@
                     <div class="tc-ms-modal-head">
                         <div>
                             <h3 class="tc-ms-modal-title">Konfirmasi Hubungkan Secret</h3>
-                            <p class="tc-ms-modal-sub">Hanya menyimpan data di web — router MikroTik tidak diubah.</p>
+                            <p class="tc-ms-modal-sub">Hanya menyimpan data di web - router MikroTik tidak diubah.</p>
                         </div>
                         <button type="button" class="tc-ms-close" wire:click="cancelPendingLink" aria-label="Tutup">×</button>
                     </div>

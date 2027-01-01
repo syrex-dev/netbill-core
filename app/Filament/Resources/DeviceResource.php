@@ -129,7 +129,7 @@ class DeviceResource extends Resource
                         Select::make('customer_id')
                             ->label('Pelanggan Peminjam')
                             ->options(fn (): array => Customer::query()->orderBy('name')->get()
-                                ->mapWithKeys(fn (Customer $c): array => [$c->id => "{$c->code} — {$c->name}"])->all())
+                                ->mapWithKeys(fn (Customer $c): array => [$c->id => "{$c->code} - {$c->name}"])->all())
                             ->searchable()
                             ->required(),
                         Textarea::make('note')->label('Catatan Peminjaman')->rows(2),

@@ -112,7 +112,7 @@
                         <div>
                             <h2 class="tc-wa-title">Scan Perangkat Tertaut (QR Code)</h2>
                             <p class="tc-wa-subtitle">
-                                Menggunakan gateway WAHA dengan engine <strong>{{ $isFake ? 'NOWEB (Baileys) — Mode Simulasi' : ($engine === 'NOWEB' ? 'NOWEB (Baileys)' : $engine) }}</strong>
+                                Menggunakan gateway WAHA dengan engine <strong>{{ $isFake ? 'NOWEB (Baileys) - Mode Simulasi' : ($engine === 'NOWEB' ? 'NOWEB (Baileys)' : $engine) }}</strong>
                             </p>
                         </div>
                     </div>

@@ -79,7 +79,7 @@ class SettingsPage extends Page
 
     public int $monitoringBackupRetentionDays = 30;
 
-    // Bagian 12.7 — Deteksi Dini Gangguan, Watchdog & OLT HSGQ EPON
+    // Bagian 12.7 - Deteksi Dini Gangguan, Watchdog & OLT HSGQ EPON
     public int $confirmFailChecks = 3;
 
     public int $confirmRecoverChecks = 2;

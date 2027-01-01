@@ -147,7 +147,7 @@ sudo chmod +x /var/www/tantricell/scripts/backup-db.sh
    sudo supervisorctl start tantricell-worker:*
    ```
 
-## 6. Menjalankan WAHA (Docker — Tidak Terbuka ke Publik)
+## 6. Menjalankan WAHA (Docker - Tidak Terbuka ke Publik)
 
 File `docker-compose.waha.yml` mengikat port hanya ke `127.0.0.1:3000`. Jangan membuka port `3000` di firewall (`ufw`).
 

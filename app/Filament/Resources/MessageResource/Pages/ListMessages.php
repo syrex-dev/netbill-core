@@ -43,7 +43,7 @@ class ListMessages extends ListRecords
                     Select::make('customer_id')
                         ->label('Pelanggan')
                         ->options(fn (): array => Customer::query()->orderBy('name')->get()
-                            ->mapWithKeys(fn (Customer $c): array => [$c->id => "{$c->code} — {$c->name} ({$c->phone})"])->all())
+                            ->mapWithKeys(fn (Customer $c): array => [$c->id => "{$c->code} - {$c->name} ({$c->phone})"])->all())
                         ->searchable()
                         ->required(),
                     Textarea::make('body')

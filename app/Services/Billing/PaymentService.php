@@ -155,7 +155,7 @@ class PaymentService
     }
 
     /**
-     * Pembatalan pembayaran (void) — hanya boleh dilakukan Owner.
+     * Pembatalan pembayaran (void) - hanya boleh dilakukan Owner.
      * Pembayaran tidak pernah dihapus; alokasi & saldo pelanggan dikembalikan secara atomik.
      */
     public function voidPayment(Payment $payment, string $reason, User $actor): Payment

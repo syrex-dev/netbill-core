@@ -44,7 +44,7 @@ class RouterMonitoringPage extends Page
 
     public string $activeTab = 'interfaces';
 
-    /** Interval auto-refresh (0 = dijeda, 5 / 10 / 30 detik) — hanya aktif saat halaman & tab terlihat. */
+    /** Interval auto-refresh (0 = dijeda, 5 / 10 / 30 detik) - hanya aktif saat halaman & tab terlihat. */
     public int $pollInterval = 10;
 
     public string $searchQuery = '';

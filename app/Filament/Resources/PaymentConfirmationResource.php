@@ -113,7 +113,7 @@ class PaymentConfirmationResource extends Resource
                         try {
                             $payment = app(PaymentConfirmationService::class)->approve($record, auth()->user());
                             Notification::make()
-                                ->title("Transfer disetujui — Kwitansi {$payment->receipt_number}")
+                                ->title("Transfer disetujui - Kwitansi {$payment->receipt_number}")
                                 ->body('Pembayaran dicatat, tagihan dialokasikan, dan buka isolir diantrekan bila perlu.')
                                 ->success()
                                 ->send();

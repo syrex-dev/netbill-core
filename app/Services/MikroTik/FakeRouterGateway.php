@@ -338,7 +338,7 @@ class FakeRouterGateway implements RouterGateway
         }
 
         $now = now()->format('Y-m-d H:i:s');
-        $content = "# RouterOS 7.20.7 (long-term) — SIMULASI EXPORT TantriCell\n"
+        $content = "# RouterOS 7.20.7 (long-term) - SIMULASI EXPORT TantriCell\n"
             ."# Router: {$router->name} ({$router->host})\n"
             ."# Waktu: {$now}\n"
             ."/system identity set name=\"{$router->name}\"\n"

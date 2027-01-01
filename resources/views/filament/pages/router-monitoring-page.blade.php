@@ -222,7 +222,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h3>Grafik Trafik Interface (Riwayat 5 Menit)</h3>
-                            <p class="text-xs text-gray-500">24 sampel terakhir dari database — RX (Download) &amp; TX (Upload).</p>
+                            <p class="text-xs text-gray-500">24 sampel terakhir dari database - RX (Download) &amp; TX (Upload).</p>
                         </div>
                         @if (! empty($this->availableInterfaces))
                             <div style="min-width: 200px;">
@@ -501,7 +501,7 @@
                     $nwOff = collect($nwList)->filter(fn ($n) => ! empty($n['disabled']))->count();
                 @endphp
                 <x-filament::section>
-                    <x-slot name="heading">Netwatch — Status AP / ODP / Perangkat Penting ({{ count($nwList) }})</x-slot>
+                    <x-slot name="heading">Netwatch - Status AP / ODP / Perangkat Penting ({{ count($nwList) }})</x-slot>
                     <x-slot name="description">Dicek otomatis tiap 1 menit. Jika ada host DOWN, peringatan dikirim ke WA/Telegram dengan cooldown anti-spam.</x-slot>
 
                     <div class="tc-mon-stat-strip">

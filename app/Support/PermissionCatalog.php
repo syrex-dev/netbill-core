@@ -115,7 +115,7 @@ class PermissionCatalog
         $options = [];
         foreach (self::groups() as $group) {
             foreach ($group['permissions'] as $name => $label) {
-                $options[$name] = "{$group['label']} — {$label}";
+                $options[$name] = "{$group['label']} - {$label}";
             }
         }
 

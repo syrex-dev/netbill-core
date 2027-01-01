@@ -6,7 +6,7 @@ interface OltGateway
 {
     /**
      * Deteksi model, mode (EPON/GPON), dan versi firmware OLT HSGQ lewat SNMP read-only
-     * (OID standar MIB-2: sysDescr, sysName, sysObjectID — tanpa full subtree walk .50224).
+     * (OID standar MIB-2: sysDescr, sysName, sysObjectID - tanpa full subtree walk .50224).
      *
      * @param  array{host: string, port: int, community: string, version?: string}  $config
      * @return array{

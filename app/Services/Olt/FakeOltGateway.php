@@ -70,7 +70,7 @@ class FakeOltGateway implements OltGateway
             'success' => true,
             'simulated' => true,
             'oid_status' => 'BELUM DIVERIFIKASI',
-            'message' => 'Data port PON & redaman ONT (Mode Simulasi — OID HSGQ EPON belum diverifikasi pada unit asli).',
+            'message' => 'Data port PON & redaman ONT (Mode Simulasi - OID HSGQ EPON belum diverifikasi pada unit asli).',
             'pon_ports' => [
                 ['port' => 'PON 1', 'status' => 'up', 'tx_dbm' => 4.2, 'online_onus' => 12, 'total_onus' => 12],
                 ['port' => 'PON 2', 'status' => 'up', 'tx_dbm' => 4.0, 'online_onus' => 8, 'total_onus' => 9],

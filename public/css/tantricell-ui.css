@@ -909,7 +909,7 @@
     border-radius: 9999px;
 }
 
-/* Sleek, slim sidebar scrollbar — never crowds collapsed icons */
+/* Sleek, slim sidebar scrollbar - never crowds collapsed icons */
 .fi-sidebar-nav {
     scrollbar-width: thin;
     scrollbar-color: transparent transparent;
@@ -2360,7 +2360,7 @@
 .tc-report-tabs > * { flex-shrink: 0; white-space: nowrap; }
 
 /* ==========================================================================
-   Global Page Header — Clean Canvas Layout & Restrained Button Hierarchy
+   Global Page Header - Clean Canvas Layout & Restrained Button Hierarchy
    No bulky white box around page titles; calm primary + neutral secondary.
    ========================================================================== */
 .fi-page .fi-header {
@@ -2758,7 +2758,7 @@
 
 /* ==========================================================================
    Global Mobile Table-to-Card Layout (max-width: 767px)
-   Compact 2-column flush-left cards — zero sideways scroll & high density.
+   Compact 2-column flush-left cards - zero sideways scroll & high density.
    Desktop & tablet (>= 768px) stay 100% untouched standard tables.
    ========================================================================== */
 @media (max-width: 767px) {
@@ -2938,7 +2938,7 @@
 }
 
 /* ==========================================================================
-   WhatsApp Connection Page (.tc-wa-*) — Mobile & Desktop polished layout
+   WhatsApp Connection Page (.tc-wa-*) - Mobile & Desktop polished layout
    Uses --tc-* neutral palette (zero neon/AI-slop gradients)
    ========================================================================== */
 .tc-wa-page {
@@ -3685,7 +3685,7 @@
 }
 
 /* ==========================================================================
-   Import Customers Page (.tc-imp-*) — Mobile Zero-Scroll & Desktop Table
+   Import Customers Page (.tc-imp-*) - Mobile Zero-Scroll & Desktop Table
    ========================================================================== */
 .tc-imp-page {
     display: flex;
@@ -4366,7 +4366,7 @@
 .tc-imp-empty-text { margin: 0; font-size: 0.78rem; line-height: 1.45; max-width: 22rem; }
 
 /* ==========================================================================
-   Match Secrets Page (.tc-ms-*) — Desktop Table, Mobile Cards & Modal Sheet
+   Match Secrets Page (.tc-ms-*) - Desktop Table, Mobile Cards & Modal Sheet
    ========================================================================== */
 @media (max-width: 767px) {
     .tc-desktop-only { display: none !important; }

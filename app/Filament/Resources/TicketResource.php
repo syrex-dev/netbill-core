@@ -59,7 +59,7 @@ class TicketResource extends Resource
                     Select::make('customer_id')
                         ->label('Pelanggan')
                         ->options(fn (): array => Customer::query()->orderBy('name')->get()
-                            ->mapWithKeys(fn (Customer $c): array => [$c->id => "{$c->code} — {$c->name}"])->all())
+                            ->mapWithKeys(fn (Customer $c): array => [$c->id => "{$c->code} - {$c->name}"])->all())
                         ->searchable()
                         ->nullable()
                         ->placeholder('Infrastruktur / Tanpa Pelanggan'),

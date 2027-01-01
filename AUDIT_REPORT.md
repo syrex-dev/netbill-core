@@ -1,4 +1,4 @@
-# Laporan Audit Independen — TantriCell (RT RW Net)
+# Laporan Audit Independen - TantriCell (RT RW Net)
 
 **Tanggal Audit:** 31 Desember 2026  
 **Acuan:** [prd.md](prd.md) & [HISTORY_CHAT.md](HISTORY_CHAT.md)  
@@ -11,7 +11,7 @@
 
 ### Status Kelayakan Produksi: **BELUM LAYAK PRODUKSI**
 
-Secara fungsional, inti sistem (pelanggan, impor/ekspor, tagihan, pembayaran, kwitansi PDF, halaman publik, antrean WA, laporan, tiket, perangkat, dan simulasi MikroTik) sudah berjalan baik dan seluruh **56 test Pest lulus (294 assertion, 71,45 detik)**. Namun, audit independen menemukan beberapa celah **Kritis** dan **Tinggi** yang harus diperbaiki sebelum sistem dipakai untuk uang dan pelanggan nyata — serta audit visual browser **belum dapat dilakukan** karena remote debugging Chrome tidak aktif.
+Secara fungsional, inti sistem (pelanggan, impor/ekspor, tagihan, pembayaran, kwitansi PDF, halaman publik, antrean WA, laporan, tiket, perangkat, dan simulasi MikroTik) sudah berjalan baik dan seluruh **56 test Pest lulus (294 assertion, 71,45 detik)**. Namun, audit independen menemukan beberapa celah **Kritis** dan **Tinggi** yang harus diperbaiki sebelum sistem dipakai untuk uang dan pelanggan nyata - serta audit visual browser **belum dapat dilakukan** karena remote debugging Chrome tidak aktif.
 
 ### Lima Risiko Terbesar
 
@@ -39,7 +39,7 @@ Skala tingkat: **Kritis** (blocker produksi/keamanan langsung), **Tinggi** (risi
 | AUD-08 | **Sedang** | Uang (Diskon > Subtotal) | Uji dinamis `tantricell_audit`: item paket `100000` + diskon `150000` menghasilkan `subtotal=100000 discount_amount=150000 total=0 status=paid` (`BillingService.php:218-230`). | Tidak ada penolakan validasi saat diskon melebihi subtotal; data akuntansi menampilkan diskon lebih besar dari harga tagihan dan otomatis berstatus `Lunas`. | Validasi di `BillingService::createInvoice()` agar `discountAmount <= subtotal` (atau tampilkan peringatan & batasi input diskon di form). | Kecil (30 mnt) |
 | AUD-09 | **Sedang** | Konkurensi Antrean WA | `app/Services/WhatsApp/WhatsAppMessageService.php:51-85`: `calculateScheduledAt()` membaca `MAX(scheduled_at)` dan `COUNT(*)` tanpa `DB::transaction` / advisory lock. | Dua proses paralel (broadcast + pengingat otomatis) dapat mendapat slot `scheduled_at` bertabrakan dan melampaui `daily_limit`. | Gunakan PostgreSQL advisory lock (`pg_advisory_xact_lock`) atau tabel cursor jadwal terkunci baris saat menghitung `scheduled_at`. | Kecil (1–2 jam) |
 | AUD-10 | **Sedang** | Formula Injection Ekspor | `app/Services/Exports/CustomerExportService.php:78-96`, `InvoiceExportService.php:63-75`, `PaymentExportService.php:63-75`, `ReportService.php`, dan `CustomerImportProcessor.php:400` menulis teks mentah (nama, alamat, catatan) langsung ke OpenSpout tanpa sanitasi prefix `=`, `+`, `-`, `@`. | Jika ada input pelanggan berawalan `=CMD|...` atau `+HYPERLINK(...)`, saat dibuka di Excel dapat memicu *CSV/Excel formula injection*. | Buat helper `SpreadsheetSanitizer::cell($value)` yang menambahkan apostrof `'` di depan string yang diawali `=`, `+`, `-`, `@`, `\t`, `\r`. | Kecil (1 jam) |
-| AUD-11 | **Sedang** | Dependensi (`openspout`) | `composer audit`: 1 advisory aktif (diabaikan) pada `openspout/openspout v4.33.2` — **`PKSA-ksz1-8djv-qfc9` / `GHSA-2fvc-2hc6-3v92`** (medium, quadratic time XLSX reader, affected `<=4.33.2 | <=5.20.2`, reported 2026-12-31). Packagist saat ini merilis `v5.21.0` (cabang 4.x **belum** punya patch `4.33.3` yang rilis). Filament v5 mengunci `openspout/openspout ^4.23`. | Risiko DoS CPU bila admin mengunggah file XLSX jahat/dirancang khusus. Mitigasi ukuran file 5 MB (`ImportCustomers.php:76`) sudah ada, tetapi tidak mencegah zip-bomb/format number jahat. | Pantau rilis `openspout 4.33.3+` atau dukungan `openspout ^5.0` di Filament; sementara itu batasi unggahan hanya admin tepercaya, validasi ukuran uncompressed ZIP entry XLSX sebelum diproses, dan set timeout worker ketat. | Sedang (2 jam) |
+| AUD-11 | **Sedang** | Dependensi (`openspout`) | `composer audit`: 1 advisory aktif (diabaikan) pada `openspout/openspout v4.33.2` - **`PKSA-ksz1-8djv-qfc9` / `GHSA-2fvc-2hc6-3v92`** (medium, quadratic time XLSX reader, affected `<=4.33.2 | <=5.20.2`, reported 2026-12-31). Packagist saat ini merilis `v5.21.0` (cabang 4.x **belum** punya patch `4.33.3` yang rilis). Filament v5 mengunci `openspout/openspout ^4.23`. | Risiko DoS CPU bila admin mengunggah file XLSX jahat/dirancang khusus. Mitigasi ukuran file 5 MB (`ImportCustomers.php:76`) sudah ada, tetapi tidak mencegah zip-bomb/format number jahat. | Pantau rilis `openspout 4.33.3+` atau dukungan `openspout ^5.0` di Filament; sementara itu batasi unggahan hanya admin tepercaya, validasi ukuran uncompressed ZIP entry XLSX sebelum diproses, dan set timeout worker ketat. | Sedang (2 jam) |
 | AUD-12 | **Sedang** | Keamanan Header & Sesi | `app/Http/Middleware/SecurityHeadersMiddleware.php:15-18` belum menambahkan `Content-Security-Policy` (CSP) dan `Strict-Transport-Security` (HSTS). `.env` lokal: `APP_DEBUG=true`, `SESSION_ENCRYPT=false`, `SESSION_SECURE_COOKIE` belum diset (`config/session.php:172`). | Tanpa HSTS & `SESSION_SECURE_COOKIE=true` di produksi HTTPS, cookie sesi rentan downgrade HTTP. Tanpa CSP, lapisan pertahanan XSS berkurang. | Tambahkan HSTS kondisional (`app()->isProduction() && $request->isSecure()`), CSP dasar kompatibel Livewire/Filament, dan cantumkan `SESSION_SECURE_COOKIE=true`, `SESSION_ENCRYPT=true`, `APP_DEBUG=false` di `docs/DEPLOY.md` & checklist pre-launch. | Kecil (1–2 jam) |
 | AUD-13 | **Sedang** | `DemoDataSeeder` di Produksi | `database/seeders/DemoDataSeeder.php:27` tidak memiliki guard `if (app()->isProduction()) return;`. | Bila operator tidak sengaja menjalankan `php artisan db:seed --class=DemoDataSeeder` di produksi, akun contoh (`admin@`, `kolektor@`, `teknisi@tantricell.local`) dan data fiktif ikut masuk. | Tambahkan pengecekan `if (app()->isProduction()) { $this->command?->error(...); return; }` di baris awal `DemoDataSeeder::run()`. | Kecil (15 mnt) |
 | AUD-14 | **Sedang** | Isolir Massal Pertama | `app/Services/MikroTik/IsolationService.php:171-208` tidak memiliki mode *dry-run*, batas maksimal isolir per run, maupun konfirmasi jumlah target saat `mikrotik.simulation_mode` baru dimatikan. | Setelah impor data lama yang tagihannya belum lunas, mematikan Mode Simulasi dapat memicu isolir massal puluhan/ratusan pelanggan sekaligus pada `09:00` WIB. | Tambahkan command/tombol pratinjau *dry-run* (`--dry-run`), batas aman `max_per_run` (mis. 20 pelanggan per siklus dengan peringatan ke Owner), dan wajib konfirmasi eksplisit daftar pelanggan. | Kecil–Sedang (2 jam) |
@@ -85,7 +85,7 @@ Skala tingkat: **Kritis** (blocker produksi/keamanan langsung), **Tinggi** (risi
 | Aturan #10: Uang integer rupiah, `Asia/Jakarta` | **Sesuai** | Seluruh kolom uang `bigint`, `APP_TIMEZONE=Asia/Jakarta`. |
 | Non-fungsional: daftar < 2 detik untuk 1.000 pelanggan | **Sesuai** | Terbukti: `customers paginate(25)` = **5,1 ms** (4 query); `arrears` 12.000 tagihan = **361,9 ms** (3 query); test HTTP Pest 1.000 pelanggan < 2 detik. |
 | Non-fungsional: responsif HP & mode gelap | **BELUM DIVERIFIKASI** | Browser Chrome remote debugging tidak aktif. |
-| Non-fungsional: rate limit login, Policy, CSRF, webhook secret, WAHA loopback | **Sebagian** | Login rate limit & CSRF bawaan Filament/Laravel, webhook secret & loopback ada di kode/compose — namun mismatch header di `docker-compose.waha.yml` (AUD-01) & gap otorisasi `CreatePayment`/Livewire (AUD-02, AUD-03). |
+| Non-fungsional: rate limit login, Policy, CSRF, webhook secret, WAHA loopback | **Sebagian** | Login rate limit & CSRF bawaan Filament/Laravel, webhook secret & loopback ada di kode/compose - namun mismatch header di `docker-compose.waha.yml` (AUD-01) & gap otorisasi `CreatePayment`/Livewire (AUD-02, AUD-03). |
 | Non-fungsional: backup harian 14 hari + panduan pemulihan | **Sebagian** | `scripts/backup-db.sh` & `docs/DEPLOY.md` ada; restore `pg_dump`→`psql` teruji cocok (`1003,12004`), namun belum ada salinan off-site & validasi file dump (AUD-07, AUD-21). |
 | Kriteria #1: Impor 500 baris selesai tanpa timeout | **Sesuai** | Teruji Pest (`490` sukses, `10` gagal dilaporkan). |
 | Kriteria #2: Generate tagihan 2x tidak duplikat | **Sesuai** | Teruji Pest + partial unique index PostgreSQL. |
@@ -95,7 +95,7 @@ Skala tingkat: **Kritis** (blocker produksi/keamanan langsung), **Tinggi** (risi
 | Kriteria #6: Mode simulasi tidak ubah router asli | **Sesuai** | Teruji di `MikroTikTest.php` (`MikroTikRouterGateway` selalu return `simulated: true`). |
 | Kriteria #7: Semua test Pest lulus | **Sesuai** | Run independen penuh: **56/56 lulus (294 assertion, 71,45 dtk)**. |
 
-### B. 17 Pertanyaan Ambigu Awal — Keputusan yang **Benar-Benar Diterapkan di Kode**
+### B. 17 Pertanyaan Ambigu Awal - Keputusan yang **Benar-Benar Diterapkan di Kode**
 
 Mohon konfirmasi apakah keputusan implementasi berikut sesuai keinginan bisnis Anda:
 
@@ -109,9 +109,9 @@ Mohon konfirmasi apakah keputusan implementasi berikut sesuai keinginan bisnis A
 8. **Skema prabayar/pascabayar & prorata:** Kode memakai label `period = YYYY-MM` dari bulan jatuh tempo (cenderung **prabayar/berjalan**). Prorata menghitung hari aktif **dari `installed_at` sampai akhir bulan** (`($daysInMonth - $day) + 1` di `BillingService.php:46`). *(Perlu konfirmasi: sesuai atau dihitung sampai `due_date`?)*
 9. **Saldo lebih bayar & auto-deduct:** Disimpan di `customers.credit_balance` **plus** tabel ledger `customer_balance_transactions`. **Otomatis memotong tagihan baru** saat terbit (`BillingService.php:240-260`). *(Perlu konfirmasi, sekaligus perbaikan bug AUD-04.)*
 10. **Pembatalan (`void`) & isolir ulang:** `voidPayment()` mengembalikan `paid_amount`/`status` tagihan & mengurangi `credit_balance`, **tetapi TIDAK mengisolir ulang pelanggan secara otomatis**. *(Perlu konfirmasi: biarkan manual/otomatis di siklus H+7 berikutnya, atau langsung isolir ulang?)*
-11. **Setoran kolektor:** Berupa **rekap laporan** pembayaran tunai aktif yang `received_by = kolektor` per rentang tanggal — **BELUM ada tabel/alur serah-terima setoran** (*belum disetor → sudah diterima Owner*). *(Perlu konfirmasi: cukup rekap atau butuh modul serah terima?)*
+11. **Setoran kolektor:** Berupa **rekap laporan** pembayaran tunai aktif yang `received_by = kolektor` per rentang tanggal - **BELUM ada tabel/alur serah-terima setoran** (*belum disetor → sudah diterima Owner*). *(Perlu konfirmasi: cukup rekap atau butuh modul serah terima?)*
 12. **Hak Admin atas Keuangan & MikroTik:**
-    - Keuangan: Admin **tidak bisa** melihat/input pengeluaran, laba rugi, maupun pemasukan wilayah/paket — **hanya laporan tunggakan**.
+    - Keuangan: Admin **tidak bisa** melihat/input pengeluaran, laba rugi, maupun pemasukan wilayah/paket - **hanya laporan tunggakan**.
     - MikroTik: Kredensial router, toggle simulasi, dan log MikroTik **khusus Owner**. Namun **Admin BISA** menekan tombol **Isolir / Buka Isolir manual** pada halaman Pelanggan (`CustomerResource.php:284,299`). *(Perlu konfirmasi: Admin memang boleh isolir manual?)*
 13. **Halaman publik tagihan (`/tagihan/{token}`):** Nomor WA **disamarkan** (`62812****890`), alamat **tidak ditampilkan**, nama pelanggan, kode, paket, periode, rincian item, sisa tagihan, dan riwayat pembayaran aktif **ditampilkan**. Token acak 40 karakter (`Str::random(40)`), **permanen tanpa kedaluwarsa**. *(Perlu konfirmasi: perlu masa berlaku token atau penyamaran nama juga?)*
 14. **Opt-out & berhenti WA:** `broadcast_opt_out` **hanya** memblokir jenis `pengumuman` (`broadcast`); tagihan/pengingat/isolir tetap dikirim. Perubahan hanya lewat panel admin (**belum ada** tombol opt-out di halaman publik atau balasan `STOP`). *(Perlu konfirmasi: cukup di panel admin?)*
@@ -125,35 +125,35 @@ Mohon konfirmasi apakah keputusan implementasi berikut sesuai keinginan bisnis A
 
 Berikut hal yang **tidak dapat dibuktikan** pada sesi audit ini:
 
-1. **Seluruh audit visual UI/UX (`http://tantricell.test`)** — **BELUM DIVERIFIKASI**: Chrome DevTools MCP gagal terhubung (`ENOENT: C:\Users\deder\AppData\Local\Google\Chrome\User Data\DevToolsActivePort`). Tidak ada screenshot 360px, 768px, desktop, mode terang/gelap, cek kontras warna, label form, navigasi keyboard, fokus terlihat, maupun tampilan visual halaman publik tagihan dan hasil render PDF kwitansi.
+1. **Seluruh audit visual UI/UX (`http://tantricell.test`)** - **BELUM DIVERIFIKASI**: Chrome DevTools MCP gagal terhubung (`ENOENT: C:\Users\deder\AppData\Local\Google\Chrome\User Data\DevToolsActivePort`). Tidak ada screenshot 360px, 768px, desktop, mode terang/gelap, cek kontras warna, label form, navigasi keyboard, fokus terlihat, maupun tampilan visual halaman publik tagihan dan hasil render PDF kwitansi.
    - **Cara mengaktifkan agar audit visual bisa dijalankan:**
      1. Buka Google Chrome reguler.
      2. Buka alamat `chrome://inspect/#remote-debugging` dan aktifkan opsi remote debugging.
      3. Pastikan file `C:\Users\deder\AppData\Local\Google\Chrome\User Data\DevToolsActivePort` muncul.
      4. Kabari saya untuk menjalankan ulang khusus audit visual UI/UX.
-2. **Integrasi WAHA asli di Docker WSL Ubuntu** — **BELUM DIVERIFIKASI**: belum pernah scan QR ke nomor WhatsApp nyata, belum pernah mengirim pesan asli, dan belum pernah menerima webhook asli dari container WAHA. *(Juga melarang kirim ke nomor asli tanpa izin.)*
-3. **Integrasi Router MikroTik asli (RouterOS API)** — **BELUM DIVERIFIKASI**: Mode Simulasi tetap aktif dan tidak ada router MikroTik uji yang terhubung.
-4. **Eksekusi langsung `scripts/backup-db.sh` di Linux/Ubuntu VPS** — **BELUM DIVERIFIKASI**: yang diverifikasi adalah proses `pg_dump` → `psql` restore di Windows PostgreSQL 18.2 (`1003` pelanggan, `12004` tagihan cocok 100%). Script Bash itu sendiri belum dijalankan di Linux/cron.
-5. **Beban produksi dengan 12.000 tagihan + 12.000 pembayaran** — **BELUM DIVERIFIKASI**: uji skala `tantricell_audit` mengisi 1.000 pelanggan dan 12.000 tagihan (tanpa baris pembayaran nyata), sehingga metrik `revenue(12k invoices)` (`1,3 ms`) belum mewakili agregasi ribuan baris `payments`.
-6. **`npm audit`** — **BELUM DIVERIFIKASI**: tidak ada `package-lock.json` / `node_modules` di proyek ini (Filament 5 memakai aset prebuilt).
-7. **Uji konkurensi multi-proses paralel (race condition nyata)** — **BELUM DIVERIFIKASI**: penguncian `lockForUpdate` ditinjau secara statis dan berurutan; belum dilakukan stress test 2+ koneksi PostgreSQL simultan untuk pembayaran ganda/generate tagihan ganda.
+2. **Integrasi WAHA asli di Docker WSL Ubuntu** - **BELUM DIVERIFIKASI**: belum pernah scan QR ke nomor WhatsApp nyata, belum pernah mengirim pesan asli, dan belum pernah menerima webhook asli dari container WAHA. *(Juga melarang kirim ke nomor asli tanpa izin.)*
+3. **Integrasi Router MikroTik asli (RouterOS API)** - **BELUM DIVERIFIKASI**: Mode Simulasi tetap aktif dan tidak ada router MikroTik uji yang terhubung.
+4. **Eksekusi langsung `scripts/backup-db.sh` di Linux/Ubuntu VPS** - **BELUM DIVERIFIKASI**: yang diverifikasi adalah proses `pg_dump` → `psql` restore di Windows PostgreSQL 18.2 (`1003` pelanggan, `12004` tagihan cocok 100%). Script Bash itu sendiri belum dijalankan di Linux/cron.
+5. **Beban produksi dengan 12.000 tagihan + 12.000 pembayaran** - **BELUM DIVERIFIKASI**: uji skala `tantricell_audit` mengisi 1.000 pelanggan dan 12.000 tagihan (tanpa baris pembayaran nyata), sehingga metrik `revenue(12k invoices)` (`1,3 ms`) belum mewakili agregasi ribuan baris `payments`.
+6. **`npm audit`** - **BELUM DIVERIFIKASI**: tidak ada `package-lock.json` / `node_modules` di proyek ini (Filament 5 memakai aset prebuilt).
+7. **Uji konkurensi multi-proses paralel (race condition nyata)** - **BELUM DIVERIFIKASI**: penguncian `lockForUpdate` ditinjau secara statis dan berurutan; belum dilakukan stress test 2+ koneksi PostgreSQL simultan untuk pembayaran ganda/generate tagihan ganda.
 
 ---
 
 ## 5. Rencana Perbaikan Bertahap
 
-### Tahap 1 — Kritis & Blocker (Wajib sebelum uji integrasi nyata)
+### Tahap 1 - Kritis & Blocker (Wajib sebelum uji integrasi nyata)
 1. Perbaiki **AUD-01**: selaraskan `docker-compose.waha.yml`, `WahaWhatsAppGateway`, dan `WhatsAppWebhookController` (mendukung HMAC-SHA512 resmi WAHA atau `WHATSAPP_HOOK_CUSTOM_HEADERS`, plus `extra_hosts` untuk Linux/WSL).
 2. Perbaiki **AUD-02 & AUD-03**: tutup IDOR `CreatePayment.php:21` dengan `visibleTo()` + tambahkan `->authorize(...)` dan validasi server-side di semua aksi/bulk action `CustomerResource` & `InvoiceResource`.
 3. Perbaiki **AUD-04 & AUD-08**: cegah void berantai merusak saldo jadi negatif (plus pisahkan kolom `credit_applied_amount` untuk rekonsiliasi bersih) dan tolak diskon melebihi subtotal.
 4. Perbaiki **AUD-05 & AUD-06**: pindahkan auto-buka isolir ke queued job dengan backoff retry + perbaiki retry `SendWhatsAppMessageJob` untuk error sementara.
 
-### Tahap 2 — Pengamanan, Produksi, & Integritas Operasional
+### Tahap 2 - Pengamanan, Produksi, & Integritas Operasional
 5. Perbaiki **AUD-07 & AUD-21**: inisialisasi Git (verifikasi `.env` tidak pernah ter-commit), tambahkan validasi file gzip + upload backup off-site pada `scripts/backup-db.sh`.
 6. Perbaiki **AUD-09, AUD-10, AUD-12, AUD-13**: advisory lock pada `calculateScheduledAt()`, sanitasi formula injection pada semua ekspor/error Excel, tambahkan HSTS + CSP dasar & checklist `SESSION_SECURE_COOKIE`/`SESSION_ENCRYPT`/`APP_DEBUG=false`, serta guard `app()->isProduction()` di `DemoDataSeeder`.
 7. Perbaiki **AUD-14, AUD-15, AUD-16, AUD-17, AUD-18**: dry-run & batas aman isolir massal, permission `customers.export`, kirim otomatis WA `PaymentReceived`, batas baris/validasi XLSX, dan webhook config saat membuat sesi WAHA.
 
-### Tahap 3 — Verifikasi Visual, Test Lanjutan, & Polish
+### Tahap 3 - Verifikasi Visual, Test Lanjutan, & Polish
 8. Aktifkan Chrome remote debugging lalu jalankan **audit visual penuh** (360px/768px/desktop, terang/gelap, 4 peran, halaman publik & PDF kwitansi) dan perbaiki temuan UX.
 9. Perbaiki **AUD-11, AUD-19, AUD-20, AUD-23, AUD-25, AUD-26**: pantau/tangani advisory OpenSpout, perkuat kebijakan password, terjemahkan label Inggris tersisa, lengkapi 7 skenario test Pest yang kurang, dan sesuaikan perilaku auto-create wilayah sesuai keputusan Anda.
 

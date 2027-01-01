@@ -236,7 +236,7 @@
             margin: 0;
         }
 
-        /* Forms — strict symmetric 2-column grid */
+        /* Forms - strict symmetric 2-column grid */
         .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
         @media (max-width: 640px) { .form-grid-2 { grid-template-columns: 1fr; } }
         .field { display: flex; flex-direction: column; gap: 5px; }
@@ -644,7 +644,7 @@
                                     @foreach ($packages as $pkg)
                                         <option value="{{ $pkg->id }}" @disabled($pkg->id === $customer->package_id)>
                                             {{ $pkg->name }} ({{ $pkg->speed_mbps }} Mbps · {{ \App\Support\Money::formatRupiah($pkg->price) }})
-                                            {{ $pkg->id === $customer->package_id ? '— Paket saat ini' : '' }}
+                                            {{ $pkg->id === $customer->package_id ? ' -  Paket saat ini' : '' }}
                                         </option>
                                     @endforeach
                                 </select>
@@ -678,7 +678,7 @@
                                 @foreach ($tickets as $t)
                                     <tr>
                                         <td style="font-weight: 600;">Tiket {{ $t->code }}</td>
-                                        <td>{{ $t->category }} — {{ \Illuminate\Support\Str::limit($t->description, 70) }}</td>
+                                        <td>{{ $t->category }} - {{ \Illuminate\Support\Str::limit($t->description, 70) }}</td>
                                         <td><span class="badge badge-gray">{{ $t->status->label() }}</span></td>
                                     </tr>
                                 @endforeach

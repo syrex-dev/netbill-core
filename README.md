@@ -1,4 +1,4 @@
-# Sistem Manajemen RT RW Net — TantriCell
+# Sistem Manajemen RT RW Net - TantriCell
 
 Aplikasi web untuk mengelola pelanggan, tagihan bulanan, pembayaran & kwitansi PDF, penagihan WhatsApp (WAHA), operasional lapangan (tiket & inventaris), keuangan/laporan, serta integrasi PPPoE MikroTik.
 

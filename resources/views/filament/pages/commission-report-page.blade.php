@@ -95,7 +95,7 @@
                     <div class="tc-ms-modal-head">
                         <div>
                             <h3 class="tc-ms-modal-title">Atur Komisi: {{ $editingCollectorName }}</h3>
-                            <p class="tc-ms-modal-sub">Pilih cara hitung paling praktis — nominal rupiah langsung atau persen.</p>
+                            <p class="tc-ms-modal-sub">Pilih cara hitung paling praktis - nominal rupiah langsung atau persen.</p>
                         </div>
                         <button type="button" class="tc-ms-close" wire:click="closeCommissionModal" aria-label="Tutup">&times;</button>
                     </div>

@@ -238,18 +238,18 @@ Relasi kolektor dengan wilayah memakai tabel pivot `area_user`.
 
 ### 12.3 Fase lanjutan (satu fase per giliran)
 
-- **Fase 9 — Koneksi & baca data (read-only):** panduan sambung router, uji koneksi dengan pesan error Bahasa Indonesia yang jelas, info sistem (uptime, CPU, memori, versi RouterOS), interface, profil PPPoE, secret, sesi aktif, tombol salin alamat Winbox, dukungan multi-router, flag `read_only` per router, dan antrean retry perintah router.
-- **Fase 10 — Sinkronisasi pelanggan:** impor pelanggan dari PPPoE secret yang ada (pencocokan + pratinjau), pemetaan paket ke profil PPPoE, penerapan perubahan pelanggan baru/ganti paket/berhenti/isolir/buka isolir ke router (hanya saat `read_only = false` & simulasi mati), marker kepemilikan aplikasi, serta laporan selisih data web vs router.
-- **Fase 11 — Monitoring:** status online/offline pelanggan, waktu terakhir online, histori putus sesi, grafik trafik interface & pemakaian per pelanggan, peringatan ke WA/Telegram pemilik saat router mati atau putus massal (dengan cooldown anti-spam), serta backup konfigurasi router terjadwal yang disimpan privat & terenkripsi.
-- **Fase 12 — Portal pelanggan & konfirmasi transfer manual *(tanpa payment gateway)*:** login OTP WhatsApp (OTP di-hash, TTL 5 menit, batas percobaan & rate limit), lihat tagihan & riwayat pembayaran, info rekening bank usaha & jadwal penagihan door-to-door, form konfirmasi/unggah bukti transfer manual (diverifikasi Admin/Owner → otomatis memanggil `PaymentService::recordPayment`, menerbitkan kwitansi PDF, mengirim konfirmasi WA, dan mengantrekan buka isolir), lapor gangguan langsung menjadi tiket, serta ajukan ganti paket (disetujui Admin/Owner + sinkron profil MikroTik).
-- **Fase 13 — Voucher hotspot *(kondisional: hanya jika memakai hotspot)*:** paket voucher, generate massal, cetak, masa aktif, penjualan via reseller, dan laporan.
-- **Fase 14 — Operasional lapangan:** peta pelanggan & ODP beserta kapasitas port, pendaftaran calon pelanggan online & jadwal pemasangan, tampilan HP (PWA) teknisi & kolektor, balasan otomatis WA (cek tagihan & lapor gangguan), serta komisi kolektor & reseller.
+- **Fase 9 - Koneksi & baca data (read-only):** panduan sambung router, uji koneksi dengan pesan error Bahasa Indonesia yang jelas, info sistem (uptime, CPU, memori, versi RouterOS), interface, profil PPPoE, secret, sesi aktif, tombol salin alamat Winbox, dukungan multi-router, flag `read_only` per router, dan antrean retry perintah router.
+- **Fase 10 - Sinkronisasi pelanggan:** impor pelanggan dari PPPoE secret yang ada (pencocokan + pratinjau), pemetaan paket ke profil PPPoE, penerapan perubahan pelanggan baru/ganti paket/berhenti/isolir/buka isolir ke router (hanya saat `read_only = false` & simulasi mati), marker kepemilikan aplikasi, serta laporan selisih data web vs router.
+- **Fase 11 - Monitoring:** status online/offline pelanggan, waktu terakhir online, histori putus sesi, grafik trafik interface & pemakaian per pelanggan, peringatan ke WA/Telegram pemilik saat router mati atau putus massal (dengan cooldown anti-spam), serta backup konfigurasi router terjadwal yang disimpan privat & terenkripsi.
+- **Fase 12 - Portal pelanggan & konfirmasi transfer manual *(tanpa payment gateway)*:** login OTP WhatsApp (OTP di-hash, TTL 5 menit, batas percobaan & rate limit), lihat tagihan & riwayat pembayaran, info rekening bank usaha & jadwal penagihan door-to-door, form konfirmasi/unggah bukti transfer manual (diverifikasi Admin/Owner → otomatis memanggil `PaymentService::recordPayment`, menerbitkan kwitansi PDF, mengirim konfirmasi WA, dan mengantrekan buka isolir), lapor gangguan langsung menjadi tiket, serta ajukan ganti paket (disetujui Admin/Owner + sinkron profil MikroTik).
+- **Fase 13 - Voucher hotspot *(kondisional: hanya jika memakai hotspot)*:** paket voucher, generate massal, cetak, masa aktif, penjualan via reseller, dan laporan.
+- **Fase 14 - Operasional lapangan:** peta pelanggan & ODP beserta kapasitas port, pendaftaran calon pelanggan online & jadwal pemasangan, tampilan HP (PWA) teknisi & kolektor, balasan otomatis WA (cek tagihan & lapor gangguan), serta komisi kolektor & reseller.
 
 ### 12.4 Kandidat usulan tambahan *(belum disetujui)*
 
 Akan dipilih pengguna sebelum dijadwalkan (lihat detail manfaat, risiko, dan perkiraan usaha pada rencana implementasi).
 
-### 12.5 Penyempurnaan Fase 11 — Monitoring Router Harian (Pengganti Winbox, Read-Only)
+### 12.5 Penyempurnaan Fase 11 - Monitoring Router Harian (Pengganti Winbox, Read-Only)
 
 > **Status:** Menunggu persetujuan sebelum mulai coding (31 Desember 2026). Mode Simulasi dan `read_only = true` tetap aktif secara default.
 
@@ -264,7 +264,7 @@ Cakupan tambahan pada halaman **Monitoring Router** (`/admin/router-monitoring`,
 - **Log router:** `/log/print` dengan pencarian kata kunci dan filter topik (`pppoe`, `hotspot`, `dhcp`, `system`, `error`, `warning`, dll.).
 - **Ping dari router:** diagnostik `/ping` read-only dengan validasi target (IP/hostname saja, tanpa karakter injeksi), `count` maksimal 5, dan rate limit per aksi.
 - **Perlindungan CPU RB5009:** polling UI otomatis menggunakan `wire:poll.visible` (default 10 detik, jeda dapat diatur / dijeda manual), cache singkat per tab agar hanya data tab aktif yang dibaca dari router, timeout ketat & `attempts = 2`, tidak mem-polling saat tab browser tidak terlihat.
-- **Hak minimal user API RouterOS v7.20.7:** `read,api` cukup untuk seluruh pembacaan di atas; tambahan **`test`** hanya diperlukan agar fitur **Ping** (`/ping`) berjalan — tanpa `write`, `full`, atau `sensitive`.
+- **Hak minimal user API RouterOS v7.20.7:** `read,api` cukup untuk seluruh pembacaan di atas; tambahan **`test`** hanya diperlukan agar fitur **Ping** (`/ping`) berjalan - tanpa `write`, `full`, atau `sensitive`.
 - **Peringatan WA & Telegram (tanpa pesan berulang):** menambah dukungan **Telegram Bot API** (opsional selain WhatsApp pemilik) untuk peringatan `router_offline`, `router_recovered`, `mass_disconnect`, dan **`netwatch_down` / `netwatch_recovered`** dengan cooldown anti-spam per router & per host.
 - **Responsif di HP:** kartu ringkas mobile-first, tab geser horizontal, tabel dengan scroll rapi & fokus informasi utama.
 
@@ -291,7 +291,7 @@ Cakupan tambahan pada halaman **Monitoring Router** (`/admin/router-monitoring`,
 - **Aksi Lepas Secret:** pelanggan yang sudah terhubung bisa dilepas dari secret kapan saja (mengosongkan `pppoe_username` tanpa menghapus pelanggan dan tanpa menyentuh router).
 - **Halaman "Cocokkan Secret" (`/admin/match-secrets`, khusus izin `routers.manage`):**
   - Menampilkan dua sisi berdampingan (responsif di HP): **Secret belum terhubung** vs **Pelanggan tanpa secret** pada router terpilih.
-  - Menampilkan **saran kecocokan** berdasarkan kemiripan nama pelanggan, kode pelanggan, atau komentar secret (beserta alasan kecocokan & skor), tetapi **tidak pernah menghubungkan otomatis** — setiap pasangan harus dikonfirmasi manual.
+  - Menampilkan **saran kecocokan** berdasarkan kemiripan nama pelanggan, kode pelanggan, atau komentar secret (beserta alasan kecocokan & skor), tetapi **tidak pernah menghubungkan otomatis** - setiap pasangan harus dikonfirmasi manual.
   - Tombol **"Jadikan Pelanggan Baru"** pada secret yang belum punya pasangan pelanggan (memakai ulang `importSecrets()` dengan pratinjau paket, nomor WA, alamat, dan tanggal jatuh tempo).
 - **Keunikan per router (1 secret = 1 pelanggan per router):** migrasi database mengganti index unik global `customers_pppoe_username_unique` (saat ini hanya pada `pppoe_username`) menjadi unik per pasangan `(COALESCE(router_id, 0), pppoe_username)` untuk PostgreSQL (serta menyesuaikan validasi di `CustomerResource` dan `CustomerRouterSyncService::importSecrets()`).
 - **Status & trafik di detail pelanggan:** setelah terhubung, halaman `ViewCustomer` menampilkan status online/offline, terakhir online/putus, IP terakhir, MAC/Caller ID, trafik 30 hari (serta tombol ambil/perbarui status dari router baca-saja bila diperlukan), dan riwayat sesi PPPoE.
@@ -322,14 +322,14 @@ Cakupan tambahan pada halaman **Monitoring Router** (`/admin/router-monitoring`,
 | Watchdog scheduler/worker | Belum ada | Perlu heartbeat + cek independen agar pemilik diberi tahu saat pengecekan aplikasi sendiri berhenti. |
 | Adapter monitoring OLT HSGQ | Belum ada | Perlu kontrak `OltGateway` + `FakeOltGateway` (simulasi) + `HsgqSnmpGateway` (read-only SNMP, aktif setelah model/OID terverifikasi). |
 
-#### B. Riset dukungan OLT HSGQ (SNMP vs API — tidak menebak)
+#### B. Riset dukungan OLT HSGQ (SNMP vs API - tidak menebak)
 
 - **REST API publik:** Firmware OLT HSGQ pada umumnya **tidak menyediakan REST API publik resmi** bawaan.
 - **SNMP (disarankan untuk monitoring baca saja):** OLT HSGQ (EPON & GPON) mendukung SNMP di bawah enterprise OID IANA **`.1.3.6.1.4.1.50224`** (Shenzhen HS Fiber Communication Equipment):
   - **SFP / Port PON GPON (`.50224.3.2.4.1.*`):** suhu, voltase, bias current, dan Tx power SFP (nilai mentah dibagi `100`).
   - **Status & redaman ONU GPON (`.50224.3.12.*`):** status online/offline, jarak, penyebab putus terakhir (`last down cause`), dan Rx/Tx power (dibagi `100`).
   - **Status & redaman ONU EPON (`.50224.3.3.*`):** status, MAC, jarak, dan Rx/Tx power (dibagi `100`).
-- **CLI (Telnet/SSH):** tersedia, tetapi scraping CLI lebih rapuh terhadap perubahan firmware — dijadikan opsi cadangan saja bila SNMP pada tipe OLT pengguna tidak menyediakan metric tertentu.
+- **CLI (Telnet/SSH):** tersedia, tetapi scraping CLI lebih rapuh terhadap perubahan firmware - dijadikan opsi cadangan saja bila SNMP pada tipe OLT pengguna tidak menyediakan metric tertentu.
 - **Catatan penting & yang wajib dikonfirmasi:**
   - Struktur OID **berbeda antara EPON dan GPON** serta bisa berbeda antar versi firmware HSGQ. **Model pasti OLT HSGQ pengguna (mis. E04R / E08R / G04 / G08 / seri lain), mode EPON/GPON, dan versi firmware wajib dikonfirmasi** dan OID harus diuji langsung (`snmpget`/`snmpwalk` terbatas) pada unit asli sebelum fitur ini diaktifkan.
   - **Dilarang** melakukan full subtree walk `.50224` pada polling rutin karena dapat menghasilkan ribuan baris dan membebani CPU OLT; polling hanya menargetkan kolom/OID spesifik dengan timeout singkat.
@@ -396,7 +396,7 @@ Seluruh deteksi wajib melewati **konfirmasi `N` kali pengecekan berturut-turut**
 - **Supresi kaskade (root-cause suppression):**
   - `router_offline` → menekan `wan_down`, `netwatch_down`, `odp_down`, `area_down`.
   - `olt_pon_down` → menekan `odp_down` & `flapping_odp` di port PON yang sama.
-- **Pesan pemulihan otomatis:** saat status kembali `recovered`, kirim 1 pesan Telegram pemulihan berisi **lama gangguan** (mis. `18 menit 42 detik`), waktu mulai, waktu pulih, dan nomor tiket terkait (tiket **tidak** ditutup otomatis oleh sistem — tetap menunggu verifikasi teknisi, hanya ditambahkan catatan pemulihan di timeline/deskripsi).
+- **Pesan pemulihan otomatis:** saat status kembali `recovered`, kirim 1 pesan Telegram pemulihan berisi **lama gangguan** (mis. `18 menit 42 detik`), waktu mulai, waktu pulih, dan nomor tiket terkait (tiket **tidak** ditutup otomatis oleh sistem - tetap menunggu verifikasi teknisi, hanya ditambahkan catatan pemulihan di timeline/deskripsi).
 
 #### E. Format pesan Telegram
 
@@ -454,10 +454,10 @@ Seluruh nilai disimpan di tabel `settings` (grup `monitoring`):
 
 #### H. Rencana implementasi bertahap (setelah disetujui)
 
-1. **Tahap 1 — Fondasi Insiden, Watchdog & Tiket Infrastruktur:** migrasi `monitoring_incidents`, `monitoring_heartbeats`, dan kolom nullable/relasi pada `tickets`; pengaturan ambang di `SettingsPage`.
-2. **Tahap 2 — Mesin Korelasi & Telegram Terstruktur:** konfirmasi N× gagal / M× pulih, supresi kaskade, pengelompokan ODP/area, deteksi flapping, evaluasi CPU/suhu/voltase, ping WAN opsional, durasi gangguan, format pesan Telegram baru, tiket otomatis, serta heartbeat watchdog (internal + ping URL eksternal).
-3. **Tahap 3 — Monitoring OLT HSGQ (Simulasi dulu, Asli setelah verifikasi model):** kontrak `OltGateway`, `FakeOltGateway`, `HsgqSnmpGateway` (read-only OID spesifik tanpa full walk), UI status port PON & redaman ONT, alert gabungan.
-4. **Tahap 4 — Pengujian & Dokumentasi:** Pest test penuh untuk seluruh skenario (false alarm ditekan, konfirmasi 3×, penggabungan per ODP, supresi saat router offline, flapping, pemulihan + durasi, tiket otomatis tanpa duplikat, watchdog mati), verifikasi visual UI, serta panduan pemasangan cron/dead-man's-switch.
+1. **Tahap 1 - Fondasi Insiden, Watchdog & Tiket Infrastruktur:** migrasi `monitoring_incidents`, `monitoring_heartbeats`, dan kolom nullable/relasi pada `tickets`; pengaturan ambang di `SettingsPage`.
+2. **Tahap 2 - Mesin Korelasi & Telegram Terstruktur:** konfirmasi N× gagal / M× pulih, supresi kaskade, pengelompokan ODP/area, deteksi flapping, evaluasi CPU/suhu/voltase, ping WAN opsional, durasi gangguan, format pesan Telegram baru, tiket otomatis, serta heartbeat watchdog (internal + ping URL eksternal).
+3. **Tahap 3 - Monitoring OLT HSGQ (Simulasi dulu, Asli setelah verifikasi model):** kontrak `OltGateway`, `FakeOltGateway`, `HsgqSnmpGateway` (read-only OID spesifik tanpa full walk), UI status port PON & redaman ONT, alert gabungan.
+4. **Tahap 4 - Pengujian & Dokumentasi:** Pest test penuh untuk seluruh skenario (false alarm ditekan, konfirmasi 3×, penggabungan per ODP, supresi saat router offline, flapping, pemulihan + durasi, tiket otomatis tanpa duplikat, watchdog mati), verifikasi visual UI, serta panduan pemasangan cron/dead-man's-switch.
 
 #### I. Keputusan pemilik yang disetujui (1 Januari 2027)
 

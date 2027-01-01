@@ -46,7 +46,7 @@ class PaymentConfirmationService
 
             $note = "Verifikasi transfer manual {$locked->bank_name} a.n. {$locked->sender_name}";
             if ($locked->note) {
-                $note .= " — {$locked->note}";
+                $note .= " - {$locked->note}";
             }
 
             $payment = $this->payments->recordPayment(

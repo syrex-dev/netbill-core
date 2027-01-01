@@ -57,7 +57,7 @@
             --tcs-hover: #edf5f4;
         }
         [data-theme="dark"] {
-            /* Neutral deep charcoal surfaces — calm & readable, zero swampy green tint */
+            /* Neutral deep charcoal surfaces - calm & readable, zero swampy green tint */
             --bg: #0f1115;
             --surface: #171a21;
             --tile: #20242d;
@@ -1047,7 +1047,7 @@
         }
         .notif-item-title { font-size: 13.5px; font-weight: 700; }
         .notif-item-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-        /* Clean hairline cards — subtle status dots instead of heavy thick left stripes */
+        /* Clean hairline cards - subtle status dots instead of heavy thick left stripes */
 
         /* Empty box */
         .empty {
@@ -2141,7 +2141,7 @@
                 @endif
             </div>
 
-            {{-- EWS Alert Card (mobile only — desktop embeds it inside Aksi Cepat panel) --}}
+            {{-- EWS Alert Card (mobile only - desktop embeds it inside Aksi Cepat panel) --}}
             @if ($canSeeBilling && $ewsTotalCount > 0)
                 <button type="button" class="ews-strip ews-mobile-only {{ $ewsIsCritical ? 'is-critical' : '' }}" id="homeEwsBanner" data-open-ews-banner data-ews-target="{{ $ewsCounts['critical'] > 0 ? 'critical' : ($ewsCounts['warning'] > 0 ? 'warning' : ($ewsCounts['today'] > 0 ? 'today' : 'soon')) }}">
                     <span class="ews-left">
@@ -2216,7 +2216,7 @@
                             </div>
                             <div>
                                 <div class="card-title">{{ $ticketTitle }}</div>
-                                <div class="card-sub">{{ $t->category }} — {{ $t->description }}</div>
+                                <div class="card-sub">{{ $t->category }} - {{ $t->description }}</div>
                             </div>
                             <div class="card-actions">
                                 @if ($t->customer?->phone)
@@ -2754,7 +2754,7 @@
                         <div class="field">
                             <label for="lead_phone">Nomor WhatsApp</label>
                             <input id="lead_phone" name="phone" type="tel" inputmode="tel" value="{{ old('phone') }}" placeholder="081234567890" required>
-                            <span class="field-hint">Awali dengan 08 atau 62 — dirapikan otomatis.</span>
+                            <span class="field-hint">Awali dengan 08 atau 62 - dirapikan otomatis.</span>
                         </div>
                     </div>
 
@@ -2869,7 +2869,7 @@
                             </div>
                             <div>
                                 <div class="card-title">{{ $ticketTitle }}</div>
-                                <div class="card-sub">{{ $t->category }} — {{ $t->description }}</div>
+                                <div class="card-sub">{{ $t->category }} - {{ $t->description }}</div>
                             </div>
                             <div class="card-actions">
                                 @if ($t->customer?->phone)
@@ -3593,13 +3593,13 @@
                 payPreview.classList.remove('is-paid', 'is-partial', 'is-credit');
                 if (selectedDue <= 0) {
                     payPreview.classList.add('is-credit');
-                    payPreview.textContent = 'Pelanggan sudah lunas — ' + formatRp(amt) + ' masuk saldo deposit.';
+                    payPreview.textContent = 'Pelanggan sudah lunas - ' + formatRp(amt) + ' masuk saldo deposit.';
                 } else if (amt === selectedDue) {
                     payPreview.classList.add('is-paid');
                     payPreview.textContent = 'Lunas seluruh tunggakan (' + formatRp(selectedDue) + ').';
                 } else if (amt < selectedDue) {
                     payPreview.classList.add('is-partial');
-                    payPreview.textContent = 'Bayar sebagian — sisa tunggakan: ' + formatRp(selectedDue - amt) + '.';
+                    payPreview.textContent = 'Bayar sebagian - sisa tunggakan: ' + formatRp(selectedDue - amt) + '.';
                 } else {
                     payPreview.classList.add('is-credit');
                     payPreview.textContent = 'Lunas + kelebihan ' + formatRp(amt - selectedDue) + ' masuk saldo pelanggan.';

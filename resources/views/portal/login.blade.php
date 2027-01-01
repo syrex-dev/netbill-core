@@ -129,7 +129,7 @@
             <div class="divider"></div>
             @if (! empty($isSimulation) && ! empty($devOtp))
                 <div class="alert alert-info">
-                    Simulasi lokal (WAHA fake) — kode OTP: <strong style="font-family: ui-monospace, monospace; letter-spacing: 0.12em;">{{ $devOtp }}</strong>
+                    Simulasi lokal (WAHA fake) - kode OTP: <strong style="font-family: ui-monospace, monospace; letter-spacing: 0.12em;">{{ $devOtp }}</strong>
                 </div>
             @elseif (! empty($isSimulation))
                 <div class="alert alert-error">

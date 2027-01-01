@@ -171,7 +171,7 @@ class UserResource extends Resource
                         ]),
                 ]),
 
-            Section::make('Hak Akses Tambahan (Izin Langsung — Opsional)')
+            Section::make('Hak Akses Tambahan (Izin Langsung - Opsional)')
                 ->description('Berikan izin khusus hanya untuk pengguna ini di luar izin bawaan perannya, tanpa perlu membuat peran baru.')
                 ->columnSpanFull()
                 ->collapsed()

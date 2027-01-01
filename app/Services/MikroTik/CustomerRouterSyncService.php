@@ -219,7 +219,7 @@ class CustomerRouterSyncService
                 'pppoe_username' => $username,
                 'due_day' => max(1, min(31, (int) ($item['due_day'] ?? $defaultDueDay))),
                 'status' => CustomerStatus::Active,
-                'notes' => "Diimpor dari PPPoE secret router {$router->name} — mohon lengkapi nomor WA & alamat.",
+                'notes' => "Diimpor dari PPPoE secret router {$router->name} - mohon lengkapi nomor WA & alamat.",
             ]);
 
             $created++;
@@ -473,7 +473,7 @@ class CustomerRouterSyncService
     }
 
     /**
-     * Hubungkan PPPoE secret ke pelanggan — HANYA menyimpan di database web, TIDAK mengubah router.
+     * Hubungkan PPPoE secret ke pelanggan - HANYA menyimpan di database web, TIDAK mengubah router.
      *
      * @param  array<string, mixed>|null  $liveStatus
      * @return array{success: bool, message: string}
@@ -531,7 +531,7 @@ class CustomerRouterSyncService
     }
 
     /**
-     * Lepas hubungan PPPoE secret dari pelanggan — HANYA mengubah database web, TIDAK mengubah router.
+     * Lepas hubungan PPPoE secret dari pelanggan - HANYA mengubah database web, TIDAK mengubah router.
      *
      * @return array{success: bool, message: string}
      */

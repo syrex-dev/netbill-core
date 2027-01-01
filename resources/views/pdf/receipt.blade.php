@@ -92,7 +92,7 @@
 
     @if ($payment->isVoided())
         <div class="void-banner">
-            DIBATALKAN (VOID) — {{ $payment->voided_at?->format('d/m/Y H:i') }} WIB · Alasan: {{ $payment->void_reason }}
+            DIBATALKAN (VOID) - {{ $payment->voided_at?->format('d/m/Y H:i') }} WIB · Alasan: {{ $payment->void_reason }}
         </div>
     @endif
 

@@ -18,7 +18,7 @@ class RouterOsV7Guide
 
         return <<<MIKROTIK
 # ==============================================================================
-# Skrip Setup RouterOS v7.20.7 (long-term) — RB5009UG+S+ (arm64)
+# Skrip Setup RouterOS v7.20.7 (long-term) - RB5009UG+S+ (arm64)
 # Tujuan: User API khusus BACA SAJA (Fase 9) melalui API-SSL + WireGuard
 # JANGAN jalankan sebelum membaca komentar tiap baris!
 # ==============================================================================
@@ -37,7 +37,7 @@ class RouterOsV7Guide
 #    Catatan: Password secret PPPoE tidak pernah dibaca/diminta oleh aplikasi.
 /user/group/add name=tantricell-ro policy=read,api comment="Hanya baca untuk TantriCell"
 
-# 3b. OPSIONAL — hanya jika ingin mengaktifkan fitur Ping dari router:
+# 3b. OPSIONAL - hanya jika ingin mengaktifkan fitur Ping dari router:
 #     Dampak policy 'test': mengizinkan alat diagnostik RouterOS (ping, traceroute,
 #     bandwidth-test, fetch). TIDAK mengizinkan ubah konfigurasi atau baca password.
 #     Aplikasi TantriCell sendiri HANYA memanggil perintah /ping (maks. 5 paket,
@@ -63,7 +63,7 @@ class RouterOsV7Guide
 # /ip/firewall/filter/add chain=input protocol=udp dst-port=13231 action=accept comment="Izinkan WireGuard TantriCell"
 
 # ------------------------------------------------------------------------------
-# CATATAN FASE 10 (JANGAN DIJALANKAN SEKARANG — tunggu persetujuan perintah tulis):
+# CATATAN FASE 10 (JANGAN DIJALANKAN SEKARANG - tunggu persetujuan perintah tulis):
 # /user/group/set tantricell-ro policy=read,write,api
 # ------------------------------------------------------------------------------
 MIKROTIK;
