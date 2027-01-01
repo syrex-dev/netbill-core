@@ -4,6 +4,7 @@ namespace App\Filament\Resources\CollectorDepositResource\Widgets;
 
 use App\Services\Billing\CollectorDepositService;
 use Filament\Widgets\Widget;
+use Livewire\Attributes\On;
 
 class CollectorCashSummaryWidget extends Widget
 {
@@ -12,6 +13,12 @@ class CollectorCashSummaryWidget extends Widget
     protected static bool $isLazy = false;
 
     protected int|string|array $columnSpan = 'full';
+
+    #[On('collector-deposit-updated')]
+    public function refreshSummary(): void
+    {
+        // Trigger re-render widget saat setoran diterima/ditolak
+    }
 
     /**
      * @return array<string, mixed>

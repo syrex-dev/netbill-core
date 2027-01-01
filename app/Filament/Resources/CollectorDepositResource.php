@@ -270,7 +270,7 @@ class CollectorDepositResource extends Resource
                             ->label('Catatan Penerima (Opsional)')
                             ->rows(2),
                     ])
-                    ->action(function (CollectorDeposit $record, array $data): void {
+                    ->action(function (CollectorDeposit $record, array $data, $livewire): void {
                         abort_unless(static::canViewAny(), 403);
                         try {
                             app(CollectorDepositService::class)->approve(
@@ -282,6 +282,8 @@ class CollectorDepositResource extends Resource
                                 ->title("Setoran {$record->code} diterima")
                                 ->success()
                                 ->send();
+                            $livewire->dispatch('collector-deposit-updated');
+                            $livewire->redirect(static::getUrl('index'), navigate: true);
                         } catch (Throwable $e) {
                             Notification::make()
                                 ->title('Gagal menerima setoran')
@@ -301,7 +303,7 @@ class CollectorDepositResource extends Resource
                             ->required()
                             ->rows(2),
                     ])
-                    ->action(function (CollectorDeposit $record, array $data): void {
+                    ->action(function (CollectorDeposit $record, array $data, $livewire): void {
                         abort_unless(static::canViewAny(), 403);
                         try {
                             app(CollectorDepositService::class)->reject(
@@ -313,6 +315,8 @@ class CollectorDepositResource extends Resource
                                 ->title("Setoran {$record->code} ditolak")
                                 ->warning()
                                 ->send();
+                            $livewire->dispatch('collector-deposit-updated');
+                            $livewire->redirect(static::getUrl('index'), navigate: true);
                         } catch (Throwable $e) {
                             Notification::make()
                                 ->title('Gagal menolak setoran')
