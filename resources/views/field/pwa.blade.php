@@ -1733,8 +1733,8 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
                             <span>Tagihan &amp; EWS</span>
                         </span>
-                        @if (count($billingItems) > 0)
-                            <span class="side-nav-badge {{ $ewsCounts['critical'] > 0 ? 'is-danger' : '' }}">{{ count($billingItems) }}</span>
+                        @if ($unpaidTotalCount > 0)
+                            <span class="side-nav-badge {{ $ewsCounts['critical'] > 0 ? 'is-danger' : '' }}">{{ $unpaidTotalCount }}</span>
                         @endif
                     </button>
                     <button type="button" class="side-nav-item" data-go="setoran">
@@ -1748,7 +1748,7 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                             <span>Pelanggan</span>
                         </span>
-                        <span class="side-nav-badge">{{ $allMyCustomers->count() }}</span>
+                        <span class="side-nav-badge">{{ $customerCounts['all'] }}</span>
                     </button>
                     <button type="button" class="side-nav-item" data-go="rute">
                         <span class="side-nav-left">
@@ -1938,7 +1938,7 @@
                     </div>
                     <div class="hero-stats">
                         <div class="hero-stat">
-                            <div class="hero-stat-val">{{ $allMyCustomers->count() }}</div>
+                            <div class="hero-stat-val">{{ $customerCounts['all'] }}</div>
                             <div class="hero-stat-lbl">Pelanggan</div>
                         </div>
                         <div class="hero-stat">
@@ -2161,7 +2161,7 @@
             @if ($canSeeBilling)
                 <div class="sec-head">
                     <h2>Sorotan Prioritas</h2>
-                    <button type="button" class="sec-pill" data-go="tagihan">Semua ({{ count($billingItems) }}) &rsaquo;</button>
+                    <button type="button" class="sec-pill" data-go="tagihan">Semua ({{ $unpaidTotalCount }}) &rsaquo;</button>
                 </div>
                 <div class="stack grid-2">
                     @forelse ($highlightItems as $item)
@@ -2246,31 +2246,44 @@
                 </div>
 
                 <div class="tagihan-toolbar">
+                    <form method="GET" action="{{ route('field.pwa') }}#tagihan" style="display:flex;gap:8px;margin-bottom:8px;">
+                        <input type="hidden" name="bill_ews" value="{{ $billEws }}">
+                        <input type="hidden" name="bill_due_day" value="{{ $billDueDay }}">
+                        <input type="hidden" name="bill_sort" value="{{ $billSort }}">
+                        <input type="search" name="bill_q" value="{{ $billQuery }}" placeholder="Cari nama, kode, alamat, area di server..." class="filter-select" style="flex:1;min-width:0;" aria-label="Cari tagihan di server">
+                        <button type="submit" class="sec-pill" style="white-space:nowrap;">Cari</button>
+                        @if ($billQuery !== '' || $billEws !== 'all' || $billDueDay !== '')
+                            <a href="{{ route('field.pwa') }}#tagihan" class="sec-pill" style="white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;">Reset</a>
+                        @endif
+                    </form>
+
                     <div class="chips" role="group" aria-label="Filter EWS">
-                        <button type="button" class="chip is-active" data-ews-filter="all">Semua</button>
-                        <button type="button" class="chip" data-ews-filter="critical">Kritis ({{ $ewsCounts['critical'] }})</button>
-                        <button type="button" class="chip" data-ews-filter="warning">Telat ({{ $ewsCounts['warning'] }})</button>
-                        <button type="button" class="chip" data-ews-filter="today">Hari Ini ({{ $ewsCounts['today'] }})</button>
-                        <button type="button" class="chip" data-ews-filter="soon">H-3 ({{ $ewsCounts['soon'] }})</button>
+                        <a class="chip {{ $billEws === 'all' ? 'is-active' : '' }}" data-ews-filter="all" href="{{ route('field.pwa', ['bill_q' => $billQuery, 'bill_ews' => 'all', 'bill_due_day' => $billDueDay, 'bill_sort' => $billSort]) }}#tagihan" style="text-decoration:none;">Semua ({{ $unpaidTotalCount }})</a>
+                        <a class="chip {{ $billEws === 'critical' ? 'is-active' : '' }}" data-ews-filter="critical" href="{{ route('field.pwa', ['bill_q' => $billQuery, 'bill_ews' => 'critical', 'bill_due_day' => $billDueDay, 'bill_sort' => $billSort]) }}#tagihan" style="text-decoration:none;">Kritis ({{ $ewsCounts['critical'] }})</a>
+                        <a class="chip {{ $billEws === 'warning' ? 'is-active' : '' }}" data-ews-filter="warning" href="{{ route('field.pwa', ['bill_q' => $billQuery, 'bill_ews' => 'warning', 'bill_due_day' => $billDueDay, 'bill_sort' => $billSort]) }}#tagihan" style="text-decoration:none;">Telat ({{ $ewsCounts['warning'] }})</a>
+                        <a class="chip {{ $billEws === 'today' ? 'is-active' : '' }}" data-ews-filter="today" href="{{ route('field.pwa', ['bill_q' => $billQuery, 'bill_ews' => 'today', 'bill_due_day' => $billDueDay, 'bill_sort' => $billSort]) }}#tagihan" style="text-decoration:none;">Hari Ini ({{ $ewsCounts['today'] }})</a>
+                        <a class="chip {{ $billEws === 'soon' ? 'is-active' : '' }}" data-ews-filter="soon" href="{{ route('field.pwa', ['bill_q' => $billQuery, 'bill_ews' => 'soon', 'bill_due_day' => $billDueDay, 'bill_sort' => $billSort]) }}#tagihan" style="text-decoration:none;">H-3 ({{ $ewsCounts['soon'] }})</a>
                     </div>
 
-                    <div class="filter-row">
-                        <select id="dueDayFilter" class="filter-select" aria-label="Filter tanggal jatuh tempo">
+                    <form method="GET" action="{{ route('field.pwa') }}#tagihan" class="filter-row">
+                        <input type="hidden" name="bill_q" value="{{ $billQuery }}">
+                        <input type="hidden" name="bill_ews" value="{{ $billEws }}">
+                        <select name="bill_due_day" class="filter-select" aria-label="Filter tanggal jatuh tempo" onchange="this.form.submit()">
                             <option value="">Semua Tanggal JT</option>
                             @foreach ($dueDayCounts as $day => $cnt)
-                                <option value="{{ $day }}">Tgl {{ $day }} ({{ $cnt }})</option>
+                                <option value="{{ $day }}" @selected((string) $billDueDay === (string) $day)>Tgl {{ $day }} ({{ $cnt }})</option>
                             @endforeach
                         </select>
-                        <select id="billSort" class="filter-select" aria-label="Urutkan tagihan">
-                            <option value="urgent">Paling Mendesak</option>
-                            <option value="amount">Nominal Terbesar</option>
-                            <option value="name">Nama A–Z</option>
+                        <select name="bill_sort" class="filter-select" aria-label="Urutkan tagihan" onchange="this.form.submit()">
+                            <option value="urgent" @selected($billSort === 'urgent')>Paling Mendesak</option>
+                            <option value="amount" @selected($billSort === 'amount')>Nominal Terbesar</option>
+                            <option value="name" @selected($billSort === 'name')>Nama A-Z</option>
                         </select>
-                    </div>
+                    </form>
                 </div>
 
                 <div class="live-summary">
-                    <span><strong id="visibleBillCount">{{ count($billingItems) }}</strong> pelanggan</span>
+                    <span><strong id="visibleBillCount">{{ $billingPaginator ? $billingPaginator->total() : count($billingItems) }}</strong> pelanggan (hal. {{ $billingPaginator ? $billingPaginator->currentPage() : 1 }}/{{ $billingPaginator ? $billingPaginator->lastPage() : 1 }})</span>
                     <span>Total <strong id="visibleBillTotal">{{ \App\Support\Money::formatRupiah($totalDue) }}</strong></span>
                 </div>
 
@@ -2319,6 +2332,21 @@
                         </div>
                     @endforelse
                 </div>
+                @if ($billingPaginator && $billingPaginator->hasPages())
+                    <nav aria-label="Halaman tagihan" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;">
+                        @if ($billingPaginator->onFirstPage())
+                            <span class="sec-pill" style="opacity:0.45;pointer-events:none;">Sebelumnya</span>
+                        @else
+                            <a class="sec-pill" href="{{ $billingPaginator->previousPageUrl() }}#tagihan" style="text-decoration:none;">Sebelumnya</a>
+                        @endif
+                        <span style="font-size:12px;color:var(--muted);">Halaman {{ $billingPaginator->currentPage() }} dari {{ $billingPaginator->lastPage() }}</span>
+                        @if ($billingPaginator->hasMorePages())
+                            <a class="sec-pill" href="{{ $billingPaginator->nextPageUrl() }}#tagihan" style="text-decoration:none;">Berikutnya</a>
+                        @else
+                            <span class="sec-pill" style="opacity:0.45;pointer-events:none;">Berikutnya</span>
+                        @endif
+                    </nav>
+                @endif
                 <div class="empty" id="billingFilterEmpty" hidden>
                     <strong>Tidak ada tagihan cocok.</strong>
                     Coba ubah filter tanggal atau status EWS.
@@ -2510,19 +2538,28 @@
             <section class="view" data-view="pelanggan">
                 <div class="back-row">
                     <button type="button" class="back-btn" data-go="beranda" aria-label="Kembali">&larr;</button>
-                    <h2>Pelanggan Saya ({{ $allMyCustomers->count() }})</h2>
+                    <h2>Pelanggan Saya ({{ $customerCounts['all'] }})</h2>
                 </div>
 
+                <form method="GET" action="{{ route('field.pwa') }}#pelanggan" style="display:flex;gap:8px;margin-bottom:8px;">
+                    <input type="hidden" name="cust_filter" value="{{ $custFilter }}">
+                    <input type="search" name="cust_q" value="{{ $custQuery }}" placeholder="Cari nama, kode, alamat, area di server..." class="filter-select" style="flex:1;min-width:0;" aria-label="Cari pelanggan di server">
+                    <button type="submit" class="sec-pill" style="white-space:nowrap;">Cari</button>
+                    @if ($custQuery !== '' || $custFilter !== 'all')
+                        <a href="{{ route('field.pwa') }}#pelanggan" class="sec-pill" style="white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;">Reset</a>
+                    @endif
+                </form>
+
                 <div class="chips" role="group" aria-label="Filter status pelanggan">
-                    <button type="button" class="chip is-active" data-cust-filter="all">Semua ({{ $customerCounts['all'] }})</button>
-                    <button type="button" class="chip" data-cust-filter="active">Aktif ({{ $customerCounts['active'] }})</button>
-                    <button type="button" class="chip" data-cust-filter="isolated">Isolir ({{ $customerCounts['isolated'] }})</button>
-                    <button type="button" class="chip" data-cust-filter="unpaid">Menunggak ({{ $customerCounts['unpaid'] }})</button>
+                    <a class="chip {{ $custFilter === 'all' ? 'is-active' : '' }}" data-cust-filter="all" href="{{ route('field.pwa', ['cust_q' => $custQuery, 'cust_filter' => 'all']) }}#pelanggan" style="text-decoration:none;">Semua ({{ $customerCounts['all'] }})</a>
+                    <a class="chip {{ $custFilter === 'active' ? 'is-active' : '' }}" data-cust-filter="active" href="{{ route('field.pwa', ['cust_q' => $custQuery, 'cust_filter' => 'active']) }}#pelanggan" style="text-decoration:none;">Aktif ({{ $customerCounts['active'] }})</a>
+                    <a class="chip {{ $custFilter === 'isolated' ? 'is-active' : '' }}" data-cust-filter="isolated" href="{{ route('field.pwa', ['cust_q' => $custQuery, 'cust_filter' => 'isolated']) }}#pelanggan" style="text-decoration:none;">Isolir ({{ $customerCounts['isolated'] }})</a>
+                    <a class="chip {{ $custFilter === 'unpaid' ? 'is-active' : '' }}" data-cust-filter="unpaid" href="{{ route('field.pwa', ['cust_q' => $custQuery, 'cust_filter' => 'unpaid']) }}#pelanggan" style="text-decoration:none;">Menunggak ({{ $customerCounts['unpaid'] }})</a>
                 </div>
 
                 <div class="live-summary" style="border-top: none; padding-top: 0;">
-                    <span><strong id="visibleCustCount">{{ $allMyCustomers->count() }}</strong> pelanggan ditampilkan</span>
-                    <span style="font-size: 11.5px;">Urut nama A–Z</span>
+                    <span><strong id="visibleCustCount">{{ $customerPaginator ? $customerPaginator->total() : $allMyCustomers->count() }}</strong> pelanggan (hal. {{ $customerPaginator ? $customerPaginator->currentPage() : 1 }}/{{ $customerPaginator ? $customerPaginator->lastPage() : 1 }})</span>
+                    <span style="font-size: 11.5px;">Urut nama A-Z</span>
                 </div>
 
                 <div class="stack grid-2" id="customerGrid">
@@ -2574,6 +2611,21 @@
                         <div class="empty">Belum ada pelanggan yang dipetakan ke akun Anda.</div>
                     @endforelse
                 </div>
+                @if ($customerPaginator && $customerPaginator->hasPages())
+                    <nav aria-label="Halaman pelanggan" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;">
+                        @if ($customerPaginator->onFirstPage())
+                            <span class="sec-pill" style="opacity:0.45;pointer-events:none;">Sebelumnya</span>
+                        @else
+                            <a class="sec-pill" href="{{ $customerPaginator->previousPageUrl() }}#pelanggan" style="text-decoration:none;">Sebelumnya</a>
+                        @endif
+                        <span style="font-size:12px;color:var(--muted);">Halaman {{ $customerPaginator->currentPage() }} dari {{ $customerPaginator->lastPage() }}</span>
+                        @if ($customerPaginator->hasMorePages())
+                            <a class="sec-pill" href="{{ $customerPaginator->nextPageUrl() }}#pelanggan" style="text-decoration:none;">Berikutnya</a>
+                        @else
+                            <span class="sec-pill" style="opacity:0.45;pointer-events:none;">Berikutnya</span>
+                        @endif
+                    </nav>
+                @endif
                 <div class="empty" id="customerFilterEmpty" hidden>
                     <strong>Tidak ada pelanggan cocok.</strong>
                     Ubah filter status atau kata kunci pencarian.
@@ -2588,9 +2640,6 @@
                     <button type="button" class="back-btn" data-go="beranda" aria-label="Kembali">&larr;</button>
                     <h2>Rute Peta Pelanggan</h2>
                 </div>
-                @php
-                    $mappedCustomers = $allMyCustomers->filter(fn ($c) => $c->latitude !== null && $c->longitude !== null);
-                @endphp
                 <div class="stack grid-2">
                     @forelse ($mappedCustomers as $cust)
                         <article class="card">

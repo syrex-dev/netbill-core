@@ -200,3 +200,51 @@ test('T4: generateMonthlyInvoices catches up missed due dates when scheduler was
         ->where('period', '2026-12')
         ->exists())->toBeFalse();
 });
+
+test('T5: /lapangan computes exact totals across all customers and uses server-side search and pagination', function () {
+    $area = \App\Models\Area::factory()->create(['name' => 'Area Besar']);
+    $pkg = Package::factory()->create(['price' => 100000]);
+    $collector = aud2User(UserRole::Collector);
+    $collector->assignedAreas()->attach($area->id);
+
+    $billing = app(BillingService::class);
+
+    // Buat 130 pelanggan (nama berurutan agar pelanggan terakhir pasti terpotong oleh limit 80/120 lama)
+    $lastCustomer = null;
+    for ($i = 1; $i <= 130; $i++) {
+        $label = sprintf('Pelanggan-%03d', $i);
+        $c = Customer::factory()->create([
+            'name' => $i === 130 ? 'Zzz Pelanggan Terakhir 130' : $label,
+            'area_id' => $area->id,
+            'package_id' => $pkg->id,
+            'due_day' => 10,
+            'status' => CustomerStatus::Active,
+        ]);
+
+        // 90 pelanggan pertama + pelanggan ke-130 punya tagihan Rp 100.000 => 90 penunggak = Rp 9.000.000
+        if ($i <= 89 || $i === 130) {
+            $billing->createMonthlyInvoiceForPeriod($c, '2026-12');
+        }
+        $lastCustomer = $c;
+    }
+
+    $response = $this->actingAs($collector)->get('/lapangan');
+    $response->assertSuccessful()
+        ->assertSee('Rp 9.000.000')
+        ->assertSee('130');
+
+    // Pencarian server menemukan pelanggan ke-130 baik di tab tagihan maupun tab pelanggan
+    $searchResponse = $this->actingAs($collector)->get('/lapangan?bill_q=Terakhir&cust_q=Terakhir');
+    $searchResponse->assertSuccessful()
+        ->assertSee('Zzz Pelanggan Terakhir 130');
+    expect($searchResponse->viewData('allMyCustomers'))->toHaveCount(1)
+        ->and($searchResponse->viewData('unpaidCustomers'))->toHaveCount(1)
+        ->and($searchResponse->viewData('totalDue'))->toBe(9000000)
+        ->and($searchResponse->viewData('customerCounts')['all'])->toBe(130);
+
+    // Tanpa pencarian, halaman dipaginasi (bukan langsung memuat 80/120)
+    $pagedResponse = $this->actingAs($collector)->get('/lapangan?bill_page=1&cust_page=1');
+    $pagedResponse->assertSuccessful();
+    expect($pagedResponse->viewData('allMyCustomers')->count())->toBeLessThanOrEqual(25)
+        ->and($pagedResponse->viewData('unpaidCustomers')->count())->toBeLessThanOrEqual(25);
+});

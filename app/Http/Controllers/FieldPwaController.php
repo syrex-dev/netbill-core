@@ -71,42 +71,26 @@ class FieldPwaController extends Controller
                 ->get()
             : collect();
 
-        $allMyCustomers = $canSeeBilling
-            ? Customer::query()
-                ->with(['area', 'package', 'invoices' => fn ($q) => $q->whereIn('status', [InvoiceStatus::Unpaid->value, InvoiceStatus::Partial->value])])
-                ->visibleTo($user)
-                ->where('status', '!=', CustomerStatus::Stopped->value)
-                ->orderBy('name')
-                ->limit(120)
-                ->get()
-            : collect();
+        $billQuery = trim((string) $request->query('bill_q', ''));
+        $billEws = trim((string) $request->query('bill_ews', 'all'));
+        $billDueDay = (string) $request->query('bill_due_day', '');
+        $billSort = (string) $request->query('bill_sort', 'urgent');
+        $custQuery = trim((string) $request->query('cust_q', ''));
+        $custFilter = trim((string) $request->query('cust_filter', 'all'));
+        $perPage = 25;
 
-        $unpaidCustomers = $canSeeBilling
-            ? Customer::query()
-                ->with(['area', 'package', 'invoices' => fn ($q) => $q->whereIn('status', [InvoiceStatus::Unpaid->value, InvoiceStatus::Partial->value])])
-                ->visibleTo($user)
-                ->whereHas('invoices', fn ($q) => $q->whereIn('status', [InvoiceStatus::Unpaid->value, InvoiceStatus::Partial->value]))
-                ->orderBy('name')
-                ->limit(80)
-                ->get()
-            : collect();
-
-        $totalDue = (int) $unpaidCustomers->sum(
-            fn (Customer $c): int => (int) $c->invoices->sum(fn ($i) => $i->remaining_amount)
-        );
-        $overdueCount = $unpaidCustomers->filter(
-            fn (Customer $c): bool => $c->invoices->contains(fn ($i) => $i->is_overdue)
-        )->count();
-        $isolatedCount = $unpaidCustomers->filter(
-            fn (Customer $c): bool => $c->status === CustomerStatus::Isolated
-        )->count();
-
-        // Hitung EWS (Early Warning System) & pesan pengingat WA siap kirim per pelanggan
+        // Hitung EWS & total akurat langsung dari SEMUA pelanggan (tanpa batas 80/120)
         $graceDays = max(0, (int) Setting::getValue('billing.isolation_grace_days', 7));
         $businessName = (string) Setting::getValue('business.name', 'TantriCell');
         $todayCarbon = now()->startOfDay();
+        $todayStr = $todayCarbon->toDateString();
+        $criticalCutoffStr = $todayCarbon->copy()->subDays($graceDays)->toDateString();
+        $soonEndStr = $todayCarbon->copy()->addDays(3)->toDateString();
 
-        $billingItems = [];
+        $totalDue = 0;
+        $overdueCount = 0;
+        $isolatedCount = 0;
+        $unpaidTotalCount = 0;
         $dueDayCounts = [];
         $ewsCounts = [
             'critical' => 0,
@@ -115,19 +99,45 @@ class FieldPwaController extends Controller
             'soon' => 0,
             'normal' => 0,
         ];
+        $customerCounts = [
+            'all' => 0,
+            'active' => 0,
+            'isolated' => 0,
+            'unpaid' => 0,
+        ];
 
-        foreach ($unpaidCustomers as $cust) {
+        $openStatuses = [InvoiceStatus::Unpaid->value, InvoiceStatus::Partial->value];
+        $billingItems = [];
+        $highlightItems = [];
+        $allMyCustomers = collect();
+        $unpaidCustomers = collect();
+        $customerPaginator = null;
+        $billingPaginator = null;
+        $mappedCustomers = collect();
+
+        $applySearchFilter = static function ($query, string $term): void {
+            if ($term === '') {
+                return;
+            }
+            $like = '%'.mb_strtolower($term).'%';
+            $query->where(function ($sub) use ($like): void {
+                $sub->whereRaw('LOWER(name) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(code) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(COALESCE(address, \'\')) LIKE ?', [$like])
+                    ->orWhereHas('area', fn ($aq) => $aq->whereRaw('LOWER(name) LIKE ?', [$like]));
+            });
+        };
+
+        $formatBillingItem = function (Customer $cust) use ($graceDays, $businessName, $todayCarbon): array {
             $openInvs = $cust->invoices->sortBy('due_date')->values();
             $oldestInv = $openInvs->first();
             $dueAmount = (int) $openInvs->sum(fn ($i) => $i->remaining_amount);
             $isIso = $cust->status === CustomerStatus::Isolated;
             $dueDay = (int) $cust->due_day;
-            $dueDayCounts[$dueDay] = ($dueDayCounts[$dueDay] ?? 0) + 1;
 
             $diffDays = $oldestInv && $oldestInv->due_date
                 ? (int) $todayCarbon->diffInDays($oldestInv->due_date->copy()->startOfDay(), false)
                 : 99;
-            // diffDays < 0 => sudah lewat N hari; diffDays === 0 => JT hari ini; diffDays > 0 => H-N lagi
 
             if ($isIso || $diffDays <= -$graceDays) {
                 $ewsLevel = 'critical';
@@ -167,8 +177,7 @@ class FieldPwaController extends Controller
                 $waMessage = "Halo {$cust->name}, informasi tagihan {$businessName} ({$cust->code}) sebesar ".Money::formatRupiah($dueAmount).($oldestInv?->due_date ? ' dengan jatuh tempo '.$oldestInv->due_date->translatedFormat('d M Y') : '').'. Terima kasih.';
             }
 
-            $ewsCounts[$ewsLevel]++;
-            $billingItems[] = [
+            return [
                 'customer' => $cust,
                 'due_amount' => $dueAmount,
                 'due_day' => $dueDay,
@@ -182,10 +191,169 @@ class FieldPwaController extends Controller
                 'wa_url' => 'https://wa.me/'.$cust->phone.'?text='.rawurlencode($waMessage),
                 'search_key' => mb_strtolower($cust->name.' '.$cust->code.' '.$cust->address.' '.($cust->area?->name ?? '').' '.$cust->due_day),
             ];
-        }
+        };
 
-        usort($billingItems, fn (array $a, array $b): int => ($b['ews_score'] <=> $a['ews_score']) ?: ($b['due_amount'] <=> $a['due_amount']));
-        ksort($dueDayCounts);
+        if ($canSeeBilling) {
+            $baseVisibleCustomers = Customer::query()
+                ->visibleTo($user)
+                ->where('status', '!=', CustomerStatus::Stopped->value);
+
+            $customerCounts = [
+                'all' => (clone $baseVisibleCustomers)->count(),
+                'active' => (clone $baseVisibleCustomers)->where('status', CustomerStatus::Active->value)->count(),
+                'isolated' => (clone $baseVisibleCustomers)->where('status', CustomerStatus::Isolated->value)->count(),
+                'unpaid' => (clone $baseVisibleCustomers)->whereHas('invoices', fn ($q) => $q->whereIn('status', $openStatuses))->count(),
+            ];
+
+            $unpaidBase = Customer::query()
+                ->visibleTo($user)
+                ->whereHas('invoices', fn ($q) => $q->whereIn('status', $openStatuses));
+
+            $unpaidTotalCount = (clone $unpaidBase)->count();
+            $isolatedCount = (clone $unpaidBase)->where('status', CustomerStatus::Isolated->value)->count();
+            $overdueCount = (clone $unpaidBase)
+                ->whereHas('invoices', fn ($q) => $q->whereIn('status', $openStatuses)->whereDate('due_date', '<', $todayStr))
+                ->count();
+
+            $totalDue = (int) \App\Models\Invoice::query()
+                ->whereIn('status', $openStatuses)
+                ->whereHas('customer', fn ($q) => $q->visibleTo($user))
+                ->selectRaw('COALESCE(SUM(total - paid_amount), 0) as agg_due')
+                ->value('agg_due');
+
+            // Agregasi due_day dari seluruh penunggak
+            $dueDayRows = (clone $unpaidBase)
+                ->selectRaw('due_day, COUNT(*) as cnt')
+                ->groupBy('due_day')
+                ->orderBy('due_day')
+                ->get();
+            foreach ($dueDayRows as $row) {
+                $dueDayCounts[(int) $row->due_day] = (int) $row->cnt;
+            }
+
+            // Agregasi EWS akurat dari seluruh penunggak (ringan: hanya id, status, dan min(due_date))
+            $ewsRows = (clone $unpaidBase)
+                ->select(['customers.id', 'customers.status'])
+                ->selectSub(
+                    \App\Models\Invoice::query()
+                        ->selectRaw('MIN(due_date)')
+                        ->whereColumn('invoices.customer_id', 'customers.id')
+                        ->whereIn('invoices.status', $openStatuses),
+                    'oldest_due_date'
+                )
+                ->get();
+
+            $ewsBuckets = [
+                'critical' => [],
+                'warning' => [],
+                'today' => [],
+                'soon' => [],
+                'normal' => [],
+            ];
+            foreach ($ewsRows as $row) {
+                $isIso = $row->status === CustomerStatus::Isolated || $row->status === CustomerStatus::Isolated->value;
+                $oldestDue = $row->oldest_due_date ? substr((string) $row->oldest_due_date, 0, 10) : null;
+                if ($isIso || ($oldestDue !== null && $oldestDue <= $criticalCutoffStr)) {
+                    $lvl = 'critical';
+                } elseif ($oldestDue !== null && $oldestDue < $todayStr) {
+                    $lvl = 'warning';
+                } elseif ($oldestDue !== null && $oldestDue === $todayStr) {
+                    $lvl = 'today';
+                } elseif ($oldestDue !== null && $oldestDue <= $soonEndStr) {
+                    $lvl = 'soon';
+                } else {
+                    $lvl = 'normal';
+                }
+                $ewsCounts[$lvl]++;
+                $ewsBuckets[$lvl][] = (int) $row->id;
+            }
+
+            // Paginasi & filter server untuk tab Tagihan
+            $billingQuery = (clone $unpaidBase)
+                ->with(['area', 'package', 'invoices' => fn ($q) => $q->whereIn('status', $openStatuses)])
+                ->select('customers.*')
+                ->selectSub(
+                    \App\Models\Invoice::query()
+                        ->selectRaw('MIN(due_date)')
+                        ->whereColumn('invoices.customer_id', 'customers.id')
+                        ->whereIn('invoices.status', $openStatuses),
+                    'oldest_due_date'
+                )
+                ->selectSub(
+                    \App\Models\Invoice::query()
+                        ->selectRaw('COALESCE(SUM(total - paid_amount), 0)')
+                        ->whereColumn('invoices.customer_id', 'customers.id')
+                        ->whereIn('invoices.status', $openStatuses),
+                    'open_due_sum'
+                );
+
+            $applySearchFilter($billingQuery, $billQuery);
+
+            if (in_array($billEws, ['critical', 'warning', 'today', 'soon', 'normal'], true)) {
+                $ids = $ewsBuckets[$billEws];
+                $billingQuery->whereIn('customers.id', $ids !== [] ? $ids : [-1]);
+            }
+
+            if ($billDueDay !== '' && ctype_digit($billDueDay)) {
+                $billingQuery->where('customers.due_day', (int) $billDueDay);
+            }
+
+            if ($billSort === 'amount') {
+                $billingQuery->orderByDesc('open_due_sum')->orderBy('customers.name');
+            } elseif ($billSort === 'name') {
+                $billingQuery->orderBy('customers.name');
+            } else {
+                $billingQuery->orderByRaw("CASE WHEN customers.status = 'isolated' THEN 0 ELSE 1 END")
+                    ->orderByRaw('oldest_due_date ASC NULLS LAST')
+                    ->orderByDesc('open_due_sum');
+            }
+
+            $billingPaginator = $billingQuery->paginate($perPage, ['*'], 'bill_page')->withQueryString();
+            $unpaidCustomers = $billingPaginator->getCollection();
+            $billingItems = $unpaidCustomers->map($formatBillingItem)->values()->all();
+
+            // Sorotan 3 tagihan paling mendesak dari seluruh data (tidak dibatasi halaman/pencarian)
+            $highlightQuery = (clone $unpaidBase)
+                ->with(['area', 'package', 'invoices' => fn ($q) => $q->whereIn('status', $openStatuses)])
+                ->select('customers.*')
+                ->selectSub(
+                    \App\Models\Invoice::query()
+                        ->selectRaw('MIN(due_date)')
+                        ->whereColumn('invoices.customer_id', 'customers.id')
+                        ->whereIn('invoices.status', $openStatuses),
+                    'oldest_due_date'
+                )
+                ->orderByRaw("CASE WHEN customers.status = 'isolated' THEN 0 ELSE 1 END")
+                ->orderByRaw('oldest_due_date ASC NULLS LAST')
+                ->limit(3)
+                ->get();
+            $highlightItems = $highlightQuery->map($formatBillingItem)->values()->all();
+
+            // Paginasi & filter server untuk tab Pelanggan
+            $custListQuery = (clone $baseVisibleCustomers)
+                ->with(['area', 'package', 'invoices' => fn ($q) => $q->whereIn('status', $openStatuses)]);
+
+            $applySearchFilter($custListQuery, $custQuery);
+
+            if ($custFilter === 'active') {
+                $custListQuery->where('status', CustomerStatus::Active->value);
+            } elseif ($custFilter === 'isolated') {
+                $custListQuery->where('status', CustomerStatus::Isolated->value);
+            } elseif ($custFilter === 'unpaid') {
+                $custListQuery->whereHas('invoices', fn ($q) => $q->whereIn('status', $openStatuses));
+            }
+
+            $customerPaginator = $custListQuery->orderBy('name')->paginate($perPage, ['*'], 'cust_page')->withQueryString();
+            $allMyCustomers = $customerPaginator->getCollection();
+
+            $mappedCustomers = (clone $baseVisibleCustomers)
+                ->with('area')
+                ->whereNotNull('latitude')
+                ->whereNotNull('longitude')
+                ->orderBy('name')
+                ->limit(100)
+                ->get();
+        }
 
         $todayCashCollected = 0;
         $todayCashCount = 0;
@@ -227,18 +395,11 @@ class FieldPwaController extends Controller
                 ->get();
         }
 
-        $customerCounts = [
-            'all' => $allMyCustomers->count(),
-            'active' => $allMyCustomers->filter(fn (Customer $c): bool => $c->status === CustomerStatus::Active)->count(),
-            'isolated' => $allMyCustomers->filter(fn (Customer $c): bool => $c->status === CustomerStatus::Isolated)->count(),
-            'unpaid' => $allMyCustomers->filter(fn (Customer $c): bool => $c->invoices->sum(fn ($i) => $i->remaining_amount) > 0)->count(),
-        ];
-
-        // Persentase progres penagihan bulan ini (nyata dari DB)
+        // Persentase progres penagihan bulan ini (nyata dari seluruh DB)
         $billingTarget = $monthCashCollected + $totalDue;
         $collectionPercent = $billingTarget > 0
             ? (int) min(100, round(($monthCashCollected / $billingTarget) * 100))
-            : ($unpaidCustomers->isEmpty() ? 100 : 0);
+            : ($unpaidTotalCount === 0 ? 100 : 0);
 
         $urgentTicketCount = $tickets->filter(
             fn (Ticket $t): bool => in_array($t->priority, [TicketPriority::Urgent, TicketPriority::High], true)
@@ -286,9 +447,6 @@ class FieldPwaController extends Controller
             ? ($ewsCounts['critical'] + $ewsCounts['warning'] + $ewsCounts['today'])
             : $urgentTicketCount;
 
-        // Sorotan 3 tagihan paling mendesak (berdasarkan skor EWS tertinggi)
-        $highlightItems = array_slice($billingItems, 0, 3);
-
         $paymentChannels = PaymentChannels::all();
         $qrisInfo = PaymentChannels::qrisInfo();
         $paymentShareText = PaymentChannels::shareText($paymentChannels, $qrisInfo, $businessName);
@@ -334,6 +492,16 @@ class FieldPwaController extends Controller
             'installs' => $installs,
             'allMyCustomers' => $allMyCustomers,
             'unpaidCustomers' => $unpaidCustomers,
+            'unpaidTotalCount' => $unpaidTotalCount,
+            'billingPaginator' => $billingPaginator,
+            'customerPaginator' => $customerPaginator,
+            'mappedCustomers' => $mappedCustomers,
+            'billQuery' => $billQuery,
+            'billEws' => $billEws,
+            'billDueDay' => $billDueDay,
+            'billSort' => $billSort,
+            'custQuery' => $custQuery,
+            'custFilter' => $custFilter,
             'billingItems' => $billingItems,
             'highlightItems' => $highlightItems,
             'dueDayCounts' => $dueDayCounts,
