@@ -29,6 +29,18 @@ class SettingSeeder extends Seeder
                 'description' => 'Jumlah hari tunggakan sebelum pelanggan diisolir otomatis.',
             ],
             [
+                'key' => 'billing.mode',
+                'value' => 'postpaid',
+                'group' => 'billing',
+                'description' => 'Sistem penagihan: postpaid (pascabayar, pakai dulu bayar bulan berikutnya).',
+            ],
+            [
+                'key' => 'billing.installation_fee',
+                'value' => 0,
+                'group' => 'billing',
+                'description' => 'Biaya pemasangan baru yang ditagihkan sekali pada tagihan pertama pelanggan.',
+            ],
+            [
                 'key' => 'billing.bank_accounts',
                 'value' => '',
                 'group' => 'billing',

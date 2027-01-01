@@ -138,6 +138,7 @@ class BillingService
         string $period,
         ?CarbonInterface $dueDate = null,
         ?int $createdBy = null,
+        ?int $installationFee = null,
     ): Invoice {
         $customer->loadMissing('package');
         if (! $customer->package) {
@@ -152,21 +153,59 @@ class BillingService
             ? CarbonImmutable::instance($dueDate)
             : $this->resolveDueDate((int) $customer->due_day, $period);
 
-        $periodLabel = CarbonImmutable::createFromFormat('Y-m-d', "{$period}-01")->translatedFormat('F Y');
+        $periodStart = CarbonImmutable::createFromFormat('Y-m-d', "{$period}-01")->startOfDay();
+        $periodLabel = $periodStart->translatedFormat('F Y');
+        $packagePrice = (int) $customer->package->price;
+        $installedAt = $customer->installed_at
+            ? CarbonImmutable::instance($customer->installed_at)->startOfDay()
+            : null;
+
+        $items = [];
+        $isInstallMonth = $installedAt !== null && $installedAt->format('Y-m') === $period;
+
+        if ($isInstallMonth && $installedAt->day > 1) {
+            $activeDays = ($installedAt->daysInMonth - $installedAt->day) + 1;
+            $prorataAmount = $this->calculateProrata($packagePrice, $installedAt, $activeDays);
+            $items[] = [
+                'item_type' => InvoiceItemType::Prorata->value,
+                'description' => "Prorata Paket {$customer->package->name} ({$activeDays} hari aktif, {$installedAt->format('d M')}-{$installedAt->endOfMonth()->format('d M Y')})",
+                'qty' => 1,
+                'unit_price' => $prorataAmount,
+            ];
+        } else {
+            $items[] = [
+                'item_type' => InvoiceItemType::Package->value,
+                'description' => "Biaya Paket {$customer->package->name} ({$periodLabel})",
+                'qty' => 1,
+                'unit_price' => $packagePrice,
+            ];
+        }
+
+        // Pascabayar: tambahkan biaya pemasangan baru sekali saja pada tagihan bulan pemasangan
+        $resolvedInstallFee = $installationFee ?? (int) Setting::getValue('billing.installation_fee', 0);
+        if ($isInstallMonth && $resolvedInstallFee > 0) {
+            $alreadyCharged = Invoice::query()
+                ->where('customer_id', $customer->id)
+                ->where('status', '!=', InvoiceStatus::Cancelled->value)
+                ->whereHas('items', fn ($q) => $q->where('item_type', InvoiceItemType::Installation->value))
+                ->exists();
+
+            if (! $alreadyCharged) {
+                $items[] = [
+                    'item_type' => InvoiceItemType::Installation->value,
+                    'description' => 'Biaya Pemasangan Baru',
+                    'qty' => 1,
+                    'unit_price' => $resolvedInstallFee,
+                ];
+            }
+        }
 
         return $this->createInvoice(
             customer: $customer,
             type: InvoiceType::Monthly,
             period: $period,
             dueDate: $resolvedDueDate,
-            items: [
-                [
-                    'item_type' => InvoiceItemType::Package->value,
-                    'description' => "Biaya Paket {$customer->package->name} ({$periodLabel})",
-                    'qty' => 1,
-                    'unit_price' => (int) $customer->package->price,
-                ],
-            ],
+            items: $items,
             notes: null,
             createdBy: $createdBy,
         );
