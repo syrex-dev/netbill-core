@@ -86,7 +86,12 @@
 
             {{-- Konfirmasi Manual Hubungkan Secret --}}
             @if ($pendingLink !== null)
-                <div class="rounded-xl border-2 border-primary-500 bg-primary-50 p-4 dark:bg-primary-950/30">
+                <div
+                    wire:key="pending-link-{{ $pendingLink['customer_id'] }}-{{ md5($pendingLink['secret_name']) }}"
+                    x-data
+                    x-init="$el.scrollIntoView({ behavior: 'smooth', block: 'center' })"
+                    class="rounded-xl border-2 border-primary-500 bg-primary-50 p-4 dark:bg-primary-950/30"
+                >
                     <div class="flex flex-wrap items-start justify-between gap-4">
                         <div class="space-y-1 text-sm">
                             <div class="font-bold text-primary-900 dark:text-primary-100">
@@ -122,6 +127,11 @@
 
             {{-- Modal/Panel Inline: Jadikan Secret sebagai Pelanggan Baru --}}
             @if ($newCustomerForm !== null)
+                <div
+                    wire:key="new-cust-{{ md5($newCustomerForm['username']) }}"
+                    x-data
+                    x-init="$el.scrollIntoView({ behavior: 'smooth', block: 'center' })"
+                >
                 <x-filament::section>
                     <x-slot name="heading">
                         Jadikan Secret '{{ $newCustomerForm['username'] }}' Pelanggan Baru
@@ -166,6 +176,7 @@
                         </x-filament::button>
                     </div>
                 </x-filament::section>
+                </div>
             @endif
 
             {{-- Tab Switcher --}}
@@ -220,7 +231,7 @@
                                 </thead>
                                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                                     @foreach ($this->filteredSecrets as $secret)
-                                        <tr class="align-top">
+                                        <tr wire:key="sec-row-{{ md5($secret['name']) }}" class="align-top">
                                             <td class="px-3 py-3">
                                                 <div class="font-semibold text-gray-900 dark:text-white">{{ $secret['name'] }}</div>
                                                 <div class="mt-0.5 text-xs text-gray-500">
@@ -259,7 +270,7 @@
                                                                     type="button"
                                                                     size="xs"
                                                                     color="primary"
-                                                                    wire:click="requestLink({{ $sug['customer_id'] }}, @js($secret['name']))"
+                                                                    wire:click="requestLink({{ $sug['customer_id'] }}, '{{ addslashes($secret['name']) }}')"
                                                                 >
                                                                     Konfirmasi Hubungkan
                                                                 </x-filament::button>
@@ -287,7 +298,7 @@
                                                                 type="button"
                                                                 size="xs"
                                                                 color="gray"
-                                                                wire:click="requestManualLinkFromSecret(@js($secret['name']))"
+                                                                wire:click="requestManualLinkFromSecret('{{ addslashes($secret['name']) }}')"
                                                             >
                                                                 Pilih
                                                             </x-filament::button>
@@ -298,7 +309,7 @@
                                                         size="xs"
                                                         color="success"
                                                         icon="heroicon-o-user-plus"
-                                                        wire:click="openNewCustomerModal(@js($secret['name']))"
+                                                        wire:click="openNewCustomerModal('{{ addslashes($secret['name']) }}')"
                                                     >
                                                         Jadikan Pelanggan Baru
                                                     </x-filament::button>
@@ -344,7 +355,7 @@
                                 </thead>
                                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                                     @foreach ($this->filteredCustomers as $cust)
-                                        <tr class="align-top">
+                                        <tr wire:key="cust-row-{{ $cust['customer_id'] }}" class="align-top">
                                             <td class="px-3 py-3">
                                                 <div class="font-semibold text-gray-900 dark:text-white">{{ $cust['name'] }}</div>
                                                 <div class="mt-0.5 text-xs text-gray-500">{{ $cust['code'] }} · {{ $cust['area'] }} · {{ $cust['package'] }}</div>
@@ -366,7 +377,7 @@
                                                                     type="button"
                                                                     size="xs"
                                                                     color="primary"
-                                                                    wire:click="requestLink({{ $cust['customer_id'] }}, @js($sug['name']))"
+                                                                    wire:click="requestLink({{ $cust['customer_id'] }}, '{{ addslashes($sug['name']) }}')"
                                                                 >
                                                                     Konfirmasi Hubungkan
                                                                 </x-filament::button>
