@@ -11,6 +11,12 @@
         x-data="{ activeGroup: null, groups: @js($mobileNavGroups) }"
         x-on:keydown.escape.window="activeGroup = null"
     >
+        {{-- Mobile-only greeting row above hero card --}}
+        <div class="tc-mob-greeting">
+            <h1 class="tc-mob-greet-title">Halo, {{ $firstName }}</h1>
+            <span class="tc-mob-role-pill">{{ $roleLabel }}</span>
+        </div>
+
         {{-- Mobile-only Executive Hero Card (compact, crisp, zero cut-off) --}}
         <div class="tc-exec-mob-hero">
             <div class="tc-mh-top">

@@ -119,6 +119,7 @@ class OwnerExecutiveSummaryWidget extends Widget
 
         return [
             'userName' => $user?->name ?? 'Pemilik',
+            'firstName' => trim(explode(' ', trim((string) ($user?->name ?? 'Pemilik')))[0] ?: 'Pemilik'),
             'roleLabel' => $user?->hasRole(UserRole::Owner->value) ? 'Owner' : 'Admin',
             'monthLabel' => now()->translatedFormat('F Y'),
             'prevMonthLabel' => $prevStart->translatedFormat('M Y'),

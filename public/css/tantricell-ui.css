@@ -1618,6 +1618,7 @@
 }
 
 /* ---------- Mobile Executive Hero Card (Owner/Admin < 1024px) ---------- */
+.tc-mob-greeting,
 .tc-exec-mob-hero,
 .tc-mob-hub-section,
 .tc-mob-expense-row {
@@ -1625,6 +1626,32 @@
 }
 
 @media (max-width: 1023px) {
+    .tc-mob-greeting {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 0 2px;
+    }
+    .tc-mob-greet-title {
+        margin: 0;
+        font-size: 1.35rem;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        color: var(--tc-text);
+        line-height: 1.2;
+    }
+    .tc-mob-role-pill {
+        padding: 4px 11px;
+        border-radius: 999px;
+        background-color: var(--tc-bg);
+        border: 1px solid var(--tc-border);
+        color: var(--tc-text-soft);
+        font-size: 0.72rem;
+        font-weight: 700;
+        white-space: nowrap;
+        box-shadow: var(--tc-shadow-sm);
+    }
     .tc-mobile-brand {
         display: inline-flex;
         align-items: center;
