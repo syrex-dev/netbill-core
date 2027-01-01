@@ -9,6 +9,7 @@ use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use Livewire\WithFileUploads;
@@ -46,7 +47,7 @@ class SettingsPage extends Page
     /** @var array<int, array{type: string, provider: string, account_number: string, account_name: string}> */
     public array $paymentChannels = [];
 
-    public $qrisImage = null;
+    public mixed $qrisImage = null;
 
     public ?string $existingQrisPath = null;
 
@@ -140,7 +141,7 @@ class SettingsPage extends Page
 
     public static function canAccess(): bool
     {
-        return auth()->user()?->can('settings.manage') ?? false;
+        return Auth::user()?->can('settings.manage') ?? false;
     }
 
     public function mount(): void

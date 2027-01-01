@@ -1830,7 +1830,7 @@
         <header class="top-bar">
             <div class="top-search">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <input type="search" id="globalSearch" placeholder="Cari pelanggan, alamat, tiket...">
+                <input type="search" id="globalSearch" data-default-view="{{ $canSeeBilling ? 'tagihan' : 'tiket' }}" placeholder="Cari pelanggan, alamat, tiket...">
             </div>
             <span class="desktop-date">{{ now()->translatedFormat('l, d M Y') }}</span>
             <button type="button" class="bell-btn" id="openNotifBtn" aria-label="Notifikasi">
@@ -1934,7 +1934,7 @@
                         <span class="hero-percent-label">Terkumpul bulan ini</span>
                     </div>
                     <div class="hero-bar">
-                        <div class="hero-bar-fill" style="width: {{ $collectionPercent }}%;"></div>
+                        <div class="hero-bar-fill" @style(["width: {$collectionPercent}%"])></div>
                     </div>
                     <div class="hero-stats">
                         <div class="hero-stat">
@@ -1963,7 +1963,7 @@
                         <span class="hero-percent-label">Tiket selesai bulan ini</span>
                     </div>
                     <div class="hero-bar">
-                        <div class="hero-bar-fill" style="width: {{ $ticketProgressPercent }}%;"></div>
+                        <div class="hero-bar-fill" @style(["width: {$ticketProgressPercent}%"])></div>
                     </div>
                     <div class="hero-stats">
                         <div class="hero-stat">
@@ -2013,7 +2013,7 @@
                         </button>
                     </div>
                     @if ($ewsTotalCount > 0)
-                        <button type="button" class="ews-strip ews-inline {{ $ewsIsCritical ? 'is-critical' : '' }}" data-open-ews-banner>
+                        <button type="button" class="ews-strip ews-inline {{ $ewsIsCritical ? 'is-critical' : '' }}" data-open-ews-banner data-ews-target="{{ $ewsCounts['critical'] > 0 ? 'critical' : ($ewsCounts['warning'] > 0 ? 'warning' : ($ewsCounts['today'] > 0 ? 'today' : 'soon')) }}">
                             <span class="ews-left">
                                 <span class="ews-icon" aria-hidden="true">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>
@@ -2143,7 +2143,7 @@
 
             {{-- EWS Alert Card (mobile only — desktop embeds it inside Aksi Cepat panel) --}}
             @if ($canSeeBilling && $ewsTotalCount > 0)
-                <button type="button" class="ews-strip ews-mobile-only {{ $ewsIsCritical ? 'is-critical' : '' }}" id="homeEwsBanner" data-open-ews-banner>
+                <button type="button" class="ews-strip ews-mobile-only {{ $ewsIsCritical ? 'is-critical' : '' }}" id="homeEwsBanner" data-open-ews-banner data-ews-target="{{ $ewsCounts['critical'] > 0 ? 'critical' : ($ewsCounts['warning'] > 0 ? 'warning' : ($ewsCounts['today'] > 0 ? 'today' : 'soon')) }}">
                     <span class="ews-left">
                         <span class="ews-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>
@@ -2353,7 +2353,7 @@
                             </div>
                         </div>
                         <div class="hero-bar" style="margin-bottom: 0;">
-                            <div class="hero-bar-fill" style="width: {{ $collectionPercent }}%;"></div>
+                            <div class="hero-bar-fill" @style(["width: {$collectionPercent}%"])></div>
                         </div>
                     </div>
 
@@ -2364,7 +2364,7 @@
                         </div>
                         <div class="kv-row">
                             <span class="k">Sisa Belum Tertagih</span>
-                            <span class="v" style="color: {{ $totalDue > 0 ? 'var(--danger)' : 'var(--ok)' }};">{{ \App\Support\Money::formatRupiah($totalDue) }}</span>
+                            <span class="v" @style(['color: '.($totalDue > 0 ? 'var(--danger)' : 'var(--ok)')])>{{ \App\Support\Money::formatRupiah($totalDue) }}</span>
                         </div>
                         <div class="kv-row">
                             <span class="k">Estimasi Komisi ({{ (int) $user->commission_percent }}%)</span>
@@ -3224,7 +3224,7 @@
                     if (q.length >= 1) {
                         const cur = document.querySelector('.view.is-active');
                         if (!cur || ['beranda', 'profil', 'setoran', 'daftar'].includes(cur.dataset.view)) {
-                            showView(@json($canSeeBilling ? 'tagihan' : 'tiket'));
+                            showView(globalSearch.dataset.defaultView || 'tiket');
                         }
                     }
                     document.querySelectorAll('[data-search-item]').forEach((card) => {
@@ -3334,7 +3334,7 @@
             });
             document.querySelectorAll('[data-open-ews-banner]').forEach((btn) => {
                 btn.addEventListener('click', () => {
-                    const target = @json($ewsCounts['critical'] > 0 ? 'critical' : ($ewsCounts['warning'] > 0 ? 'warning' : ($ewsCounts['today'] > 0 ? 'today' : 'soon')));
+                    const target = btn.getAttribute('data-ews-target') || 'soon';
                     setEwsFilter(target);
                     showView('tagihan');
                 });

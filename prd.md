@@ -34,7 +34,7 @@ Di luar cakupan versi 1: aplikasi mobile native, payment gateway, voucher hotspo
 ## 3. Tech stack
 
 | Bagian | Pilihan |
-|---|---|
+| --- | --- |
 | Backend | Laravel 13, PHP 8.3+ |
 | Panel admin | Filament 5 (Livewire 4, Tailwind) |
 | Database | PostgreSQL |
@@ -53,7 +53,7 @@ Integrasi WhatsApp dan MikroTik wajib berada di balik interface (`WhatsAppGatewa
 ## 4. Peran dan hak akses
 
 | Modul | Owner | Admin | Kolektor | Teknisi |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | Pelanggan | Penuh | Penuh | Lihat (wilayahnya) | Lihat |
 | Tagihan | Penuh | Penuh | Lihat (wilayahnya) | Tidak |
 | Pembayaran | Penuh | Catat | Catat tunai | Tidak |
@@ -148,7 +148,7 @@ CRUD paket (nama, kecepatan, harga, profil PPPoE) dan wilayah/ODP.
 ## 7. Model data awal
 
 | Tabel | Kolom utama |
-|---|---|
+| --- | --- |
 | users | name, email, password |
 | areas | name, rt, rw, odp |
 | packages | name, speed_mbps, price, pppoe_profile |
@@ -211,6 +211,7 @@ Relasi kolektor dengan wilayah memakai tabel pivot `area_user`.
 > **Status:** Jawaban teknis diterima (31 Desember 2026). Menunggu penyelesaian prasyarat audit **AUD-01 s/d AUD-06 & AUD-08** sebelum memulai **Fase 9**.
 >
 > **Spesifikasi pengguna:**
+>
 > - **Router:** MikroTik **RB5009UG+S+** (arm64), **RouterOS v7.20.7 (long-term)**
 > - **Layanan:** **PPPoE dan Hotspot** (Fase 13 termasuk dalam cakupan)
 > - **Hosting produksi:** **VPS** (wajib VPN **WireGuard** antara VPS dan RB5009)
@@ -272,17 +273,20 @@ Cakupan tambahan pada halaman **Monitoring Router** (`/admin/router-monitoring`,
 > **Status:** Disetujui (31 Desember 2026). Mode Simulasi dan `read_only = true` tetap aktif secara default. Koneksi langsung ke **RB5009UG+S+** asli berstatus **BELUM DIVERIFIKASI**.
 
 **Prinsip keamanan utama:**
+
 - **Hanya mengubah database web** (`customers.router_id` & `customers.pppoe_username`). Tidak mengirim perintah tulis apa pun ke router MikroTik saat menghubungkan atau melepas secret.
 - **Tidak membaca, menampilkan, atau menyimpan password PPPoE secret.** Memakai ulang `getPppoeSecrets()` yang sudah menggunakan `.proplist=name,profile,service,disabled,comment,last-logged-out`.
 - **Tidak ada penghubungan otomatis.** Semua saran kecocokan wajib dikonfirmasi manual oleh pengguna.
 
 **Pemakaian ulang dari Fase 10 (tidak membangun ulang dari nol):**
+
 - `RouterGateway::getPppoeSecrets()` dan `RouterGateway::getActiveSessions()` untuk daftar secret, status online, dan `last_logged_out`.
 - `CustomerRouterSyncService::diff()` diperluas agar mengembalikan juga daftar **pelanggan tanpa secret**, daftar **secret belum terhubung**, status online, `last_logged_out`, serta **skor & alasan saran kecocokan** dari nama pelanggan / komentar / username.
 - `CustomerRouterSyncService::importSecrets()` dipakai ulang untuk menjadikan secret tanpa pelanggan langsung sebagai pelanggan baru.
 - `ViewCustomer` + `SessionEventsRelationManager` + `customer_traffic_samples` (yang diisi oleh `mikrotik:poll`) dipakai ulang untuk menampilkan status online/offline, IP, MAC/Caller ID, riwayat sesi, dan trafik 30 hari setelah pelanggan terhubung.
 
 **Cakupan fitur:**
+
 - **Pemilih secret yang bisa dicari di form & detail pelanggan:** pada form Buat/Ubah Pelanggan (`CustomerResource`) dan aksi cepat di Detail Pelanggan (`ViewCustomer`), pengguna dapat memilih router lalu memilih secret dari daftar searchable yang menampilkan: **nama secret**, **profil**, **komentar**, **status online/offline**, dan **terakhir putus (`last_logged_out`)**. Secret yang sudah dipakai pelanggan lain di router yang sama ditandai/tidak bisa dipilih ulang.
 - **Aksi Lepas Secret:** pelanggan yang sudah terhubung bisa dilepas dari secret kapan saja (mengosongkan `pppoe_username` tanpa menghapus pelanggan dan tanpa menyentuh router).
 - **Halaman "Cocokkan Secret" (`/admin/match-secrets`, khusus izin `routers.manage`):**
@@ -293,6 +297,7 @@ Cakupan tambahan pada halaman **Monitoring Router** (`/admin/router-monitoring`,
 - **Status & trafik di detail pelanggan:** setelah terhubung, halaman `ViewCustomer` menampilkan status online/offline, terakhir online/putus, IP terakhir, MAC/Caller ID, trafik 30 hari (serta tombol ambil/perbarui status dari router baca-saja bila diperlukan), dan riwayat sesi PPPoE.
 
 **Ketentuan isolir & keamanan yang disetujui (31 Desember 2026):**
+
 1. **Secret tanpa penanda `TantriCell` (buatan Winbox):** isolir **manual** diizinkan **setelah dialog konfirmasi menampilkan nama pelanggan dan nama secret** (dengan peringatan bila tidak memiliki penanda). **Isolir otomatis mati secara default** (`customers.auto_isolation_enabled = false`) sampai pemilik mengaktifkannya per pelanggan.
 2. **Simpan & pulihkan profil asli secret:** sebelum perintah isolir dijalankan ke router, profil PPPoE secret saat itu disimpan ke `customers.original_pppoe_profile`. Saat buka isolir, router dikembalikan ke `original_pppoe_profile` tersebut (bukan sekadar profil paket di web), lalu kolom dikosongkan setelah berhasil. Jika `original_pppoe_profile` belum terisi (mis. data lama), fallback ke `package.pppoe_profile`.
 3. **Gagal/ditolak = status web tidak berubah:** bila perintah isolir atau buka isolir ke router ditolak atau gagal (termasuk mode `read_only = true`, koneksi offline, atau secret tidak ditemukan), `customers.status` (dan `original_pppoe_profile`) di database web **tidak boleh berubah**.
@@ -396,6 +401,7 @@ Seluruh deteksi wajib melewati **konfirmasi `N` kali pengecekan berturut-turut**
 #### E. Format pesan Telegram
 
 **Saat gangguan terkonfirmasi (`open`):**
+
 ```text
 [KRITIS] Gangguan Massal ODP
 Lokasi: ODP-GA-01 · Perumahan Griya Asri (Router: RB5009 Utama)
@@ -410,6 +416,7 @@ Tiket teknisi: TKT-2027-0014 (status: Terbuka)
 ```
 
 **Saat pulih (`recovered`):**
+
 ```text
 [PULIH] Gangguan Massal ODP
 Lokasi: ODP-GA-01 · Perumahan Griya Asri
@@ -419,7 +426,7 @@ Lama gangguan: 18 menit
 Tiket terkait: TKT-2027-0014 (menunggu penutupan teknisi)
 ```
 
-*(Data sensitif seperti password PPPoE secret, token bot, dan kredensial API tidak pernah dimasukkan ke pesan Telegram maupun tiket.)*
+> Data sensitif seperti password PPPoE secret, token bot, dan kredensial API tidak pernah dimasukkan ke pesan Telegram maupun tiket.
 
 #### F. Tiket otomatis untuk teknisi
 
@@ -436,6 +443,7 @@ Tiket terkait: TKT-2027-0014 (menunggu penutupan teknisi)
 #### G. Pengaturan ambang batas (halaman `Pengaturan Sistem`)
 
 Seluruh nilai disimpan di tabel `settings` (grup `monitoring`):
+
 - **Telegram & Kanal:** `monitoring.telegram_chat_id` (token tetap di `.env`), `monitoring.owner_whatsapp`, `monitoring.alert_cooldown_minutes` (default `30`), `monitoring.heartbeat_webhook_url` (URL dead-man's-switch eksternal, opsional).
 - **Konfirmasi anti false-alarm:** `monitoring.confirm_fail_checks` (default `3`), `monitoring.confirm_recover_checks` (default `2`), `monitoring.odp_confirm_checks` (default `2`).
 - **Internet utama (WAN):** `monitoring.wan_check_enabled` (default `false` sampai `policy=test` diaktifkan), `monitoring.wan_ping_targets` (default `1.1.1.1,8.8.8.8`).
@@ -461,5 +469,3 @@ Seluruh nilai disimpan di tabel `settings` (grup `monitoring`):
 6. **Tiket otomatis:** dibuat dalam keadaan **terbuka & belum ditugaskan (`technician_id = null`)**, sehingga terlihat oleh seluruh teknisi.
 7. **Dead-man's-switch eksternal:** **diaktifkan** (URL webhook HTTPS dikonfigurasi di Pengaturan Sistem; bila cron/VPS mati total, layanan eksternal mengirim peringatan ke Telegram).
 8. **Akses VPS ke IP OLT lewat WireGuard:** didokumentasikan pada `docs/WIREGUARD_OLT.md` (routing subnet LAN/MGMT OLT di interface WireGuard + rule firewall `forward` hanya dari IP WireGuard VPS ke IP OLT port UDP `161` + larangan ekspos publik).
-
-

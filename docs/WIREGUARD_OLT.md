@@ -6,7 +6,7 @@ Dokumen ini menjelaskan cara agar aplikasi TantriCell di **VPS** dapat membaca s
 
 ## 1. Topologi Singkat
 
-```
+```text
 [VPS TantriCell]
   wg0: 10.77.0.2/24
          |
@@ -84,6 +84,7 @@ Aturan prinsip **least-privilege**: hanya IP WireGuard VPS (`10.77.0.2`) yang bo
 ## 4. Konfigurasi SNMP di OLT HSGQ EPON
 
 Di web UI / CLI OLT HSGQ:
+
 1. Aktifkan **SNMP v2c Read-Only**.
 2. **Hapus atau ganti** community default `public` dan `private`. Buat string acak minimal 16 karakter (mis. `tc_ro_x9K2mP7qR4vW`).
 3. **Jangan** aktifkan SNMP Write / Read-Write.

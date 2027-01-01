@@ -439,6 +439,7 @@ class FieldPwaController extends Controller
         $qris = PaymentChannels::qrisInfo();
         abort_unless($qris['has_image'] && $qris['path'] !== null, 404);
 
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
         $disk = Storage::disk('local');
         $absolutePath = $disk->path($qris['path']);
         $mime = $disk->mimeType($qris['path']) ?: 'image/png';
