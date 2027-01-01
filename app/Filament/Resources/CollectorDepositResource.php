@@ -19,6 +19,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -82,82 +83,118 @@ class CollectorDepositResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Terima Setoran dari Kolektor (Input Langsung Admin/Owner)')
-                ->description('Gunakan formulir ini saat kolektor menyerahkan uang tunai/transfer secara langsung, termasuk ketika kolektor tidak membawa HP. Status setoran langsung tercatat Diterima.')
-                ->columns(2)
+            Grid::make(['default' => 1, 'lg' => 3])
+                ->columnSpanFull()
                 ->components([
-                    Select::make('collector_id')
-                        ->label('Kolektor')
-                        ->options(fn (): array => User::query()
-                            ->role(UserRole::Collector->value)
-                            ->where('is_active', true)
-                            ->orderBy('name')
-                            ->pluck('name', 'id')
-                            ->all())
-                        ->default(fn (): ?int => request()->integer('collector') ?: null)
-                        ->searchable()
-                        ->preload()
-                        ->live()
-                        ->afterStateUpdated(function ($state, callable $set): void {
-                            if (! $state) {
-                                return;
-                            }
-                            $summary = app(CollectorDepositService::class)->cashSummary((int) $state);
-                            $set('amount', $summary['cash_on_hand'] > 0 ? $summary['cash_on_hand'] : null);
-                        })
-                        ->required(),
+                    Section::make('Form Penerimaan Setoran')
+                        ->description('Input langsung oleh Admin/Owner saat kolektor menyerahkan uang — termasuk ketika kolektor tidak membawa HP. Status langsung tercatat Diterima.')
+                        ->columnSpan(['default' => 1, 'lg' => 2])
+                        ->columns(['default' => 1, 'md' => 2])
+                        ->components([
+                            Select::make('collector_id')
+                                ->label('Kolektor')
+                                ->options(fn (): array => User::query()
+                                    ->role(UserRole::Collector->value)
+                                    ->where('is_active', true)
+                                    ->orderBy('name')
+                                    ->pluck('name', 'id')
+                                    ->all())
+                                ->default(fn (): ?int => request()->integer('collector') ?: null)
+                                ->searchable()
+                                ->preload()
+                                ->live()
+                                ->afterStateUpdated(function ($state, callable $set): void {
+                                    if (! $state) {
+                                        $set('amount', null);
 
-                    Placeholder::make('cash_summary_preview')
-                        ->label('Posisi Kas Kolektor Saat Ini')
-                        ->content(function (callable $get): string {
-                            $collectorId = (int) ($get('collector_id') ?: 0);
-                            if ($collectorId <= 0) {
-                                return 'Pilih kolektor untuk melihat sisa kas yang belum disetor.';
-                            }
+                                        return;
+                                    }
+                                    $summary = app(CollectorDepositService::class)->cashSummary((int) $state);
+                                    $set('amount', $summary['cash_on_hand'] > 0 ? $summary['cash_on_hand'] : null);
+                                })
+                                ->required()
+                                ->columnSpanFull(),
 
-                            $s = app(CollectorDepositService::class)->cashSummary($collectorId);
+                            TextInput::make('amount')
+                                ->label('Nominal Diserahkan (Rp)')
+                                ->numeric()
+                                ->minValue(1)
+                                ->prefix('Rp')
+                                ->live(debounce: 250)
+                                ->default(function (): ?int {
+                                    $cid = request()->integer('collector');
+                                    if ($cid <= 0) {
+                                        return null;
+                                    }
+                                    $summary = app(CollectorDepositService::class)->cashSummary($cid);
 
-                            return 'Belum disetor: '.Money::formatRupiah($s['cash_on_hand'])
-                                .' · Tunai terkumpul: '.Money::formatRupiah($s['total_cash_collected'])
-                                .' · Sudah diterima: '.Money::formatRupiah($s['total_approved'])
-                                .($s['total_pending'] > 0 ? ' · Menunggu verifikasi: '.Money::formatRupiah($s['total_pending']) : '');
-                        }),
+                                    return $summary['cash_on_hand'] > 0 ? $summary['cash_on_hand'] : null;
+                                })
+                                ->hintActions([
+                                    Action::make('fill_full')
+                                        ->label('Lunas Semua')
+                                        ->action(function (callable $get, callable $set): void {
+                                            $cid = (int) ($get('collector_id') ?: 0);
+                                            if ($cid <= 0) {
+                                                return;
+                                            }
+                                            $s = app(CollectorDepositService::class)->cashSummary($cid);
+                                            $set('amount', $s['cash_on_hand'] > 0 ? $s['cash_on_hand'] : null);
+                                        }),
+                                    Action::make('fill_half')
+                                        ->label('50%')
+                                        ->action(function (callable $get, callable $set): void {
+                                            $cid = (int) ($get('collector_id') ?: 0);
+                                            if ($cid <= 0) {
+                                                return;
+                                            }
+                                            $s = app(CollectorDepositService::class)->cashSummary($cid);
+                                            $half = (int) round($s['cash_on_hand'] / 2);
+                                            $set('amount', $half > 0 ? $half : null);
+                                        }),
+                                ])
+                                ->required(),
 
-                    TextInput::make('amount')
-                        ->label('Nominal Diserahkan (Rp)')
-                        ->numeric()
-                        ->minValue(1)
-                        ->prefix('Rp')
-                        ->required(),
+                            Select::make('method')
+                                ->label('Metode Setoran')
+                                ->options([
+                                    'cash' => 'Tunai (Serah Terima Langsung)',
+                                    'transfer' => 'Transfer Manual',
+                                ])
+                                ->default('cash')
+                                ->required(),
 
-                    Select::make('method')
-                        ->label('Metode Setoran')
-                        ->options([
-                            'cash' => 'Tunai (Serah Terima Langsung)',
-                            'transfer' => 'Transfer Manual',
-                        ])
-                        ->default('cash')
-                        ->required(),
+                            DateTimePicker::make('deposited_at')
+                                ->label('Waktu Penyerahan')
+                                ->default(now())
+                                ->seconds(false)
+                                ->required(),
 
-                    DateTimePicker::make('deposited_at')
-                        ->label('Waktu Penyerahan')
-                        ->default(now())
-                        ->seconds(false)
-                        ->required(),
+                            FileUpload::make('proof_path')
+                                ->label('Foto Bukti Setoran / Transfer (Opsional)')
+                                ->disk('local')
+                                ->directory('collector-deposits')
+                                ->visibility('private')
+                                ->image()
+                                ->maxSize(3072),
 
-                    FileUpload::make('proof_path')
-                        ->label('Foto Bukti Setoran / Transfer (Opsional)')
-                        ->disk('local')
-                        ->directory('collector-deposits')
-                        ->visibility('private')
-                        ->image()
-                        ->maxSize(3072),
+                            Textarea::make('notes')
+                                ->label('Catatan Penerimaan (Opsional)')
+                                ->placeholder('Contoh: Kolektor tidak membawa HP, uang tunai diterima di rumah/kantor.')
+                                ->rows(3)
+                                ->columnSpanFull(),
+                        ]),
 
-                    Textarea::make('notes')
-                        ->label('Catatan Penerimaan (Opsional)')
-                        ->placeholder('Contoh: Kolektor tidak membawa HP, uang tunai diterima di rumah/kantor.')
-                        ->rows(2)
-                        ->columnSpanFull(),
+                    Section::make('Posisi Kas & Cek Transaksi')
+                        ->columnSpan(['default' => 1, 'lg' => 1])
+                        ->components([
+                            Placeholder::make('live_cash_summary')
+                                ->hiddenLabel()
+                                ->content(fn (callable $get) => view('filament.resources.collector-deposit.live-summary', [
+                                    'collectorId' => (int) ($get('collector_id') ?: 0),
+                                    'inputAmount' => (int) ($get('amount') ?: 0),
+                                ])),
+                        ]),
                 ]),
         ]);
     }
