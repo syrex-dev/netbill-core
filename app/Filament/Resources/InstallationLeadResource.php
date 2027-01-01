@@ -155,9 +155,9 @@ class InstallationLeadResource extends Resource
             ])
             ->recordActions([
                 Action::make('schedule')
-                    ->label('Jadwalkan')
+                    ->label(fn (InstallationLead $record): string => $record->status === 'scheduled' ? 'Ubah Jadwal' : 'Jadwalkan')
                     ->icon(Heroicon::OutlinedCalendarDays)
-                    ->color('warning')
+                    ->color(fn (InstallationLead $record): string => $record->status === 'scheduled' ? 'gray' : 'warning')
                     ->visible(fn (InstallationLead $record): bool => in_array($record->status, ['new', 'scheduled'], true))
                     ->form([
                         DateTimePicker::make('scheduled_at')
