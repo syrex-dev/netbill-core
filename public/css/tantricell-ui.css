@@ -527,9 +527,10 @@
     padding-bottom: 0.9rem !important;
 }
 
-/* Keep row action icons vertically aligned even when one row has fewer actions */
-.fi-ta-actions {
-    justify-content: flex-start !important;
+/* Keep row action icons (especially the three-dot menu) aligned flush right in one straight column */
+.fi-ta-table .fi-ta-actions {
+    justify-content: flex-end !important;
+    flex-wrap: nowrap;
     min-width: 3.75rem;
 }
 
