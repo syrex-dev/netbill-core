@@ -1,6 +1,8 @@
 /* ==========================================================================
    TantriCell Mobile Table-to-Card Labeler (Livewire-Safe, Loop-Free)
-   Annotates Filament 5 .fi-ta-table cells with data-tc-label / data-tc-actions
+   Annotates:
+     1) Filament 5 .fi-ta-table cells with data-tc-label / data-tc-actions
+     2) Custom Blade tables inside .fi-page with .tc-auto-card + data-tc-label
    so @media (max-width: 767px) renders zero-scroll stacked cards on mobile.
    Desktop/tablet (>= 768px) remains 100% untouched standard table.
    ========================================================================== */
@@ -9,7 +11,13 @@
 
     let pendingTimer = null;
 
-    function labelTable(table) {
+    function extractHeaderText(cell) {
+        const clone = cell.cloneNode(true);
+        clone.querySelectorAll('svg, button.fi-sr-only, .fi-sr-only, input').forEach((el) => el.remove());
+        return (clone.textContent || '').replace(/\s+/g, ' ').trim();
+    }
+
+    function labelFilamentTable(table) {
         if (!table || !table.classList.contains('fi-ta-table')) return;
 
         const headerRow = table.querySelector('thead tr');
@@ -17,10 +25,7 @@
 
         const headers = Array.from(headerRow.children).map((th) => {
             if (th.classList.contains('fi-ta-selection-cell')) return null;
-            const clone = th.cloneNode(true);
-            clone.querySelectorAll('svg, button.fi-sr-only, .fi-sr-only, input').forEach((el) => el.remove());
-            const text = (clone.textContent || '').replace(/\s+/g, ' ').trim();
-            return text || null;
+            return extractHeaderText(th) || null;
         });
 
         table.querySelectorAll('tbody tr.fi-ta-row').forEach((row) => {
@@ -75,8 +80,46 @@
         }
     }
 
+    function labelCustomTable(table) {
+        if (!table || table.classList.contains('fi-ta-table')) return;
+        if (table.classList.contains('tc-no-card-table')) return;
+        if (table.closest('.tc-imp-desktop-only, .tc-desktop-only, .tc-no-card-table')) return;
+
+        const headerRow = table.querySelector('thead tr');
+        if (!headerRow) return;
+
+        const headers = Array.from(headerRow.children).map((th) => extractHeaderText(th));
+        if (headers.length < 2) return;
+
+        const rows = table.querySelectorAll('tbody tr');
+        rows.forEach((row) => {
+            const cells = Array.from(row.children);
+            if (cells.length === 1 && cells[0].hasAttribute('colspan')) {
+                if (cells[0].dataset.tcEmpty !== '1') cells[0].dataset.tcEmpty = '1';
+                return;
+            }
+
+            cells.forEach((td, idx) => {
+                if (td.hasAttribute('colspan')) return;
+                const label = headers[idx] || '';
+                if (label !== '' && td.dataset.tcLabel !== label) {
+                    td.dataset.tcLabel = label;
+                }
+            });
+        });
+
+        if (!table.classList.contains('tc-auto-card')) {
+            table.classList.add('tc-auto-card');
+        }
+        const scrollWrap = table.closest('.overflow-x-auto');
+        if (scrollWrap && !scrollWrap.classList.contains('tc-auto-card-wrap')) {
+            scrollWrap.classList.add('tc-auto-card-wrap');
+        }
+    }
+
     function scanAllTables() {
-        document.querySelectorAll('.fi-ta-table').forEach(labelTable);
+        document.querySelectorAll('.fi-ta-table').forEach(labelFilamentTable);
+        document.querySelectorAll('.fi-page table').forEach(labelCustomTable);
     }
 
     function scheduleScan() {
@@ -97,7 +140,6 @@
         }
     });
 
-    // Fallback observer solely for newly added table rows (ignores attribute updates)
     const observer = new MutationObserver((mutations) => {
         for (const m of mutations) {
             if (m.type === 'childList' && m.addedNodes.length > 0) {

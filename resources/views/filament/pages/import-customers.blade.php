@@ -1,107 +1,126 @@
 <x-filament-panels::page>
-    <div class="space-y-6">
-        {{-- Template & Langkah Wizard --}}
-        <x-filament::section>
-            <x-slot name="heading">
-                Langkah Impor Pelanggan
-            </x-slot>
-            <x-slot name="description">
-                Alur: 1. Unggah file (.xlsx / .csv) → 2. Pemetaan kolom → 3. Pratinjau &amp; konfirmasi → Proses lewat antrean.
-            </x-slot>
-            <x-slot name="headerEnd">
-                <div class="flex flex-wrap gap-2">
-                    <x-filament::button
-                        tag="a"
-                        href="{{ route('admin.downloads.customer-template', ['format' => 'xlsx']) }}"
-                        color="gray"
-                        size="sm"
-                        icon="heroicon-o-arrow-down-tray"
-                    >
-                        Template .xlsx
-                    </x-filament::button>
-                    <x-filament::button
-                        tag="a"
-                        href="{{ route('admin.downloads.customer-template', ['format' => 'csv']) }}"
-                        color="gray"
-                        size="sm"
-                        icon="heroicon-o-arrow-down-tray"
-                    >
-                        Template .csv
-                    </x-filament::button>
+    <div class="tc-imp-page">
+        {{-- Bagian Wizard Impor Pelanggan --}}
+        <section class="tc-imp-card">
+            <div class="tc-imp-head">
+                <div>
+                    <h2 class="tc-imp-title">Impor Data Pelanggan</h2>
+                    <p class="tc-imp-subtitle">
+                        Unggah file Excel atau CSV, petakan kolom, periksa pratinjau, lalu proses lewat antrean.
+                    </p>
                 </div>
-            </x-slot>
-
-            {{-- Indikator Langkah --}}
-            <div class="mb-6 grid grid-cols-3 gap-3 text-sm">
-                <div class="rounded-lg border px-3 py-2 {{ $step === 1 ? 'border-sky-500 bg-sky-50 text-sky-900 dark:bg-sky-950/50 dark:text-sky-100' : 'border-gray-200 text-gray-600 dark:border-gray-700 dark:text-gray-400' }}">
-                    <span class="font-semibold">1. Unggah File</span>
-                </div>
-                <div class="rounded-lg border px-3 py-2 {{ $step === 2 ? 'border-sky-500 bg-sky-50 text-sky-900 dark:bg-sky-950/50 dark:text-sky-100' : 'border-gray-200 text-gray-600 dark:border-gray-700 dark:text-gray-400' }}">
-                    <span class="font-semibold">2. Pemetaan Kolom</span>
-                </div>
-                <div class="rounded-lg border px-3 py-2 {{ $step === 3 ? 'border-sky-500 bg-sky-50 text-sky-900 dark:bg-sky-950/50 dark:text-sky-100' : 'border-gray-200 text-gray-600 dark:border-gray-700 dark:text-gray-400' }}">
-                    <span class="font-semibold">3. Pratinjau &amp; Konfirmasi</span>
+                <div class="tc-imp-templates">
+                    <a href="{{ route('admin.downloads.customer-template', ['format' => 'xlsx']) }}" class="tc-imp-tpl-btn">
+                        <x-filament::icon icon="heroicon-o-arrow-down-tray" class="tc-imp-icon" />
+                        <span>Template .xlsx</span>
+                    </a>
+                    <a href="{{ route('admin.downloads.customer-template', ['format' => 'csv']) }}" class="tc-imp-tpl-btn">
+                        <x-filament::icon icon="heroicon-o-arrow-down-tray" class="tc-imp-icon" />
+                        <span>Template .csv</span>
+                    </a>
                 </div>
             </div>
 
-            {{-- LANGKAH 1: UNGGAH --}}
+            {{-- Stepper 3 Langkah (ringkas di mobile, lega di desktop) --}}
+            <ol class="tc-imp-stepper" aria-label="Tahapan impor">
+                <li class="tc-imp-step {{ $step === 1 ? 'is-active' : ($step > 1 ? 'is-done' : '') }}">
+                    <span class="tc-imp-step-num">{{ $step > 1 ? '✓' : '1' }}</span>
+                    <span class="tc-imp-step-label">Unggah</span>
+                </li>
+                <li class="tc-imp-step {{ $step === 2 ? 'is-active' : ($step > 2 ? 'is-done' : '') }}">
+                    <span class="tc-imp-step-num">{{ $step > 2 ? '✓' : '2' }}</span>
+                    <span class="tc-imp-step-label">Petakan</span>
+                </li>
+                <li class="tc-imp-step {{ $step === 3 ? 'is-active' : '' }}">
+                    <span class="tc-imp-step-num">3</span>
+                    <span class="tc-imp-step-label">Pratinjau</span>
+                </li>
+            </ol>
+
+            {{-- LANGKAH 1: UNGGAH FILE --}}
             @if ($step === 1)
-                <form wire:submit="proceedToMapping" class="space-y-4">
-                    <div>
-                        <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-200">
-                            Pilih file Excel (.xlsx) atau CSV (.csv) — maks. 5 MB
-                        </label>
+                <form wire:submit="proceedToMapping" class="tc-imp-form">
+                    <label for="tc-import-file" class="tc-imp-dropzone {{ $uploadedFile ? 'has-file' : '' }}">
                         <input
+                            id="tc-import-file"
                             type="file"
                             wire:model="uploadedFile"
                             accept=".xlsx,.csv,.txt"
-                            class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 file:mr-4 file:rounded-md file:border-0 file:bg-sky-600 file:px-4 file:py-1.5 file:text-sm file:font-semibold file:text-white hover:file:bg-sky-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+                            class="tc-imp-file-input"
                         />
-                        @error('uploadedFile')
-                            <p class="mt-1 text-sm text-danger-600 dark:text-danger-400">{{ $message }}</p>
-                        @enderror
-                        <div wire:loading wire:target="uploadedFile" class="mt-2 text-sm text-gray-500">
+                        <span class="tc-imp-drop-icon">
+                            <x-filament::icon icon="heroicon-o-document-arrow-up" class="tc-imp-icon-lg" />
+                        </span>
+                        @if ($uploadedFile)
+                            <span class="tc-imp-drop-title">{{ $uploadedFile->getClientOriginalName() }}</span>
+                            <span class="tc-imp-drop-sub">
+                                {{ number_format($uploadedFile->getSize() / 1024, 1, ',', '.') }} KB · Ketuk untuk ganti file
+                            </span>
+                        @else
+                            <span class="tc-imp-drop-title">Pilih file Excel (.xlsx) atau CSV (.csv)</span>
+                            <span class="tc-imp-drop-sub">Maksimal ukuran file 5 MB</span>
+                        @endif
+                        <span wire:loading wire:target="uploadedFile" class="tc-imp-uploading">
                             Mengunggah file...
+                        </span>
+                    </label>
+
+                    @error('uploadedFile')
+                        <p class="tc-imp-error">{{ $message }}</p>
+                    @enderror
+
+                    <div class="tc-imp-rules">
+                        <div class="tc-imp-rule-group">
+                            <span class="tc-imp-rule-label">Kolom Wajib (5)</span>
+                            <div class="tc-imp-chips">
+                                @foreach (['nama', 'nomor_wa', 'alamat', 'paket', 'tanggal_jatuh_tempo'] as $col)
+                                    <span class="tc-imp-chip tc-imp-chip--req">{{ $col }}</span>
+                                @endforeach
+                            </div>
                         </div>
+                        <div class="tc-imp-rule-group">
+                            <span class="tc-imp-rule-label">Kolom Opsional (6)</span>
+                            <div class="tc-imp-chips">
+                                @foreach (['rt', 'rw', 'wilayah', 'tanggal_pasang', 'username_pppoe', 'catatan'] as $col)
+                                    <span class="tc-imp-chip">{{ $col }}</span>
+                                @endforeach
+                            </div>
+                        </div>
+                        <p class="tc-imp-rule-note">
+                            Nama paket harus sudah terdaftar di menu <em>Paket Internet</em>. Nomor WA sama pada nama berbeda tetap diimpor dan dicatat sebagai peringatan.
+                        </p>
                     </div>
 
-                    <div class="rounded-lg bg-gray-50 p-3 text-xs text-gray-600 dark:bg-gray-800/60 dark:text-gray-300">
-                        <p class="font-semibold">Aturan kolom:</p>
-                        <p class="mt-1">• <strong>Wajib:</strong> nama, nomor_wa, alamat, paket, tanggal_jatuh_tempo</p>
-                        <p>• <strong>Opsional:</strong> rt, rw, wilayah, tanggal_pasang, username_pppoe, catatan</p>
-                        <p>• Paket harus sudah terdaftar di menu <em>Paket Internet</em>. Nomor WA sama pada nama berbeda tetap diimpor dan dicatat sebagai peringatan.</p>
-                    </div>
-
-                    <div class="flex justify-end">
-                        <x-filament::button type="submit" icon="heroicon-o-arrow-right">
-                            Lanjut ke Pemetaan Kolom
-                        </x-filament::button>
+                    <div class="tc-imp-actions tc-imp-actions--end">
+                        <button type="submit" wire:loading.attr="disabled" wire:target="uploadedFile,proceedToMapping" class="tc-imp-btn tc-imp-btn--primary">
+                            <x-filament::icon icon="heroicon-o-arrow-right" class="tc-imp-icon" />
+                            <span wire:loading.remove wire:target="proceedToMapping">Lanjut ke Pemetaan Kolom</span>
+                            <span wire:loading wire:target="proceedToMapping">Membaca file...</span>
+                        </button>
                     </div>
                 </form>
             @endif
 
             {{-- LANGKAH 2: PEMETAAN KOLOM --}}
             @if ($step === 2)
-                <form wire:submit="proceedToPreview" class="space-y-4">
-                    <p class="text-sm text-gray-600 dark:text-gray-300">
-                        File: <strong>{{ $originalFileName }}</strong>. Pastikan setiap kolom wajib dipetakan ke header yang sesuai di file Anda.
-                    </p>
+                <form wire:submit="proceedToPreview" class="tc-imp-form">
+                    <div class="tc-imp-banner">
+                        <span>File: <strong>{{ $originalFileName }}</strong></span>
+                        <span class="tc-imp-banner-sub">Pastikan semua kolom bertanda wajib sudah dipetakan.</span>
+                    </div>
 
-                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div class="tc-imp-map-grid">
                         @foreach ($this->schemaFields as $key => $meta)
-                            <div>
-                                <label class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">
-                                    {{ $meta['label'] }}
+                            <div class="tc-imp-field">
+                                <label for="map-{{ $key }}" class="tc-imp-label">
+                                    <span>{{ $meta['label'] }}</span>
                                     @if ($meta['required'])
-                                        <span class="text-danger-600">*</span>
+                                        <span class="tc-imp-tag tc-imp-tag--req">Wajib</span>
                                     @else
-                                        <span class="text-xs font-normal text-gray-500">(opsional)</span>
+                                        <span class="tc-imp-tag">Opsional</span>
                                     @endif
                                 </label>
-                                <select
-                                    wire:model="mapping.{{ $key }}"
-                                    class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-sky-500 focus:ring-sky-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
-                                >
+                                <select id="map-{{ $key }}" wire:model="mapping.{{ $key }}" class="tc-imp-select">
                                     <option value="">-- Tidak dipetakan --</option>
                                     @foreach ($headers as $header)
                                         <option value="{{ $header }}">{{ $header }}</option>
@@ -111,52 +130,49 @@
                         @endforeach
                     </div>
 
-                    <div class="flex flex-wrap justify-between gap-2 pt-2">
-                        <x-filament::button type="button" color="gray" wire:click="resetWizard">
+                    <div class="tc-imp-actions">
+                        <button type="button" wire:click="resetWizard" class="tc-imp-btn tc-imp-btn--secondary">
                             Ganti File
-                        </x-filament::button>
-                        <x-filament::button type="submit" icon="heroicon-o-eye">
-                            Lihat Pratinjau
-                        </x-filament::button>
+                        </button>
+                        <button type="submit" wire:loading.attr="disabled" wire:target="proceedToPreview" class="tc-imp-btn tc-imp-btn--primary">
+                            <x-filament::icon icon="heroicon-o-eye" class="tc-imp-icon" />
+                            <span>Lihat Pratinjau</span>
+                        </button>
                     </div>
                 </form>
             @endif
 
             {{-- LANGKAH 3: PRATINJAU & KONFIRMASI --}}
             @if ($step === 3)
-                <div class="space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-sky-50 p-3 text-sm text-sky-900 dark:bg-sky-950/50 dark:text-sky-100">
+                @php
+                    $mappedFields = collect($this->schemaFields)->filter(fn ($meta, $key) => filled($mapping[$key] ?? null));
+                @endphp
+                <div class="tc-imp-form">
+                    <div class="tc-imp-banner tc-imp-banner--info">
                         <span>File: <strong>{{ $originalFileName }}</strong> — terdeteksi <strong>{{ number_format($detectedRows, 0, ',', '.') }}</strong> baris data.</span>
-                        <span class="text-xs">Menampilkan maksimal 10 baris pertama.</span>
+                        <span class="tc-imp-banner-sub">Menampilkan maksimal 10 baris pertama.</span>
                     </div>
 
-                    <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
-                        <table class="min-w-full divide-y divide-gray-200 text-xs dark:divide-gray-700">
-                            <thead class="bg-gray-50 dark:bg-gray-800">
+                    {{-- Tampilan Desktop: Tabel penuh --}}
+                    <div class="tc-imp-desktop-only tc-imp-table-wrap">
+                        <table class="tc-imp-table">
+                            <thead>
                                 <tr>
-                                    @foreach ($this->schemaFields as $key => $meta)
-                                        @if (filled($mapping[$key] ?? null))
-                                            <th class="whitespace-nowrap px-3 py-2 text-left font-semibold text-gray-700 dark:text-gray-200">
-                                                {{ $meta['label'] }}
-                                            </th>
-                                        @endif
+                                    @foreach ($mappedFields as $key => $meta)
+                                        <th>{{ $meta['label'] }}</th>
                                     @endforeach
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-gray-100 bg-white dark:divide-gray-800 dark:bg-gray-900">
+                            <tbody>
                                 @forelse ($previewRows as $previewRow)
                                     <tr>
-                                        @foreach ($this->schemaFields as $key => $meta)
-                                            @if (filled($mapping[$key] ?? null))
-                                                <td class="whitespace-nowrap px-3 py-2 text-gray-700 dark:text-gray-300">
-                                                    {{ $previewRow[$mapping[$key]] ?? '-' }}
-                                                </td>
-                                            @endif
+                                        @foreach ($mappedFields as $key => $meta)
+                                            <td>{{ $previewRow[$mapping[$key]] ?? '-' }}</td>
                                         @endforeach
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="11" class="px-3 py-4 text-center text-gray-500">
+                                        <td colspan="{{ max(1, $mappedFields->count()) }}" class="tc-imp-empty-cell">
                                             Tidak ada baris data untuk dipratinjau.
                                         </td>
                                     </tr>
@@ -165,126 +181,218 @@
                         </table>
                     </div>
 
-                    <div class="max-w-md">
-                        <label class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">
-                            Penanganan Duplikat (username PPPoE atau WA + nama)
+                    {{-- Tampilan Mobile: Kartu tanpa geser samping --}}
+                    <div class="tc-imp-mobile-only tc-imp-cards">
+                        @forelse ($previewRows as $idx => $previewRow)
+                            <article class="tc-imp-preview-card">
+                                <div class="tc-imp-preview-card-head">
+                                    <span>Baris #{{ $idx + 1 }}</span>
+                                </div>
+                                <dl class="tc-imp-dl">
+                                    @foreach ($mappedFields as $key => $meta)
+                                        <div class="tc-imp-dl-row">
+                                            <dt>{{ $meta['label'] }}</dt>
+                                            <dd>{{ $previewRow[$mapping[$key]] ?? '-' }}</dd>
+                                        </div>
+                                    @endforeach
+                                </dl>
+                            </article>
+                        @empty
+                            <div class="tc-imp-empty">
+                                Tidak ada baris data untuk dipratinjau.
+                            </div>
+                        @endforelse
+                    </div>
+
+                    <div class="tc-imp-dup-box">
+                        <label for="dup-mode" class="tc-imp-label">
+                            <span>Penanganan Duplikat (username PPPoE atau WA + nama)</span>
                         </label>
-                        <select
-                            wire:model="duplicateMode"
-                            class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-sky-500 focus:ring-sky-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
-                        >
+                        <select id="dup-mode" wire:model="duplicateMode" class="tc-imp-select">
                             @foreach (\App\Enums\ImportDuplicateMode::options() as $val => $label)
                                 <option value="{{ $val }}">{{ $label }}</option>
                             @endforeach
                         </select>
                     </div>
 
-                    <div class="flex flex-wrap justify-between gap-2 pt-2">
-                        <div class="flex gap-2">
-                            <x-filament::button type="button" color="gray" wire:click="$set('step', 2)">
-                                Kembali ke Pemetaan
-                            </x-filament::button>
-                            <x-filament::button type="button" color="gray" wire:click="resetWizard">
+                    <div class="tc-imp-actions">
+                        <div class="tc-imp-actions-pair">
+                            <button type="button" wire:click="$set('step', 2)" class="tc-imp-btn tc-imp-btn--secondary">
+                                Kembali
+                            </button>
+                            <button type="button" wire:click="resetWizard" class="tc-imp-btn tc-imp-btn--secondary">
                                 Batal
-                            </x-filament::button>
+                            </button>
                         </div>
-                        <x-filament::button type="button" wire:click="confirmImport" icon="heroicon-o-check">
-                            Konfirmasi &amp; Proses ke Antrean
-                        </x-filament::button>
+                        <button type="button" wire:click="confirmImport" wire:loading.attr="disabled" wire:target="confirmImport" class="tc-imp-btn tc-imp-btn--primary">
+                            <x-filament::icon icon="heroicon-o-check" class="tc-imp-icon" />
+                            <span>Konfirmasi &amp; Proses ke Antrean</span>
+                        </button>
                     </div>
                 </div>
             @endif
-        </x-filament::section>
+        </section>
 
-        {{-- Riwayat Impor --}}
-        <div @if($this->hasActiveBatch) wire:poll.4s @endif>
-            <x-filament::section>
-                <x-slot name="heading">
-                    Riwayat Impor Terakhir
-                </x-slot>
-                <x-slot name="description">
-                    Pastikan worker antrean berjalan (<code>php artisan queue:work</code>) agar batch berstatus <em>Menunggu</em> segera diproses.
-                </x-slot>
-
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-700">
-                        <thead class="bg-gray-50 text-xs dark:bg-gray-800">
-                            <tr>
-                                <th class="px-3 py-2 text-left font-semibold">#</th>
-                                <th class="px-3 py-2 text-left font-semibold">File</th>
-                                <th class="px-3 py-2 text-left font-semibold">Status</th>
-                                <th class="px-3 py-2 text-right font-semibold">Total</th>
-                                <th class="px-3 py-2 text-right font-semibold">Baru</th>
-                                <th class="px-3 py-2 text-right font-semibold">Diperbarui</th>
-                                <th class="px-3 py-2 text-right font-semibold">Dilewati</th>
-                                <th class="px-3 py-2 text-right font-semibold">Gagal</th>
-                                <th class="px-3 py-2 text-right font-semibold">Peringatan</th>
-                                <th class="px-3 py-2 text-left font-semibold">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                            @forelse ($this->recentBatches as $batch)
-                                <tr>
-                                    <td class="px-3 py-2 text-gray-500">#{{ $batch->id }}</td>
-                                    <td class="px-3 py-2">
-                                        <div class="font-medium text-gray-900 dark:text-gray-100">{{ $batch->file_name }}</div>
-                                        <div class="text-xs text-gray-500">
-                                            {{ $batch->created_at?->format('d M Y H:i') }} · {{ $batch->duplicate_mode?->label() }}
-                                        </div>
-                                        @if (!empty($batch->summary['fatal_error']))
-                                            <div class="mt-1 text-xs text-danger-600 dark:text-danger-400">
-                                                {{ $batch->summary['fatal_error'] }}
-                                            </div>
-                                        @endif
-                                        @if (!empty($batch->summary['warnings']))
-                                            <details class="mt-1 text-xs text-amber-700 dark:text-amber-400">
-                                                <summary class="cursor-pointer">Lihat peringatan ({{ $batch->warnings }})</summary>
-                                                <ul class="mt-1 list-disc space-y-0.5 pl-4">
-                                                    @foreach ($batch->summary['warnings'] as $warning)
-                                                        <li>{{ $warning }}</li>
-                                                    @endforeach
-                                                </ul>
-                                            </details>
-                                        @endif
-                                    </td>
-                                    <td class="px-3 py-2">
-                                        <x-filament::badge :color="$batch->status->color()">
-                                            {{ $batch->status->label() }}
-                                        </x-filament::badge>
-                                    </td>
-                                    <td class="px-3 py-2 text-right">{{ number_format($batch->total, 0, ',', '.') }}</td>
-                                    <td class="px-3 py-2 text-right text-success-600 dark:text-success-400">{{ number_format($batch->success, 0, ',', '.') }}</td>
-                                    <td class="px-3 py-2 text-right text-sky-600 dark:text-sky-400">{{ number_format($batch->updated, 0, ',', '.') }}</td>
-                                    <td class="px-3 py-2 text-right text-gray-500">{{ number_format($batch->skipped, 0, ',', '.') }}</td>
-                                    <td class="px-3 py-2 text-right text-danger-600 dark:text-danger-400">{{ number_format($batch->failed, 0, ',', '.') }}</td>
-                                    <td class="px-3 py-2 text-right text-amber-600 dark:text-amber-400">{{ number_format($batch->warnings, 0, ',', '.') }}</td>
-                                    <td class="px-3 py-2">
-                                        @if ($batch->error_report_path)
-                                            <x-filament::button
-                                                tag="a"
-                                                href="{{ route('admin.downloads.import-errors', $batch) }}"
-                                                size="xs"
-                                                color="danger"
-                                                icon="heroicon-o-arrow-down-tray"
-                                            >
-                                                Baris Gagal
-                                            </x-filament::button>
-                                        @else
-                                            <span class="text-xs text-gray-400">-</span>
-                                        @endif
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="10" class="px-3 py-6 text-center text-gray-500">
-                                        Belum ada riwayat impor pelanggan.
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+        {{-- Riwayat Impor Terakhir --}}
+        <section class="tc-imp-card" @if ($this->hasActiveBatch) wire:poll.4s @endif>
+            <div class="tc-imp-head">
+                <div>
+                    <h2 class="tc-imp-title">Riwayat Impor Terakhir</h2>
+                    <p class="tc-imp-subtitle">
+                        Pantau status proses impor batch dan unduh daftar baris gagal bila diperlukan.
+                    </p>
                 </div>
-            </x-filament::section>
-        </div>
+                <span class="tc-imp-worker-chip">Worker: <code>php artisan queue:work</code></span>
+            </div>
+
+            {{-- Tampilan Desktop: Tabel riwayat penuh --}}
+            <div class="tc-imp-desktop-only tc-imp-table-wrap">
+                <table class="tc-imp-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>File</th>
+                            <th>Status</th>
+                            <th class="is-num">Total</th>
+                            <th class="is-num">Baru</th>
+                            <th class="is-num">Diperbarui</th>
+                            <th class="is-num">Dilewati</th>
+                            <th class="is-num">Gagal</th>
+                            <th class="is-num">Peringatan</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($this->recentBatches as $batch)
+                            <tr>
+                                <td class="tc-imp-muted">#{{ $batch->id }}</td>
+                                <td>
+                                    <div class="tc-imp-file-name">{{ $batch->file_name }}</div>
+                                    <div class="tc-imp-file-meta">
+                                        {{ $batch->created_at?->format('d M Y H:i') }} · {{ $batch->duplicate_mode?->label() }}
+                                    </div>
+                                    @if (! empty($batch->summary['fatal_error']))
+                                        <div class="tc-imp-error-sm">{{ $batch->summary['fatal_error'] }}</div>
+                                    @endif
+                                    @if (! empty($batch->summary['warnings']))
+                                        <details class="tc-imp-warn-details">
+                                            <summary>Lihat peringatan ({{ $batch->warnings }})</summary>
+                                            <ul>
+                                                @foreach ($batch->summary['warnings'] as $warning)
+                                                    <li>{{ $warning }}</li>
+                                                @endforeach
+                                            </ul>
+                                        </details>
+                                    @endif
+                                </td>
+                                <td>
+                                    <x-filament::badge :color="$batch->status->color()">
+                                        {{ $batch->status->label() }}
+                                    </x-filament::badge>
+                                </td>
+                                <td class="is-num">{{ number_format($batch->total, 0, ',', '.') }}</td>
+                                <td class="is-num is-success">{{ number_format($batch->success, 0, ',', '.') }}</td>
+                                <td class="is-num is-info">{{ number_format($batch->updated, 0, ',', '.') }}</td>
+                                <td class="is-num tc-imp-muted">{{ number_format($batch->skipped, 0, ',', '.') }}</td>
+                                <td class="is-num is-danger">{{ number_format($batch->failed, 0, ',', '.') }}</td>
+                                <td class="is-num is-warn">{{ number_format($batch->warnings, 0, ',', '.') }}</td>
+                                <td>
+                                    @if ($batch->error_report_path)
+                                        <a href="{{ route('admin.downloads.import-errors', $batch) }}" class="tc-imp-dl-btn">
+                                            <x-filament::icon icon="heroicon-o-arrow-down-tray" class="tc-imp-icon-sm" />
+                                            <span>Baris Gagal</span>
+                                        </a>
+                                    @else
+                                        <span class="tc-imp-muted">-</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="10" class="tc-imp-empty-cell">
+                                    Belum ada riwayat impor pelanggan.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            {{-- Tampilan Mobile: Kartu batch tanpa geser samping --}}
+            <div class="tc-imp-mobile-only tc-imp-cards">
+                @forelse ($this->recentBatches as $batch)
+                    <article class="tc-imp-batch-card">
+                        <div class="tc-imp-batch-head">
+                            <div class="tc-imp-batch-title-wrap">
+                                <div class="tc-imp-file-name">{{ $batch->file_name }}</div>
+                                <div class="tc-imp-file-meta">
+                                    #{{ $batch->id }} · {{ $batch->created_at?->format('d M Y H:i') }} · {{ $batch->duplicate_mode?->label() }}
+                                </div>
+                            </div>
+                            <x-filament::badge :color="$batch->status->color()">
+                                {{ $batch->status->label() }}
+                            </x-filament::badge>
+                        </div>
+
+                        <div class="tc-imp-stat-grid">
+                            <div class="tc-imp-stat">
+                                <span class="tc-imp-stat-k">Total</span>
+                                <span class="tc-imp-stat-v">{{ number_format($batch->total, 0, ',', '.') }}</span>
+                            </div>
+                            <div class="tc-imp-stat">
+                                <span class="tc-imp-stat-k">Baru</span>
+                                <span class="tc-imp-stat-v is-success">{{ number_format($batch->success, 0, ',', '.') }}</span>
+                            </div>
+                            <div class="tc-imp-stat">
+                                <span class="tc-imp-stat-k">Diperbarui</span>
+                                <span class="tc-imp-stat-v is-info">{{ number_format($batch->updated, 0, ',', '.') }}</span>
+                            </div>
+                            <div class="tc-imp-stat">
+                                <span class="tc-imp-stat-k">Dilewati</span>
+                                <span class="tc-imp-stat-v">{{ number_format($batch->skipped, 0, ',', '.') }}</span>
+                            </div>
+                            <div class="tc-imp-stat">
+                                <span class="tc-imp-stat-k">Gagal</span>
+                                <span class="tc-imp-stat-v is-danger">{{ number_format($batch->failed, 0, ',', '.') }}</span>
+                            </div>
+                            <div class="tc-imp-stat">
+                                <span class="tc-imp-stat-k">Peringatan</span>
+                                <span class="tc-imp-stat-v is-warn">{{ number_format($batch->warnings, 0, ',', '.') }}</span>
+                            </div>
+                        </div>
+
+                        @if (! empty($batch->summary['fatal_error']))
+                            <div class="tc-imp-error-sm">{{ $batch->summary['fatal_error'] }}</div>
+                        @endif
+
+                        @if (! empty($batch->summary['warnings']))
+                            <details class="tc-imp-warn-details">
+                                <summary>Lihat peringatan ({{ $batch->warnings }})</summary>
+                                <ul>
+                                    @foreach ($batch->summary['warnings'] as $warning)
+                                        <li>{{ $warning }}</li>
+                                    @endforeach
+                                </ul>
+                            </details>
+                        @endif
+
+                        @if ($batch->error_report_path)
+                            <div class="tc-imp-batch-foot">
+                                <a href="{{ route('admin.downloads.import-errors', $batch) }}" class="tc-imp-dl-btn tc-imp-dl-btn--block">
+                                    <x-filament::icon icon="heroicon-o-arrow-down-tray" class="tc-imp-icon-sm" />
+                                    <span>Unduh Baris Gagal</span>
+                                </a>
+                            </div>
+                        @endif
+                    </article>
+                @empty
+                    <div class="tc-imp-empty">
+                        <x-filament::icon icon="heroicon-o-clock" class="tc-imp-empty-icon" />
+                        <div class="tc-imp-empty-title">Belum ada riwayat impor</div>
+                        <p class="tc-imp-empty-text">Setelah Anda mengunggah dan mengonfirmasi file pelanggan, status batch akan muncul di sini.</p>
+                    </div>
+                @endforelse
+            </div>
+        </section>
     </div>
 </x-filament-panels::page>

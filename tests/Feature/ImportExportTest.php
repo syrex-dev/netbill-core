@@ -13,9 +13,11 @@ use App\Services\Imports\CustomerImportProcessor;
 use App\Services\Imports\CustomerImportSchema;
 use App\Services\Imports\SpreadsheetReaderService;
 use Database\Seeders\RolePermissionSeeder;
+use App\Filament\Pages\ImportCustomers;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
 
@@ -306,4 +308,29 @@ test('export customers respects collector area scope and downloads valid xlsx', 
 
     expect($rows)->toHaveCount(1)
         ->and($rows[0]['Nama'])->toBe('Milik Area A');
+});
+
+test('import customers page renders responsive stepper, column chips, and zero-scroll mobile batch cards', function () {
+    $owner = createUserWithRole(UserRole::Owner);
+    ImportBatch::query()->create([
+        'type' => 'customers',
+        'file_name' => 'pelanggan-rt01.xlsx',
+        'file_path' => 'imports/uploads/pelanggan-rt01.xlsx',
+        'duplicate_mode' => ImportDuplicateMode::Skip,
+        'status' => ImportBatchStatus::Completed,
+        'mapping' => makeDefaultMapping(),
+        'total' => 20,
+        'success' => 18,
+        'failed' => 2,
+        'user_id' => $owner->id,
+    ]);
+
+    Livewire::actingAs($owner)
+        ->test(ImportCustomers::class)
+        ->assertSee('Impor Data Pelanggan')
+        ->assertSee('Kolom Wajib (5)')
+        ->assertSee('Kolom Opsional (6)')
+        ->assertSee('pelanggan-rt01.xlsx')
+        ->assertSee('tc-imp-batch-card')
+        ->assertSee('tc-imp-stat-grid');
 });
