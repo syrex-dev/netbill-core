@@ -44,7 +44,7 @@ class AdminPanelProvider extends PanelProvider
                 PanelsRenderHook::HEAD_END,
                 fn (): HtmlString => new HtmlString(
                     '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=39" />'
-                    .'<link rel="stylesheet" href="'.asset('css/tantricell-select.css').'?v=2" />'
+                    .'<link rel="stylesheet" href="'.asset('css/tantricell-select.css').'?v=3" />'
                     .'<link rel="stylesheet" href="'.asset('css/tantricell-auth.css').'?v=3" />'
                 ),
             )
@@ -78,7 +78,7 @@ class AdminPanelProvider extends PanelProvider
                 PanelsRenderHook::BODY_END,
                 fn (): HtmlString => new HtmlString(
                     view('filament.components.mobile-bottom-bar')->render()
-                    .'<script src="'.asset('js/tantricell-select.js').'?v=2" defer></script>'
+                    .'<script src="'.asset('js/tantricell-select.js').'?v=3" defer></script>'
                     .'<script src="'.asset('js/tantricell-mobile-tables.js').'?v=3" defer></script>'
                 ),
             )

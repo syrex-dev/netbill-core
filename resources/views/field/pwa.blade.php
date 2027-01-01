@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#0c2f34">
     <link rel="manifest" href="/manifest.webmanifest">
     <title>{{ $businessName }}</title>
-    <link rel="stylesheet" href="{{ asset('css/tantricell-select.css') }}?v=1">
+    <link rel="stylesheet" href="{{ asset('css/tantricell-select.css') }}?v=3">
     <script>
         (function () {
             try {
@@ -3296,7 +3296,7 @@
     @endif
 
     <x-tc-toast />
-    <script src="{{ asset('js/tantricell-select.js') }}?v=2" defer></script>
+    <script src="{{ asset('js/tantricell-select.js') }}?v=3" defer></script>
 
     <script>
         (function () {

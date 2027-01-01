@@ -163,15 +163,27 @@
 }
 
 .tc-select-search-wrap {
+    position: relative;
     padding: 0.15rem 0.15rem 0.4rem;
     border-bottom: 1px solid var(--tcs-hover);
     margin-bottom: 0.25rem;
 }
 
+.tc-select-search-icon {
+    position: absolute;
+    left: 0.65rem;
+    top: 50%;
+    transform: translateY(-60%);
+    width: 0.9rem;
+    height: 0.9rem;
+    color: var(--tcs-text-muted);
+    pointer-events: none;
+}
+
 .tc-select-search {
     display: block;
     width: 100%;
-    padding: 0.42rem 0.65rem;
+    padding: 0.44rem 0.65rem 0.44rem 1.95rem;
     font-size: 0.82rem;
     color: var(--tcs-text);
     background-color: var(--tcs-bg);

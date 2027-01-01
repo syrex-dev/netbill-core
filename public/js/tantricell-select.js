@@ -8,6 +8,7 @@
 
     const CHEVRON_SVG = '<svg class="tc-select-chevron" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>';
     const CHECK_SVG = '<svg class="tc-select-check" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>';
+    const SEARCH_SVG = '<svg class="tc-select-search-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z"/></svg>';
 
     let openState = null;
     let isEnhancing = false;
@@ -180,13 +181,14 @@
         }
 
         let searchInput = null;
-        if (select.options.length >= 7) {
+        if (select.options.length >= 4 || select.hasAttribute('data-tc-searchable')) {
             const searchWrap = document.createElement('div');
             searchWrap.className = 'tc-select-search-wrap';
+            searchWrap.insertAdjacentHTML('beforeend', SEARCH_SVG);
             searchInput = document.createElement('input');
             searchInput.type = 'search';
             searchInput.className = 'tc-select-search';
-            searchInput.placeholder = 'Cari...';
+            searchInput.placeholder = 'Cari pilihan...';
             searchWrap.appendChild(searchInput);
             menu.appendChild(searchWrap);
         }
