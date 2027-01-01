@@ -11,6 +11,14 @@
         $satelliteTileUrl = ($rawSatUrl !== '' && str_starts_with($rawSatUrl, 'https://')) ? $rawSatUrl : $defaultSatUrl;
         $satelliteAttribution = (string) config('services.map.satellite_attribution', 'Imagery &copy; Esri');
         $satelliteMaxNativeZoom = max(10, min(21, (int) config('services.map.satellite_max_native_zoom', 17)));
+        $mapPayload = [
+            'odps' => $odpMarkers,
+            'customers' => $customerMarkers,
+            'leads' => $leadMarkers,
+            'satTileUrl' => $satelliteTileUrl,
+            'satAttribution' => $satelliteAttribution,
+            'satMaxNativeZoom' => $satelliteMaxNativeZoom,
+        ];
     @endphp
 
     <style>
@@ -474,12 +482,20 @@
                     <span class="tc-nm-legend-item"><span class="tc-nm-dot-dia" style="background:#f59e0b;"></span> Calon Pasang</span>
                 </div>
 
+                <div id="nm-map-data" hidden data-payload="{{ json_encode($mapPayload) }}"></div>
                 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
                 <script>
                     (function () {
-                        const odps = @json($odpMarkers);
-                        const customers = @json($customerMarkers);
-                        const leads = @json($leadMarkers);
+                        const dataEl = document.getElementById('nm-map-data');
+                        let payload = {};
+                        try {
+                            payload = JSON.parse(dataEl?.dataset.payload || '{}');
+                        } catch (e) {
+                            return;
+                        }
+                        const odps = Array.isArray(payload.odps) ? payload.odps : [];
+                        const customers = Array.isArray(payload.customers) ? payload.customers : [];
+                        const leads = Array.isArray(payload.leads) ? payload.leads : [];
                         const first = odps[0] || customers[0] || leads[0];
                         if (!first || typeof L === 'undefined') return;
 
@@ -487,9 +503,9 @@
                             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
                         }[ch]));
 
-                        const satTileUrl = @json($satelliteTileUrl);
-                        const satAttribution = @json($satelliteAttribution);
-                        const satMaxNativeZoom = @json($satelliteMaxNativeZoom);
+                        const satTileUrl = String(payload.satTileUrl || '');
+                        const satAttribution = String(payload.satAttribution || 'Imagery &copy; Esri');
+                        const satMaxNativeZoom = Number(payload.satMaxNativeZoom || 17);
 
                         const map = L.map('tc-network-map', { maxZoom: 20 }).setView([first.lat, first.lng], 15);
                         const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -727,7 +743,7 @@
                             });
                         });
 
-                        // Global helper for "Fokus" button on ODP summary rows/cards
+                        // Global helper & delegated listener for "Fokus" button on ODP summary rows/cards
                         window.tcFocusOdp = function (odpId, lat, lng) {
                             map.setView([lat, lng], 18, { animate: true });
                             const marker = odpById[odpId];
@@ -736,6 +752,17 @@
                             }
                             document.getElementById('tc-network-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                         };
+
+                        document.addEventListener('click', (e) => {
+                            const btn = e.target.closest?.('[data-focus-odp]');
+                            if (!btn) return;
+                            const id = Number(btn.dataset.focusOdp);
+                            const lat = Number(btn.dataset.lat);
+                            const lng = Number(btn.dataset.lng);
+                            if (Number.isFinite(id) && Number.isFinite(lat) && Number.isFinite(lng)) {
+                                window.tcFocusOdp(id, lat, lng);
+                            }
+                        });
 
                         // Mode Ambil Koordinat (klik peta untuk mendapatkan Lat, Lng)
                         const mapEl = document.getElementById('tc-network-map');
@@ -968,7 +995,7 @@
                                 </td>
                                 <td class="px-3 py-2.5 text-right">
                                     @if ($odp->latitude && $odp->longitude)
-                                        <button type="button" class="tc-nm-btn" onclick="window.tcFocusOdp?.({{ $odp->id }}, {{ (float) $odp->latitude }}, {{ (float) $odp->longitude }})">
+                                        <button type="button" class="tc-nm-btn" data-focus-odp="{{ $odp->id }}" data-lat="{{ (float) $odp->latitude }}" data-lng="{{ (float) $odp->longitude }}">
                                             Fokus
                                         </button>
                                     @endif
@@ -1013,7 +1040,7 @@
                         @if ($odp->latitude && $odp->longitude)
                             <div class="flex items-center justify-between gap-2 pt-1">
                                 <span class="font-mono text-xs text-gray-500">{{ $odp->latitude }}, {{ $odp->longitude }}</span>
-                                <button type="button" class="tc-nm-btn" onclick="window.tcFocusOdp?.({{ $odp->id }}, {{ (float) $odp->latitude }}, {{ (float) $odp->longitude }})">
+                                <button type="button" class="tc-nm-btn" data-focus-odp="{{ $odp->id }}" data-lat="{{ (float) $odp->latitude }}" data-lng="{{ (float) $odp->longitude }}">
                                     Fokus Peta
                                 </button>
                             </div>
