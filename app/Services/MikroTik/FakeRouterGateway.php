@@ -4,6 +4,8 @@ namespace App\Services\MikroTik;
 
 use App\Contracts\RouterGateway;
 use App\Models\Router;
+use App\Models\Setting;
+use Throwable;
 
 class FakeRouterGateway implements RouterGateway
 {
@@ -125,16 +127,42 @@ class FakeRouterGateway implements RouterGateway
         }
 
         $prefix = $router->managed_comment_prefix ?: 'TantriCell';
+        $secrets = [
+            ['name' => 'slamet_ga', 'profile' => 'profile-20m', 'service' => 'pppoe', 'disabled' => false, 'comment' => "{$prefix}:PLG-0001", 'last_logged_out' => '2026-12-30 14:22:10'],
+            ['name' => 'siti_ga', 'profile' => 'profile-10m', 'service' => 'pppoe', 'disabled' => false, 'comment' => "{$prefix}:PLG-0002", 'last_logged_out' => '2026-12-31 06:15:44'],
+            ['name' => 'manual_winbox', 'profile' => 'profile-20m', 'service' => 'pppoe', 'disabled' => false, 'comment' => 'Dibuat manual di Winbox', 'last_logged_out' => '2026-12-29 22:01:03'],
+        ];
+
+        $byName = [];
+        foreach ($secrets as $row) {
+            $byName[$row['name']] = $row;
+        }
+
+        try {
+            $extras = Setting::getValue('mikrotik.simulated_secrets', []);
+            if (is_array($extras)) {
+                foreach ($extras as $item) {
+                    if (! is_array($item)) {
+                        continue;
+                    }
+                    $name = trim((string) ($item['name'] ?? ''));
+                    if ($name === '') {
+                        continue;
+                    }
+                    // Jangan pernah menyertakan kolom password
+                    unset($item['password']);
+                    $byName[$name] = $item;
+                }
+            }
+        } catch (Throwable) {
+            // Abaikan bila tabel settings belum tersedia
+        }
 
         return [
             'success' => true,
             'simulated' => true,
             'message' => 'Daftar PPPoE secret (mode simulasi).',
-            'data' => [
-                ['name' => 'slamet_ga', 'profile' => 'profile-20m', 'service' => 'pppoe', 'disabled' => false, 'comment' => "{$prefix}:PLG-0001", 'last_logged_out' => '2026-12-30 14:22:10'],
-                ['name' => 'siti_ga', 'profile' => 'profile-10m', 'service' => 'pppoe', 'disabled' => false, 'comment' => "{$prefix}:PLG-0002", 'last_logged_out' => '2026-12-31 06:15:44'],
-                ['name' => 'manual_winbox', 'profile' => 'profile-20m', 'service' => 'pppoe', 'disabled' => false, 'comment' => 'Dibuat manual di Winbox', 'last_logged_out' => '2026-12-29 22:01:03'],
-            ],
+            'data' => array_values($byName),
         ];
     }
 
@@ -153,14 +181,38 @@ class FakeRouterGateway implements RouterGateway
             ];
         }
 
+        $sessions = [
+            ['name' => 'slamet_ga', 'address' => '10.10.0.12', 'uptime' => '3d 4h 12m', 'caller_id' => 'AA:BB:CC:DD:EE:01', 'service' => 'pppoe'],
+            ['name' => 'siti_ga', 'address' => '10.10.0.15', 'uptime' => '1d 18h 5m', 'caller_id' => 'AA:BB:CC:DD:EE:02', 'service' => 'pppoe'],
+        ];
+
+        $byName = [];
+        foreach ($sessions as $row) {
+            $byName[$row['name']] = $row;
+        }
+
+        try {
+            $extras = Setting::getValue('mikrotik.simulated_sessions', []);
+            if (is_array($extras)) {
+                foreach ($extras as $item) {
+                    if (! is_array($item)) {
+                        continue;
+                    }
+                    $name = trim((string) ($item['name'] ?? ''));
+                    if ($name !== '') {
+                        $byName[$name] = $item;
+                    }
+                }
+            }
+        } catch (Throwable) {
+            // Abaikan bila tabel settings belum tersedia
+        }
+
         return [
             'success' => true,
             'simulated' => true,
             'message' => 'Daftar sesi aktif (mode simulasi).',
-            'data' => [
-                ['name' => 'slamet_ga', 'address' => '10.10.0.12', 'uptime' => '3d 4h 12m', 'caller_id' => 'AA:BB:CC:DD:EE:01', 'service' => 'pppoe'],
-                ['name' => 'siti_ga', 'address' => '10.10.0.15', 'uptime' => '1d 18h 5m', 'caller_id' => 'AA:BB:CC:DD:EE:02', 'service' => 'pppoe'],
-            ],
+            'data' => array_values($byName),
         ];
     }
 
