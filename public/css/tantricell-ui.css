@@ -2519,8 +2519,16 @@
     }
     .fi-main {
         padding-inline: 0.75rem !important;
-        padding-top: 0.75rem !important;
+        padding-top: 0.65rem !important;
         padding-bottom: calc(82px + env(safe-area-inset-bottom)) !important;
+    }
+    .fi-page-header-main-ctn {
+        padding-top: 0.15rem !important;
+        padding-bottom: 0.85rem !important;
+        row-gap: 0.85rem !important;
+    }
+    .fi-page-content {
+        row-gap: 0.85rem !important;
     }
     .fi-header {
         gap: 0.65rem !important;

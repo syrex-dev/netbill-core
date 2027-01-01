@@ -1,9 +1,9 @@
 <x-filament-widgets::widget>
     <style>
         .fi-page .fi-header { display: none !important; }
-        .fi-page-header-main-ctn { gap: 0 !important; }
+        .fi-page-header-main-ctn { gap: 0 !important; row-gap: 0 !important; padding-top: 0 !important; }
         .fi-main { padding-top: 0.75rem !important; }
-        .fi-page-content { padding-top: 0 !important; row-gap: 1rem !important; }
+        .fi-page-content { padding-top: 0 !important; row-gap: 0.9rem !important; }
     </style>
 
     <div
