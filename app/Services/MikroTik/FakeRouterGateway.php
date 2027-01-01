@@ -11,6 +11,8 @@ class FakeRouterGateway implements RouterGateway
 {
     public bool $shouldFail = false;
 
+    public bool $simulateResponses = true;
+
     public string $failureMessage = 'Simulasi gagal terhubung ke router.';
 
     /** @var list<array{action: string, router_id: int, pppoe_username: ?string, profile: ?string}> */
@@ -226,13 +228,15 @@ class FakeRouterGateway implements RouterGateway
         ];
 
         if ($this->shouldFail) {
-            return ['success' => false, 'simulated' => true, 'message' => $this->failureMessage];
+            return ['success' => false, 'simulated' => $this->simulateResponses, 'message' => $this->failureMessage];
         }
 
         return [
             'success' => true,
-            'simulated' => true,
-            'message' => "Mode simulasi: PPPoE '{$pppoeUsername}' dipindahkan ke profil '{$isolationProfile}' (router asli tidak diubah).",
+            'simulated' => $this->simulateResponses,
+            'message' => $this->simulateResponses
+                ? "Mode simulasi: PPPoE '{$pppoeUsername}' dipindahkan ke profil '{$isolationProfile}' (router asli tidak diubah)."
+                : "Isolir berhasil: '{$pppoeUsername}' -> profil '{$isolationProfile}'.",
         ];
     }
 
@@ -246,13 +250,15 @@ class FakeRouterGateway implements RouterGateway
         ];
 
         if ($this->shouldFail) {
-            return ['success' => false, 'simulated' => true, 'message' => $this->failureMessage];
+            return ['success' => false, 'simulated' => $this->simulateResponses, 'message' => $this->failureMessage];
         }
 
         return [
             'success' => true,
-            'simulated' => true,
-            'message' => "Mode simulasi: PPPoE '{$pppoeUsername}' dikembalikan ke profil '{$packageProfile}' (router asli tidak diubah).",
+            'simulated' => $this->simulateResponses,
+            'message' => $this->simulateResponses
+                ? "Mode simulasi: PPPoE '{$pppoeUsername}' dikembalikan ke profil '{$packageProfile}' (router asli tidak diubah)."
+                : "Buka isolir berhasil: '{$pppoeUsername}' -> profil '{$packageProfile}'.",
         ];
     }
 

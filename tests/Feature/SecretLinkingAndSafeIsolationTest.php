@@ -62,6 +62,8 @@ function slRouter(array $overrides = []): Router
 
 test('poin 1: auto isolation is disabled by default until enabled per customer', function () {
     Queue::fake();
+    Setting::setValue('mikrotik.simulation_mode', false, 'mikrotik');
+    $this->fakeRouter->simulateResponses = false;
 
     $router = slRouter();
     $pkg = Package::factory()->create(['price' => 200000, 'pppoe_profile' => 'profile-20m']);
@@ -99,6 +101,8 @@ test('poin 1: auto isolation is disabled by default until enabled per customer',
 });
 
 test('poin 1: manual isolation of Winbox secret without TantriCell prefix is allowed and exposes confirmation metadata', function () {
+    Setting::setValue('mikrotik.simulation_mode', false, 'mikrotik');
+    $this->fakeRouter->simulateResponses = false;
     $router = slRouter(['read_only' => false]);
     $pkg = Package::factory()->create(['pppoe_profile' => 'profile-10m']);
     $customer = Customer::factory()->create([
@@ -129,6 +133,8 @@ test('poin 1: manual isolation of Winbox secret without TantriCell prefix is all
 // ============================================================
 
 test('poin 2: isolating saves actual secret profile and unisolating restores that exact profile instead of package profile', function () {
+    Setting::setValue('mikrotik.simulation_mode', false, 'mikrotik');
+    $this->fakeRouter->simulateResponses = false;
     $router = slRouter(['read_only' => false]);
     // Paket di web adalah profile-10m, tetapi secret asli di router memakai profile-20m!
     $pkg = Package::factory()->create(['pppoe_profile' => 'profile-10m']);

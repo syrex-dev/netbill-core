@@ -17,7 +17,7 @@ class AutoIsolateCustomersCommand extends Command
         $asOf = $this->option('date') ? CarbonImmutable::parse((string) $this->option('date')) : null;
         $result = $service->autoIsolateOverdue($asOf);
 
-        $this->info("Selesai: {$result['isolated']} pelanggan diisolir, {$result['skipped']} dilewati.");
+        $this->info("Selesai: {$result['isolated']} pelanggan diisolir, {$result['simulated']} disimulasikan, {$result['skipped']} dilewati.");
 
         return self::SUCCESS;
     }

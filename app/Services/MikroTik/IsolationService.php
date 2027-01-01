@@ -125,7 +125,7 @@ class IsolationService
     }
 
     /**
-     * @return array{success: bool, message: string, log: ?RouterLog}
+     * @return array{success: bool, simulated: bool, message: string, log: ?RouterLog}
      */
     public function isolateCustomer(
         Customer $customer,
@@ -134,13 +134,14 @@ class IsolationService
         bool $notifyWhatsApp = true,
     ): array {
         if ($customer->status === CustomerStatus::Stopped) {
-            return ['success' => false, 'message' => 'Pelanggan berstatus Berhenti.', 'log' => null];
+            return ['success' => false, 'simulated' => false, 'message' => 'Pelanggan berstatus Berhenti.', 'log' => null];
         }
 
         if ($customer->isolation_exempt) {
-            return ['success' => false, 'message' => 'Pelanggan dikecualikan dari isolir.', 'log' => null];
+            return ['success' => false, 'simulated' => false, 'message' => 'Pelanggan dikecualikan dari isolir.', 'log' => null];
         }
 
+        $isSimulationMode = (bool) Setting::getValue('mikrotik.simulation_mode', (bool) env('MIKROTIK_SIMULATION_MODE', true));
         $customer->loadMissing(['router', 'package']);
         $router = $customer->router ?? Router::query()->where('is_active', true)->orderBy('id')->first();
         $pppoeUsername = trim((string) ($customer->pppoe_username ?? ''));
@@ -167,7 +168,7 @@ class IsolationService
                     if ($currentProfile !== '' && $currentProfile !== $isolationProfile) {
                         $capturedOriginalProfile = $currentProfile;
                     }
-                } elseif (! $secretsRes['simulated']) {
+                } elseif (! $secretsRes['simulated'] && ! $isSimulationMode) {
                     $failMessage = "PPPoE secret '{$pppoeUsername}' tidak ditemukan di router {$router->name}. Status pelanggan tidak diubah.";
                     $log = RouterLog::query()->create([
                         'router_id' => $router->id,
@@ -181,9 +182,9 @@ class IsolationService
                         'created_at' => now(),
                     ]);
 
-                    return ['success' => false, 'message' => $failMessage, 'log' => $log];
+                    return ['success' => false, 'simulated' => false, 'message' => $failMessage, 'log' => $log];
                 }
-            } elseif (! $secretsRes['simulated']) {
+            } elseif (! $secretsRes['simulated'] && ! $isSimulationMode) {
                 $failMessage = "Gagal membaca profil asli secret '{$pppoeUsername}' sebelum isolir: {$secretsRes['message']} Status pelanggan tidak diubah.";
                 $log = RouterLog::query()->create([
                     'router_id' => $router->id,
@@ -197,20 +198,28 @@ class IsolationService
                     'created_at' => now(),
                 ]);
 
-                return ['success' => false, 'message' => $failMessage, 'log' => $log];
+                return ['success' => false, 'simulated' => false, 'message' => $failMessage, 'log' => $log];
             }
 
             $res = $this->gateway->isolate($router, $pppoeUsername, $isolationProfile);
             $success = $res['success'];
-            $simulated = $res['simulated'];
+            $simulated = (bool) ($res['simulated'] || $isSimulationMode);
             $message = $res['message'];
-        } else {
-            // Tanpa router atau username PPPoE: tetap ubah status secara simulasi dan catat log
+            if ($success && $simulated && ! str_contains(strtolower($message), 'status')) {
+                $message .= ' Status pelanggan tidak diubah dan pesan WA tidak dikirim.';
+            }
+        } elseif ($isSimulationMode) {
             $success = true;
             $simulated = true;
             $message = $router
-                ? 'Username PPPoE kosong; status diubah menjadi Isolir tanpa perintah router.'
-                : 'Belum ada router aktif; status diubah menjadi Isolir (simulasi).';
+                ? "Mode simulasi: username PPPoE kosong untuk {$customer->name}. Status pelanggan tidak diubah dan pesan WA tidak dikirim."
+                : "Mode simulasi: belum ada router aktif untuk {$customer->name}. Status pelanggan tidak diubah dan pesan WA tidak dikirim.";
+        } else {
+            $success = false;
+            $simulated = false;
+            $message = $router
+                ? "Gagal isolir: username PPPoE pelanggan {$customer->name} kosong. Status pelanggan tidak diubah."
+                : "Gagal isolir: belum ada router aktif untuk pelanggan {$customer->name}. Status pelanggan tidak diubah.";
         }
 
         $log = RouterLog::query()->create([
@@ -225,7 +234,8 @@ class IsolationService
             'created_at' => now(),
         ]);
 
-        if ($success) {
+        // Hanya ubah status pelanggan dan kirim WA isolir pada eksekusi nyata (bukan simulasi)
+        if ($success && ! $simulated) {
             $update = ['status' => CustomerStatus::Isolated];
             if ($capturedOriginalProfile !== null && $capturedOriginalProfile !== '') {
                 $update['original_pppoe_profile'] = $capturedOriginalProfile;
@@ -253,18 +263,19 @@ class IsolationService
             }
         }
 
-        return ['success' => $success, 'message' => $message, 'log' => $log];
+        return ['success' => $success, 'simulated' => $simulated, 'message' => $message, 'log' => $log];
     }
 
     /**
-     * @return array{success: bool, message: string, log: ?RouterLog}
+     * @return array{success: bool, simulated: bool, message: string, log: ?RouterLog}
      */
     public function unisolateCustomer(Customer $customer, ?User $actor = null): array
     {
         if ($customer->status === CustomerStatus::Stopped) {
-            return ['success' => false, 'message' => 'Pelanggan berstatus Berhenti.', 'log' => null];
+            return ['success' => false, 'simulated' => false, 'message' => 'Pelanggan berstatus Berhenti.', 'log' => null];
         }
 
+        $isSimulationMode = (bool) Setting::getValue('mikrotik.simulation_mode', (bool) env('MIKROTIK_SIMULATION_MODE', true));
         $customer->loadMissing(['router', 'package']);
         $router = $customer->router ?? Router::query()->where('is_active', true)->orderBy('id')->first();
         $pppoeUsername = trim((string) ($customer->pppoe_username ?? ''));
@@ -275,14 +286,23 @@ class IsolationService
         if ($router && $pppoeUsername !== '') {
             $res = $this->gateway->unisolate($router, $pppoeUsername, $restoreProfile);
             $success = $res['success'];
-            $simulated = $res['simulated'];
+            $simulated = (bool) ($res['simulated'] || $isSimulationMode);
             $message = $res['message'];
-        } else {
+            if ($success && $simulated && ! str_contains(strtolower($message), 'status')) {
+                $message .= ' Status pelanggan tidak diubah.';
+            }
+        } elseif ($isSimulationMode) {
             $success = true;
             $simulated = true;
             $message = $router
-                ? 'Username PPPoE kosong; status diubah menjadi Aktif tanpa perintah router.'
-                : 'Belum ada router aktif; status diubah menjadi Aktif (simulasi).';
+                ? "Mode simulasi: username PPPoE kosong untuk {$customer->name}. Status pelanggan tidak diubah."
+                : "Mode simulasi: belum ada router aktif untuk {$customer->name}. Status pelanggan tidak diubah.";
+        } else {
+            $success = false;
+            $simulated = false;
+            $message = $router
+                ? "Gagal buka isolir: username PPPoE pelanggan {$customer->name} kosong. Status pelanggan tidak diubah."
+                : "Gagal buka isolir: belum ada router aktif untuk pelanggan {$customer->name}. Status pelanggan tidak diubah.";
         }
 
         $log = RouterLog::query()->create([
@@ -297,20 +317,20 @@ class IsolationService
             'created_at' => now(),
         ]);
 
-        if ($success) {
+        if ($success && ! $simulated) {
             $customer->update([
                 'status' => CustomerStatus::Active,
                 'original_pppoe_profile' => null,
             ]);
         }
 
-        return ['success' => $success, 'message' => $message, 'log' => $log];
+        return ['success' => $success, 'simulated' => $simulated, 'message' => $message, 'log' => $log];
     }
 
     /**
      * Aturan bisnis #5: isolir otomatis pelanggan aktif yang menunggak > N hari (default 7).
      *
-     * @return array{isolated: int, skipped: int}
+     * @return array{isolated: int, simulated: int, skipped: int}
      */
     public function autoIsolateOverdue(?CarbonInterface $asOf = null): array
     {
@@ -319,6 +339,7 @@ class IsolationService
         $cutoffDate = $today->subDays($graceDays)->toDateString();
 
         $isolated = 0;
+        $simulated = 0;
         $skipped = 0;
 
         $overdueInvoices = Invoice::query()
@@ -343,14 +364,16 @@ class IsolationService
             }
 
             $res = $this->isolateCustomer($customer, null, $invoice, true);
-            if ($res['success']) {
+            if ($res['success'] && ! empty($res['simulated'])) {
+                $simulated++;
+            } elseif ($res['success']) {
                 $isolated++;
             } else {
                 $skipped++;
             }
         }
 
-        return ['isolated' => $isolated, 'skipped' => $skipped];
+        return ['isolated' => $isolated, 'simulated' => $simulated, 'skipped' => $skipped];
     }
 
     /**

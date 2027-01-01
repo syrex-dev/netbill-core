@@ -80,6 +80,8 @@ test('real mikrotik gateway simulation mode does not touch router', function () 
 
 test('auto isolate respects 7 day grace period and isolation_exempt flag, logs commands, and queues WA notice', function () {
     Queue::fake();
+    Setting::setValue('mikrotik.simulation_mode', false, 'mikrotik');
+    $this->fakeRouter->simulateResponses = false;
 
     $router = Router::query()->create([
         'name' => 'RB750Gr3',
@@ -130,6 +132,8 @@ test('auto isolate respects 7 day grace period and isolation_exempt flag, logs c
 });
 
 test('paying off all overdue invoices automatically unisolates customer', function () {
+    Setting::setValue('mikrotik.simulation_mode', false, 'mikrotik');
+    $this->fakeRouter->simulateResponses = false;
     $router = Router::query()->create([
         'name' => 'RB750Gr3',
         'host' => '192.168.88.1',

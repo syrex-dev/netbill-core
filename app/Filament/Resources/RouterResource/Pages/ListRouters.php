@@ -45,7 +45,7 @@ class ListRouters extends ListRecords
                     $res = app(IsolationService::class)->autoIsolateOverdue();
                     Notification::make()
                         ->title('Proses isolir selesai')
-                        ->body("{$res['isolated']} pelanggan diisolir, {$res['skipped']} dilewati.")
+                        ->body("{$res['isolated']} pelanggan diisolir, {$res['simulated']} disimulasikan (status tidak berubah), {$res['skipped']} dilewati.")
                         ->success()
                         ->send();
                 }),

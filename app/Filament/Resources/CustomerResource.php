@@ -557,9 +557,9 @@ class CustomerResource extends Resource
                             abort_unless(Gate::allows('update', $record), 403);
                             $res = app(\App\Services\MikroTik\IsolationService::class)->isolateCustomer($record, Auth::user());
                             Notification::make()
-                                ->title($res['success'] ? "Pelanggan {$record->name} diisolir" : 'Gagal isolir')
+                                ->title($res['success'] ? (! empty($res['simulated']) ? "Simulasi isolir {$record->name}" : "Pelanggan {$record->name} diisolir") : 'Gagal isolir')
                                 ->body($res['message'])
-                                ->{$res['success'] ? 'success' : 'danger'}()
+                                ->{$res['success'] ? (! empty($res['simulated']) ? 'info' : 'success') : 'danger'}()
                                 ->send();
                         }),
                     Action::make('unisolate')
@@ -574,9 +574,9 @@ class CustomerResource extends Resource
                             abort_unless(Gate::allows('update', $record), 403);
                             $res = app(\App\Services\MikroTik\IsolationService::class)->unisolateCustomer($record, Auth::user());
                             Notification::make()
-                                ->title($res['success'] ? "Isolir {$record->name} dibuka" : 'Gagal buka isolir')
+                                ->title($res['success'] ? (! empty($res['simulated']) ? "Simulasi buka isolir {$record->name}" : "Isolir {$record->name} dibuka") : 'Gagal buka isolir')
                                 ->body($res['message'])
-                                ->{$res['success'] ? 'success' : 'danger'}()
+                                ->{$res['success'] ? (! empty($res['simulated']) ? 'info' : 'success') : 'danger'}()
                                 ->send();
                         }),
                     Action::make('sync_router')
