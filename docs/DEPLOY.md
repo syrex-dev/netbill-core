@@ -131,19 +131,36 @@ sudo chmod +x /var/www/tantricell/scripts/backup-db.sh
 0 2 * * * /var/www/tantricell/scripts/backup-db.sh >> /var/log/tantricell-backup.log 2>&1
 ```
 
-### Prosedur Pemulihan (Restore) Database
+### Prosedur Pemulihan (Restore) Lengkap
 
-1. Hentikan queue worker sementara:
+Jangan pernah memulihkan dump langsung ke database yang sudah berisi data, karena dapat menyebabkan konflik kunci utama dan sisa data lama. Selalu pulihkan ke database kosong baru.
+
+1. Hentikan queue worker dan aktifkan mode perawatan aplikasi:
    ```bash
    sudo supervisorctl stop tantricell-worker:*
+   cd /var/www/tantricell && sudo -u www-data php artisan down
    ```
-2. Pilih file backup di `/var/backups/tantricell/` lalu pulihkan:
+2. Buat database kosong baru untuk uji restore (mis. `tantricell_restore`):
+   ```bash
+   sudo -u postgres createdb -O tantricell tantricell_restore
+   ```
+3. Pulihkan dump SQL ke database kosong tersebut dengan `ON_ERROR_STOP=1` agar langsung berhenti bila ada error:
    ```bash
    gunzip -c /var/backups/tantricell/tantricell-YYYYMMDD-HHMMSS.sql.gz | \
-     sudo -u postgres psql -d tantricell
+     sudo -u postgres psql -v ON_ERROR_STOP=1 -d tantricell_restore
    ```
-3. Jalankan ulang queue worker:
+4. Pulihkan file unggahan (`storage/app/private` dan `storage/app/public`):
    ```bash
+   sudo tar -xzf /var/backups/tantricell/tantricell-YYYYMMDD-HHMMSS-uploads.tar.gz \
+     -C /var/www/tantricell/storage/app
+   sudo chown -R www-data:www-data /var/www/tantricell/storage/app
+   ```
+5. Pastikan nilai `APP_KEY` di `/var/www/tantricell/.env` sama persis dengan file backup `tantricell-YYYYMMDD-HHMMSS-app-key.txt` (wajib agar kolom terenkripsi seperti password router dan password PPPoE tetap dapat didekripsi).
+6. Verifikasi isi database `tantricell_restore` (jumlah tabel dan baris utama cocok). Setelah terverifikasi, tukar database lama dengan `tantricell_restore` (rename `tantricell` menjadi `tantricell_old`, lalu rename `tantricell_restore` menjadi `tantricell`).
+7. Bersihkan cache config, jalankan ulang worker, dan matikan mode perawatan:
+   ```bash
+   cd /var/www/tantricell && sudo -u www-data php artisan config:cache
+   sudo -u www-data php artisan up
    sudo supervisorctl start tantricell-worker:*
    ```
 

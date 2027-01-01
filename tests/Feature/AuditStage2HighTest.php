@@ -382,3 +382,18 @@ test('T9: creating a PPPoE secret saves generated password encrypted on customer
     expect($log)->not->toBeNull()
         ->and($log->message)->not->toContain($generatedPassword);
 });
+
+test('T10: backup script includes DB, uploaded files, and APP_KEY; restore guide targets a clean empty database', function () {
+    $backupScript = file_get_contents(base_path('scripts/backup-db.sh'));
+    $deployDoc = file_get_contents(base_path('docs/DEPLOY.md'));
+
+    expect($backupScript)->toContain('pg_dump')
+        ->and($backupScript)->toContain('storage/app')
+        ->and($backupScript)->toContain('APP_KEY')
+        ->and($backupScript)->toContain('chmod 600');
+
+    expect($deployDoc)->toContain('createdb')
+        ->and($deployDoc)->toContain('storage/app')
+        ->and($deployDoc)->toContain('APP_KEY')
+        ->and($deployDoc)->toContain('ON_ERROR_STOP=1');
+});
