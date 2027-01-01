@@ -4149,12 +4149,12 @@
 .tc-imp-icon-lg { width: 1.45rem; height: 1.45rem; flex-shrink: 0; }
 
 /* Responsive toggle: Table on Desktop (>= 768px), Cards on Mobile (< 768px) */
-.tc-imp-desktop-only { display: none; }
-.tc-imp-mobile-only { display: block; }
+@media (max-width: 767px) {
+    .tc-imp-desktop-only { display: none !important; }
+}
 
 @media (min-width: 768px) {
-    .tc-imp-desktop-only { display: block; }
-    .tc-imp-mobile-only { display: none; }
+    .tc-imp-mobile-only { display: none !important; }
 }
 
 .tc-imp-table-wrap {
@@ -4368,12 +4368,12 @@
 /* ==========================================================================
    Match Secrets Page (.tc-ms-*) — Desktop Table, Mobile Cards & Modal Sheet
    ========================================================================== */
-.tc-desktop-only { display: none; }
-.tc-mobile-only { display: block; }
+@media (max-width: 767px) {
+    .tc-desktop-only { display: none !important; }
+}
 
 @media (min-width: 768px) {
-    .tc-desktop-only { display: block; }
-    .tc-mobile-only { display: none; }
+    .tc-mobile-only { display: none !important; }
 }
 
 .tc-ms-page {
