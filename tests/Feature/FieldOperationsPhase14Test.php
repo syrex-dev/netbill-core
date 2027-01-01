@@ -99,6 +99,22 @@ test('network map renders cleanly with populated ODP, customer, and lead GPS mar
         ->assertSee('ODP-MAP-01')
         ->assertSee('Pelanggan Peta')
         ->assertSee('Lead Peta');
+
+    // Dukungan URL layer satelit kustom dari konfigurasi .env (hanya https://)
+    config()->set('services.map.satellite_tile_url', 'https://tiles.example.test/sat/{z}/{x}/{y}.jpg');
+    config()->set('services.map.satellite_max_native_zoom', 19);
+    $this->actingAs($owner)
+        ->get('/admin/network-map')
+        ->assertSuccessful()
+        ->assertSee('tiles.example.test\/sat');
+
+    // Skema non-HTTPS wajib fallback ke Esri default
+    config()->set('services.map.satellite_tile_url', 'http://insecure.example.test/{z}/{x}/{y}.png');
+    $this->actingAs($owner)
+        ->get('/admin/network-map')
+        ->assertSuccessful()
+        ->assertDontSee('insecure.example.test')
+        ->assertSee('arcgisonline.com');
 });
 
 test('public registration creates lead and field pages enforce role access', function () {

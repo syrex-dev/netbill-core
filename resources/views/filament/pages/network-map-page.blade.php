@@ -5,6 +5,12 @@
         $customerMarkers = $this->customerMarkers;
         $leadMarkers = $this->leadMarkers;
         $areas = $this->areaOptions;
+
+        $defaultSatUrl = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+        $rawSatUrl = trim((string) config('services.map.satellite_tile_url', $defaultSatUrl));
+        $satelliteTileUrl = ($rawSatUrl !== '' && str_starts_with($rawSatUrl, 'https://')) ? $rawSatUrl : $defaultSatUrl;
+        $satelliteAttribution = (string) config('services.map.satellite_attribution', 'Imagery &copy; Esri');
+        $satelliteMaxNativeZoom = max(10, min(21, (int) config('services.map.satellite_max_native_zoom', 17)));
     @endphp
 
     <style>
@@ -441,6 +447,10 @@
                 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
                 <div id="tc-network-map" wire:ignore></div>
 
+                <div id="nmSatHint" hidden style="margin-top:0.55rem;padding:0.45rem 0.75rem;border-radius:0.6rem;border:1px solid rgba(148,163,184,0.3);background:rgba(148,163,184,0.1);font-size:0.76rem;color:#475569;">
+                    Detail satelit gratis saat ini tajam s/d zoom {{ $satelliteMaxNativeZoom }}. Untuk melihat atap rumah lebih tajam, klik tombol <strong>Google Maps</strong> pada popup titik peta, atau atur <code>MAP_SATELLITE_TILE_URL</code> di <code>.env</code>.
+                </div>
+
                 <div id="nmPickerBar" class="tc-nm-picker-bar" hidden>
                     <span id="nmPickerStatus" style="color:#0369a1;font-weight:600;">Mode Ambil Koordinat aktif: klik titik mana saja di peta.</span>
                     <span id="nmPickerValue" class="tc-nm-picker-coords" hidden></span>
@@ -477,16 +487,20 @@
                             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
                         }[ch]));
 
+                        const satTileUrl = @json($satelliteTileUrl);
+                        const satAttribution = @json($satelliteAttribution);
+                        const satMaxNativeZoom = @json($satelliteMaxNativeZoom);
+
                         const map = L.map('tc-network-map', { maxZoom: 20 }).setView([first.lat, first.lng], 15);
                         const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                             maxNativeZoom: 19,
                             maxZoom: 20,
                             attribution: '&copy; OpenStreetMap'
                         });
-                        const satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-                            maxNativeZoom: 17,
+                        const satLayer = L.tileLayer(satTileUrl, {
+                            maxNativeZoom: satMaxNativeZoom,
                             maxZoom: 20,
-                            attribution: 'Imagery &copy; Esri'
+                            attribution: satAttribution
                         });
                         streetLayer.addTo(map);
 
@@ -685,6 +699,7 @@
                                 render(false);
                             });
                         }
+                        const satHint = document.getElementById('nmSatHint');
                         if (satBtn) {
                             satBtn.addEventListener('click', () => {
                                 state.satellite = !state.satellite;
@@ -693,9 +708,11 @@
                                 if (state.satellite) {
                                     map.removeLayer(streetLayer);
                                     satLayer.addTo(map);
+                                    if (satHint && satMaxNativeZoom < 19) satHint.hidden = false;
                                 } else {
                                     map.removeLayer(satLayer);
                                     streetLayer.addTo(map);
+                                    if (satHint) satHint.hidden = true;
                                 }
                             });
                         }

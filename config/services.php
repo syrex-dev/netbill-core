@@ -50,4 +50,10 @@ return [
         'bot_token' => env('TELEGRAM_BOT_TOKEN'),
     ],
 
+    'map' => [
+        'satellite_tile_url' => env('MAP_SATELLITE_TILE_URL') ?: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        'satellite_attribution' => env('MAP_SATELLITE_ATTRIBUTION') ?: 'Imagery &copy; Esri',
+        'satellite_max_native_zoom' => (int) (env('MAP_SATELLITE_MAX_NATIVE_ZOOM') ?: 17),
+    ],
+
 ];
