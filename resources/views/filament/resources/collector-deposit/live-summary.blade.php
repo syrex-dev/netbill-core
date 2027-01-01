@@ -39,11 +39,35 @@
         </div>
 
         {{-- Kartu Sorotan Belum Disetor --}}
-        <div style="padding: 0.9rem 1rem; border-radius: 12px; border: 1px solid {{ $summary['cash_on_hand'] > 0 ? 'var(--tc-warning-border, #fcd34d)' : 'var(--tc-success-border, #86efac)' }}; background: {{ $summary['cash_on_hand'] > 0 ? 'var(--tc-warning-bg, #fffbeb)' : 'var(--tc-success-bg, #f0fdf4)' }};">
-            <div style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: {{ $summary['cash_on_hand'] > 0 ? 'var(--tc-warning-text, #92400e)' : 'var(--tc-success-text, #166534)' }};">
+        @php
+            $dueBorder = $summary['cash_on_hand'] > 0 ? 'var(--tc-warning-border, #fcd34d)' : 'var(--tc-success-border, #86efac)';
+            $dueBg = $summary['cash_on_hand'] > 0 ? 'var(--tc-warning-bg, #fffbeb)' : 'var(--tc-success-bg, #f0fdf4)';
+            $dueColor = $summary['cash_on_hand'] > 0 ? 'var(--tc-warning-text, #92400e)' : 'var(--tc-success-text, #166534)';
+            $afterColor = $afterBalance > 0 ? '#d97706' : ($afterBalance === 0 ? '#16a34a' : '#0284c7');
+        @endphp
+        <div @style([
+            'padding: 0.9rem 1rem',
+            'border-radius: 12px',
+            "border: 1px solid {$dueBorder}",
+            "background: {$dueBg}",
+        ])>
+            <div @style([
+                'font-size: 0.7rem',
+                'font-weight: 700',
+                'text-transform: uppercase',
+                'letter-spacing: 0.03em',
+                "color: {$dueColor}",
+            ])>
                 Belum Disetor Saat Ini
             </div>
-            <div style="margin-top: 0.2rem; font-size: 1.45rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; color: {{ $summary['cash_on_hand'] > 0 ? 'var(--tc-warning-text, #92400e)' : 'var(--tc-success-text, #166534)' }};">
+            <div @style([
+                'margin-top: 0.2rem',
+                'font-size: 1.45rem',
+                'font-weight: 800',
+                'line-height: 1.15',
+                'font-variant-numeric: tabular-nums',
+                "color: {$dueColor}",
+            ])>
                 {{ \App\Support\Money::formatRupiah($summary['cash_on_hand']) }}
             </div>
         </div>
@@ -84,7 +108,7 @@
             </div>
             <div style="display: flex; justify-content: space-between; font-size: 0.84rem; padding-top: 0.35rem; border-top: 1px dashed var(--tc-border-strong, #cbd5e1);">
                 <span style="font-weight: 600; color: var(--tc-text, #0f172a);">Sisa Kas di Kolektor</span>
-                <strong style="font-variant-numeric: tabular-nums; color: {{ $afterBalance > 0 ? '#d97706' : ($afterBalance === 0 ? '#16a34a' : '#0284c7') }};">
+                <strong @style(['font-variant-numeric: tabular-nums', "color: {$afterColor}"])>
                     {{ $afterBalance < 0 ? '+' : '' }}{{ \App\Support\Money::formatRupiah(abs($afterBalance)) }}
                 </strong>
             </div>

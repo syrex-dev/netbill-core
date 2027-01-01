@@ -49,6 +49,7 @@ class CollectorDepositResource extends Resource
 
     public static function canViewAny(): bool
     {
+        /** @var User|null $user */
         $user = Auth::user();
 
         return $user !== null
