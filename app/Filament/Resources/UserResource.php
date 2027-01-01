@@ -122,14 +122,38 @@ class UserResource extends Resource
                                 ->inline(false)
                                 ->disabled(fn (?User $record): bool => $record !== null && $record->id === auth()->id())
                                 ->helperText('Akun nonaktif langsung ditolak masuk ke panel admin.'),
+                            Select::make('commission_type')
+                                ->label('Jenis Komisi Kolektor')
+                                ->options([
+                                    'fixed_per_tx' => 'Nominal Rupiah per Transaksi (Paling Mudah)',
+                                    'fixed_monthly' => 'Nominal Tetap per Bulan (Flat)',
+                                    'percent' => 'Persentase (%) dari Tunai Tertagih',
+                                ])
+                                ->default('fixed_per_tx')
+                                ->live()
+                                ->required(),
+                            TextInput::make('commission_fixed_amount')
+                                ->label(fn (callable $get): string => $get('commission_type') === 'fixed_monthly'
+                                    ? 'Nominal Komisi Flat per Bulan (Rp)'
+                                    : 'Nominal Komisi per Transaksi (Rp)')
+                                ->numeric()
+                                ->integer()
+                                ->minValue(0)
+                                ->default(0)
+                                ->prefix('Rp')
+                                ->visible(fn (callable $get): bool => in_array($get('commission_type') ?? 'fixed_per_tx', ['fixed_per_tx', 'fixed_monthly'], true))
+                                ->helperText(fn (callable $get): string => $get('commission_type') === 'fixed_monthly'
+                                    ? 'Contoh: 100000 = kolektor mendapat Rp 100.000 tetap setiap bulan.'
+                                    : 'Contoh: 5000 = setiap 1 pembayaran tunai yang berhasil ditagih mendapat Rp 5.000.'),
                             TextInput::make('commission_percent')
-                                ->label('Komisi Kolektor (%)')
+                                ->label('Persentase Komisi (%)')
                                 ->numeric()
                                 ->integer()
                                 ->minValue(0)
                                 ->maxValue(50)
                                 ->default(0)
                                 ->suffix('%')
+                                ->visible(fn (callable $get): bool => $get('commission_type') === 'percent')
                                 ->helperText('Persentase komisi dari pembayaran tunai door-to-door yang dicatat.'),
                             Placeholder::make('effective_summary')
                                 ->label('Ringkasan Hak Akses Saat Ini')
@@ -198,7 +222,7 @@ class UserResource extends Resource
                     ->placeholder('-'),
                 TextColumn::make('commission_percent')
                     ->label('Komisi')
-                    ->formatStateUsing(fn (?int $state): string => $state && $state > 0 ? "{$state}%" : '-')
+                    ->formatStateUsing(fn ($state, User $record): string => $record->commissionRateLabel())
                     ->alignCenter()
                     ->sortable()
                     ->toggleable(),

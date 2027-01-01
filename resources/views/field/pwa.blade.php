@@ -2367,8 +2367,8 @@
                             <span class="v" @style(['color: '.($totalDue > 0 ? 'var(--danger)' : 'var(--ok)')])>{{ \App\Support\Money::formatRupiah($totalDue) }}</span>
                         </div>
                         <div class="kv-row">
-                            <span class="k">Estimasi Komisi ({{ (int) $user->commission_percent }}%)</span>
-                            <span class="v">{{ \App\Support\Money::formatRupiah((int) round($monthCashCollected * ((int) $user->commission_percent) / 100)) }}</span>
+                            <span class="k">Estimasi Komisi ({{ $user->commissionRateLabel() }})</span>
+                            <span class="v">{{ \App\Support\Money::formatRupiah($user->calculateCollectorCommission($monthCashCollected, $monthCashCount)) }}</span>
                         </div>
                         <div class="kv-row">
                             <span class="k">Total Tunai Tercatat</span>
@@ -2938,7 +2938,7 @@
                         @if ($canSeeBilling)
                             <div class="kv-row">
                                 <span class="k">Komisi Penagihan</span>
-                                <span class="v">{{ (int) $user->commission_percent }}%</span>
+                                <span class="v">{{ $user->commissionRateLabel() }}</span>
                             </div>
                             <div class="kv-row">
                                 <span class="k">Tunai Bulan Ini</span>

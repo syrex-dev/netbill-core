@@ -31,6 +31,8 @@ class User extends Authenticatable implements FilamentUser
         'password',
         'is_active',
         'commission_percent',
+        'commission_type',
+        'commission_fixed_amount',
     ];
 
     protected $hidden = [
@@ -45,6 +47,7 @@ class User extends Authenticatable implements FilamentUser
             'password' => 'hashed',
             'is_active' => 'boolean',
             'commission_percent' => 'integer',
+            'commission_fixed_amount' => 'integer',
         ];
     }
 
@@ -54,6 +57,34 @@ class User extends Authenticatable implements FilamentUser
             ->logOnly(['name', 'email', 'phone', 'is_active'])
             ->logOnlyDirty()
             ->useLogName('user');
+    }
+
+    public function calculateCollectorCommission(int $collectedAmount, int $txCount): int
+    {
+        $type = (string) ($this->commission_type ?: 'fixed_per_tx');
+
+        if ($type === 'fixed_per_tx') {
+            return max(0, (int) $this->commission_fixed_amount) * max(0, $txCount);
+        }
+
+        if ($type === 'fixed_monthly') {
+            return max(0, (int) $this->commission_fixed_amount);
+        }
+
+        $percent = max(0, min(100, (int) $this->commission_percent));
+
+        return (int) round(max(0, $collectedAmount) * ($percent / 100));
+    }
+
+    public function commissionRateLabel(): string
+    {
+        $type = (string) ($this->commission_type ?: 'fixed_per_tx');
+
+        return match ($type) {
+            'fixed_per_tx' => \App\Support\Money::formatRupiah((int) $this->commission_fixed_amount).' / transaksi',
+            'fixed_monthly' => \App\Support\Money::formatRupiah((int) $this->commission_fixed_amount).' / bulan',
+            default => max(0, min(100, (int) $this->commission_percent)).'%',
+        };
     }
 
     public function assignedAreas(): BelongsToMany
