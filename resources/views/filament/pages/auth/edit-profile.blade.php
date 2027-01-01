@@ -1,4 +1,11 @@
 <x-filament-panels::page>
+    <style>
+        .fi-page .fi-header { display: none !important; }
+        .fi-page-header-main-ctn { gap: 0 !important; row-gap: 0 !important; padding-top: 0 !important; }
+        .fi-main { padding-top: 0.75rem !important; }
+        .fi-page-content { padding-top: 0 !important; }
+    </style>
+
     <div class="tc-profile-layout">
         {{-- Left Column (Desktop) / Top Card (Mobile): Identity & Account Summary --}}
         <aside class="tc-profile-side">
