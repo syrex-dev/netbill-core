@@ -40,7 +40,7 @@
                         <strong>{{ $collectionRate }}%</strong>
                     </div>
                     <div class="tc-mh-bar">
-                        <div class="tc-mh-bar-fill" style="width: {{ $collectionRate }}%;"></div>
+                        <div class="tc-mh-bar-fill" @style(["width: {$collectionRate}%"])></div>
                     </div>
                     <div class="tc-mh-progress-sub">Belum tertagih {{ \App\Support\Money::formatRupiah($outstandingTotal) }}</div>
                 </div>
@@ -227,7 +227,7 @@
                         <span class="tc-exec-rate-num">{{ $collectionRate }}%</span>
                     </div>
                     <div class="tc-exec-bar">
-                        <div class="tc-exec-bar-fill" style="width: {{ $collectionRate }}%;"></div>
+                        <div class="tc-exec-bar-fill" @style(["width: {$collectionRate}%"])></div>
                     </div>
                     <div class="tc-exec-kpi-sub">Belum tertagih: {{ \App\Support\Money::formatRupiah($outstandingTotal) }}</div>
                 </a>

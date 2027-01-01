@@ -16,6 +16,7 @@ use App\Models\Router;
 use App\Models\Setting;
 use App\Models\Ticket;
 use Filament\Widgets\Widget;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 
 class OwnerExecutiveSummaryWidget extends Widget
@@ -30,7 +31,8 @@ class OwnerExecutiveSummaryWidget extends Widget
 
     public static function canView(): bool
     {
-        $user = auth()->user();
+        /** @var \App\Models\User|null $user */
+        $user = Auth::user();
 
         return $user !== null
             && $user->hasAnyRole([UserRole::Owner->value, UserRole::Admin->value]);
@@ -41,7 +43,8 @@ class OwnerExecutiveSummaryWidget extends Widget
      */
     protected function getViewData(): array
     {
-        $user = auth()->user();
+        /** @var \App\Models\User|null $user */
+        $user = Auth::user();
         $monthStart = now()->startOfMonth();
         $monthEnd = now()->endOfMonth();
         $prevStart = now()->subMonthNoOverflow()->startOfMonth();
