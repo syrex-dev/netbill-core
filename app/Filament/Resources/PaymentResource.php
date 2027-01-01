@@ -331,7 +331,7 @@ class PaymentResource extends Resource
                         ->requiresConfirmation()
                         ->modalHeading('Batalkan Pembayaran (Void)')
                         ->modalDescription('Hanya Owner yang dapat membatalkan pembayaran. Alokasi tagihan dan kelebihan bayar akan dikembalikan secara otomatis.')
-                        ->action(function (Payment $record, array $data): void {
+                        ->action(function (Payment $record, array $data, $livewire): void {
                             /** @var User|null $user */
                             $user = Auth::user();
                             try {
@@ -340,6 +340,7 @@ class PaymentResource extends Resource
                                     ->title("Pembayaran {$record->receipt_number} dibatalkan")
                                     ->success()
                                     ->send();
+                                $livewire->redirect(static::getUrl('index'), navigate: true);
                             } catch (Throwable $e) {
                                 Notification::make()
                                     ->title('Gagal membatalkan pembayaran')

@@ -366,7 +366,7 @@ class InvoiceResource extends Resource
                             ->label('Catatan')
                             ->rows(2),
                     ])
-                    ->action(function (Invoice $record, array $data): void {
+                    ->action(function (Invoice $record, array $data, $livewire): void {
                         abort_unless((auth()->user()?->can('view', $record) ?? false)
                             && (auth()->user()?->can('payments.record') || auth()->user()?->can('payments.record_cash')), 403);
                         try {
@@ -383,10 +383,11 @@ class InvoiceResource extends Resource
                             Notification::make()
                                 ->title("Pembayaran tercatat ({$payment->receipt_number})")
                                 ->body($payment->unallocated_amount > 0
-                                    ? 'Kelebihan '.Money::formatRupiah($payment->unallocated_amount).' masuk ke saldo pelanggan.'
+                                    ? 'Kelebihan '.Money::formatRupiah($payment->unallocated_amount).' dicatat sebagai kelebihan bayar.'
                                     : 'Alokasi tagihan telah diperbarui.')
                                 ->success()
                                 ->send();
+                            $livewire->redirect(static::getUrl('index'), navigate: true);
                         } catch (Throwable $e) {
                             Notification::make()
                                 ->title('Gagal mencatat pembayaran')
@@ -449,7 +450,7 @@ class InvoiceResource extends Resource
                                 ->maxLength(500),
                         ])
                         ->requiresConfirmation()
-                        ->action(function (Invoice $record, array $data): void {
+                        ->action(function (Invoice $record, array $data, $livewire): void {
                             abort_unless((auth()->user()?->can('view', $record) ?? false)
                                 && (auth()->user()?->can('payments.record') || auth()->user()?->can('payments.record_cash')), 403);
                             try {
@@ -458,6 +459,7 @@ class InvoiceResource extends Resource
                                     ->title('Tagihan dibatalkan')
                                     ->success()
                                     ->send();
+                                $livewire->redirect(static::getUrl('index'), navigate: true);
                             } catch (Throwable $e) {
                                 Notification::make()
                                     ->title('Gagal membatalkan tagihan')

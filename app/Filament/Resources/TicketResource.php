@@ -224,13 +224,14 @@ class TicketResource extends Resource
                                 ->label('Catatan Penyelesaian')
                                 ->required(),
                         ])
-                        ->action(function (Ticket $record, array $data): void {
+                        ->action(function (Ticket $record, array $data, $livewire): void {
                             $record->update([
                                 'status' => TicketStatus::Resolved,
                                 'resolution_note' => $data['resolution_note'],
                                 'resolved_at' => now(),
                             ]);
                             Notification::make()->title("Tiket {$record->code} selesai")->success()->send();
+                            $livewire->redirect(static::getUrl('index'), navigate: true);
                         }),
                     Action::make('close')
                         ->label('Tutup')
@@ -238,12 +239,13 @@ class TicketResource extends Resource
                         ->color('gray')
                         ->visible(fn (Ticket $record): bool => $record->status === TicketStatus::Resolved)
                         ->requiresConfirmation()
-                        ->action(function (Ticket $record): void {
+                        ->action(function (Ticket $record, $livewire): void {
                             $record->update([
                                 'status' => TicketStatus::Closed,
                                 'closed_at' => now(),
                             ]);
                             Notification::make()->title("Tiket {$record->code} ditutup")->success()->send();
+                            $livewire->redirect(static::getUrl('index'), navigate: true);
                         }),
                 ])->tooltip('Aksi Lainnya'),
             ]);

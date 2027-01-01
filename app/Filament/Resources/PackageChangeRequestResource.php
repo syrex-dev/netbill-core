@@ -95,7 +95,7 @@ class PackageChangeRequestResource extends Resource
                     ->requiresConfirmation()
                     ->authorize(fn (): bool => static::canViewAny())
                     ->visible(fn (PackageChangeRequest $record): bool => $record->status === 'pending')
-                    ->action(function (PackageChangeRequest $record): void {
+                    ->action(function (PackageChangeRequest $record, $livewire): void {
                         abort_unless(static::canViewAny(), 403);
                         if ($record->status !== 'pending' || ! $record->customer) {
                             return;
@@ -120,6 +120,7 @@ class PackageChangeRequestResource extends Resource
                             ->body('Paket pelanggan diperbarui dan sinkronisasi profil router diantrekan bila terhubung.')
                             ->success()
                             ->send();
+                        $livewire->redirect(static::getUrl('index'), navigate: true);
                     }),
                 Action::make('reject')
                     ->label('Tolak')
@@ -130,7 +131,7 @@ class PackageChangeRequestResource extends Resource
                     ->form([
                         Textarea::make('rejection_reason')->label('Alasan Penolakan')->required()->maxLength(500),
                     ])
-                    ->action(function (PackageChangeRequest $record, array $data): void {
+                    ->action(function (PackageChangeRequest $record, array $data, $livewire): void {
                         abort_unless(static::canViewAny(), 403);
                         if ($record->status !== 'pending') {
                             return;
@@ -144,6 +145,7 @@ class PackageChangeRequestResource extends Resource
                         ]);
 
                         Notification::make()->title('Ajuan ganti paket ditolak')->warning()->send();
+                        $livewire->redirect(static::getUrl('index'), navigate: true);
                     }),
             ]);
     }

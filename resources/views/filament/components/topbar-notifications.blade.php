@@ -6,6 +6,9 @@
 
     if ($isStaff) {
         $pendingTransfers = (int) \App\Models\PaymentConfirmation::query()->where('status', 'pending')->count();
+        $pendingDeposits = (int) \App\Models\CollectorDeposit::query()
+            ->where('status', \App\Enums\CollectorDepositStatus::Pending->value)
+            ->count();
         $activeTickets = (int) \App\Models\Ticket::query()
             ->whereIn('status', [\App\Enums\TicketStatus::Open->value, \App\Enums\TicketStatus::InProgress->value])
             ->count();
@@ -24,8 +27,17 @@
             }
         });
 
-        $badgeTotal = $pendingTransfers + $activeTickets + $newLeads + $pendingPkg;
+        $badgeTotal = $pendingTransfers + $pendingDeposits + $activeTickets + $newLeads + $pendingPkg;
 
+        if ($pendingDeposits > 0) {
+            $notifItems[] = [
+                'title' => "{$pendingDeposits} Setoran Kolektor",
+                'sub' => 'Menunggu konfirmasi terima setoran',
+                'url' => '/admin/collector-deposits',
+                'tone' => 'warn',
+                'count' => $pendingDeposits,
+            ];
+        }
         if ($pendingTransfers > 0) {
             $notifItems[] = [
                 'title' => "{$pendingTransfers} Konfirmasi Transfer",

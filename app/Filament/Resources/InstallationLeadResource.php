@@ -174,7 +174,7 @@ class InstallationLeadResource extends Resource
                             ->rows(2)
                             ->default(fn (InstallationLead $record) => $record->notes),
                     ])
-                    ->action(function (InstallationLead $record, array $data): void {
+                    ->action(function (InstallationLead $record, array $data, $livewire): void {
                         $record->update([
                             'status' => 'scheduled',
                             'scheduled_at' => $data['scheduled_at'],
@@ -182,6 +182,7 @@ class InstallationLeadResource extends Resource
                             'notes' => $data['notes'] ?? $record->notes,
                         ]);
                         Notification::make()->title("Jadwal pemasangan {$record->name} disimpan")->success()->send();
+                        $livewire->redirect(static::getUrl('index'), navigate: true);
                     }),
 
                 ActionGroup::make([
@@ -231,7 +232,7 @@ class InstallationLeadResource extends Resource
                                 ->label('Username PPPoE (Opsional)')
                                 ->maxLength(100),
                         ])
-                        ->action(function (InstallationLead $record, array $data): void {
+                        ->action(function (InstallationLead $record, array $data, $livewire): void {
                             /** @var User|null $user */
                             $user = Auth::user();
                             abort_unless($user?->hasAnyRole([UserRole::Owner->value, UserRole::Admin->value]) ?? false, 403);
@@ -262,6 +263,7 @@ class InstallationLeadResource extends Resource
                                 ->title("{$customer->name} berhasil menjadi pelanggan ({$customer->code})")
                                 ->success()
                                 ->send();
+                            $livewire->redirect(static::getUrl('index'), navigate: true);
                         }),
 
                     Action::make('view_customer')
@@ -300,9 +302,10 @@ class InstallationLeadResource extends Resource
                             return in_array($record->status, ['new', 'scheduled'], true)
                                 && ($user?->hasAnyRole([UserRole::Owner->value, UserRole::Admin->value]) ?? false);
                         })
-                        ->action(function (InstallationLead $record): void {
+                        ->action(function (InstallationLead $record, $livewire): void {
                             $record->update(['status' => 'cancelled']);
                             Notification::make()->title("Pendaftaran {$record->name} dibatalkan")->warning()->send();
+                            $livewire->redirect(static::getUrl('index'), navigate: true);
                         }),
                 ])->tooltip('Aksi Lainnya'),
             ])

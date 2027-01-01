@@ -108,7 +108,7 @@ class PaymentConfirmationResource extends Resource
                     ->requiresConfirmation()
                     ->authorize(fn (): bool => static::canViewAny())
                     ->visible(fn (PaymentConfirmation $record): bool => $record->status === 'pending')
-                    ->action(function (PaymentConfirmation $record): void {
+                    ->action(function (PaymentConfirmation $record, $livewire): void {
                         abort_unless(static::canViewAny(), 403);
                         try {
                             $payment = app(PaymentConfirmationService::class)->approve($record, auth()->user());
@@ -117,6 +117,7 @@ class PaymentConfirmationResource extends Resource
                                 ->body('Pembayaran dicatat, tagihan dialokasikan, dan buka isolir diantrekan bila perlu.')
                                 ->success()
                                 ->send();
+                            $livewire->redirect(static::getUrl('index'), navigate: true);
                         } catch (Throwable $e) {
                             Notification::make()->title('Gagal menyetujui')->body($e->getMessage())->danger()->send();
                         }
@@ -130,11 +131,12 @@ class PaymentConfirmationResource extends Resource
                     ->form([
                         Textarea::make('rejection_reason')->label('Alasan Penolakan')->required()->maxLength(500),
                     ])
-                    ->action(function (PaymentConfirmation $record, array $data): void {
+                    ->action(function (PaymentConfirmation $record, array $data, $livewire): void {
                         abort_unless(static::canViewAny(), 403);
                         try {
                             app(PaymentConfirmationService::class)->reject($record, auth()->user(), (string) $data['rejection_reason']);
                             Notification::make()->title('Konfirmasi transfer ditolak')->warning()->send();
+                            $livewire->redirect(static::getUrl('index'), navigate: true);
                         } catch (Throwable $e) {
                             Notification::make()->title('Gagal menolak')->body($e->getMessage())->danger()->send();
                         }
