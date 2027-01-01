@@ -611,8 +611,10 @@
     justify-content: center !important;
 }
 
-.fi-page .fi-section .overflow-x-auto > table:not(.fi-ta-table) {
-    min-width: 560px;
+@media (min-width: 768px) {
+    .fi-page .fi-section .overflow-x-auto > table:not(.fi-ta-table) {
+        min-width: 560px;
+    }
 }
 
 .fi-page .fi-wi-stats-overview-stat {
@@ -1566,13 +1568,52 @@
         padding: 0.4rem 0.72rem !important;
         font-size: 0.78rem !important;
     }
-    /* Tighter Filament tables on mobile with smooth swipe */
+    /* Tighter Filament table toolbar on mobile: full search width, badge safely inside border */
     .fi-ta-header-toolbar {
-        padding: 0.55rem 0.7rem !important;
-        gap: 0.45rem !important;
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 0.5rem !important;
+        padding: 0.6rem 0.85rem 0.55rem 0.7rem !important;
+        margin: 0 !important;
+        overflow: visible !important;
+    }
+    .fi-ta-header-toolbar > div:empty,
+    .fi-ta-header-toolbar > .fi-ta-actions:empty {
+        display: none !important;
+    }
+    .fi-ta-header-toolbar .fi-ta-search-field {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+    }
+    .fi-ta-header-toolbar > div:last-child {
+        display: flex !important;
+        align-items: center !important;
+        gap: 0.5rem !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        margin-left: 0 !important;
+    }
+    .fi-ta-filters-trigger-action-ctn,
+    .fi-ta-col-manager-dropdown {
+        flex-shrink: 0 !important;
     }
     .fi-ta-header-ctn:empty {
         display: none !important;
+    }
+    /* Custom report tables fit naturally on mobile without forced 560px width */
+    .fi-page .fi-section .overflow-x-auto > table:not(.fi-ta-table) {
+        min-width: 0 !important;
+        width: 100% !important;
+    }
+    .fi-page .fi-section table:not(.fi-ta-table) th,
+    .fi-page .fi-section table:not(.fi-ta-table) td {
+        padding: 0.55rem 0.6rem !important;
+        font-size: 0.78rem !important;
     }
     .fi-ta-content-ctn,
     .fi-ta-content {
