@@ -110,6 +110,13 @@ class OwnerExecutiveSummaryWidget extends Widget
         $routerCount = Router::query()->where('is_active', true)->count();
         $routerOnline = Router::query()->where('is_active', true)->where('last_status', 'online')->count();
 
+        $mobileNavGroups = $this->buildMobileNavGroups(
+            pendingTransfers: $pendingTransfers,
+            activeTickets: $activeTickets,
+            newLeads: $newLeads,
+            pendingPackageChanges: $pendingPackageChanges,
+        );
+
         return [
             'userName' => $user?->name ?? 'Pemilik',
             'roleLabel' => $user?->hasRole(UserRole::Owner->value) ? 'Owner' : 'Admin',
@@ -134,6 +141,85 @@ class OwnerExecutiveSummaryWidget extends Widget
             'canReports' => $user?->can('reports.finance') ?? false,
             'canSettings' => $user?->can('settings.manage') ?? false,
             'canRouters' => $user?->can('routers.manage') ?? false,
+            'mobileNavGroups' => $mobileNavGroups,
         ];
+    }
+
+    /**
+     * Susun menu mobile berbasis grup sidebar Filament aktif (otomatis mengikuti RBAC dinamis).
+     *
+     * @return array<int, array{key: string, label: string, short_label: string, tone: string, badge: int, items: array<int, array{label: string, url: string, badge: ?string}>}>
+     */
+    protected function buildMobileNavGroups(
+        int $pendingTransfers,
+        int $activeTickets,
+        int $newLeads,
+        int $pendingPackageChanges,
+    ): array {
+        $panel = filament()->getCurrentPanel();
+        if (! $panel) {
+            return [];
+        }
+
+        $shortLabels = [
+            'Tagihan & Pembayaran' => 'Tagihan',
+            'Hotspot & Voucher' => 'Hotspot',
+            'Keuangan & Laporan' => 'Keuangan',
+            'Master Data' => 'Master',
+        ];
+        $toneMap = [
+            'Pelanggan' => 'blue',
+            'Tagihan & Pembayaran' => 'teal',
+            'WhatsApp' => 'green',
+            'Operasional' => 'amber',
+            'Hotspot & Voucher' => 'indigo',
+            'Keuangan & Laporan' => 'sky',
+            'Master Data' => 'slate',
+            'Pengaturan' => 'rose',
+        ];
+
+        $groups = [];
+        foreach ($panel->getNavigation() as $group) {
+            $groupLabel = trim((string) ($group->getLabel() ?? ''));
+            if ($groupLabel === '') {
+                continue;
+            }
+
+            $items = [];
+            foreach ($group->getItems() as $item) {
+                $url = $item->getUrl();
+                if (! $url) {
+                    continue;
+                }
+                $itemBadge = $item->getBadge();
+                $items[] = [
+                    'label' => (string) $item->getLabel(),
+                    'url' => (string) $url,
+                    'badge' => $itemBadge !== null && $itemBadge !== '' ? (string) $itemBadge : null,
+                ];
+            }
+
+            if ($items === []) {
+                continue;
+            }
+
+            $groupBadge = match ($groupLabel) {
+                'Pelanggan' => $newLeads + $pendingPackageChanges,
+                'Tagihan & Pembayaran' => $pendingTransfers,
+                'Operasional' => $activeTickets,
+                default => 0,
+            };
+
+            $groups[] = [
+                'key' => \Illuminate\Support\Str::slug($groupLabel),
+                'label' => $groupLabel,
+                'short_label' => $shortLabels[$groupLabel] ?? $groupLabel,
+                'tone' => $toneMap[$groupLabel] ?? 'slate',
+                'badge' => $groupBadge,
+                'items' => $items,
+            ];
+        }
+
+        return $groups;
     }
 }

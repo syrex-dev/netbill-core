@@ -127,11 +127,12 @@ test('owner dashboard renders executive summary, profit loss, action center, and
         ->assertSee('Tunggakan Terbesar')
         ->assertSee('Pak Menunggak')
         ->assertSee('class="tc-mab-badge"', false)
-        ->assertSee('class="tc-mobile-qa-grid"', false)
-        ->assertSee('tc-desktop-only-card')
-        ->assertSee('Verifikasi bukti')
-        ->assertSee('Gangguan aktif')
-        ->assertSee('/admin/whatsapp-connection')
+        ->assertSee('class="tc-mob-hub"', false)
+        ->assertSee('tc-hub-sheet', false)
+        ->assertSee('Operasional')
+        ->assertSee('Keuangan')
+        ->assertSee('Pengaturan')
+        ->assertSee('Lapangan')
         ->assertSee('/admin/reports');
 });
 
