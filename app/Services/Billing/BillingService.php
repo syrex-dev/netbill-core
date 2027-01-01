@@ -62,12 +62,16 @@ class BillingService
         $today = $asOf ? CarbonImmutable::instance($asOf)->startOfDay() : CarbonImmutable::today();
         $daysBefore = (int) Setting::getValue('billing.issue_days_before_due', 7);
         $targetEnd = $today->addDays(max(0, $daysBefore));
+        // Jendela susulan (catch-up) default 14 hari ke belakang agar tagihan tidak terlewat bila scheduler sempat mati melewati jatuh tempo
+        $catchupDays = max(0, (int) Setting::getValue('billing.catchup_days', 14));
+        $lookbackStart = $today->subDays($catchupDays)->startOfDay();
 
-        // Kumpulkan kandidat periode yang mungkin jatuh dalam rentang [today, targetEnd]
         $periods = collect([
+            $lookbackStart->format('Y-m'),
+            $today->subMonthNoOverflow()->format('Y-m'),
             $today->format('Y-m'),
             $targetEnd->format('Y-m'),
-        ])->unique()->values()->all();
+        ])->unique()->sort()->values()->all();
 
         $created = 0;
         $skipped = 0;
@@ -75,7 +79,7 @@ class BillingService
         Customer::query()
             ->with('package')
             ->whereIn('status', [CustomerStatus::Active->value, CustomerStatus::Isolated->value])
-            ->chunkById(200, function ($customers) use ($today, $targetEnd, $periods, &$created, &$skipped): void {
+            ->chunkById(200, function ($customers) use ($lookbackStart, $targetEnd, $periods, &$created, &$skipped): void {
                 foreach ($customers as $customer) {
                     if (! $customer->package) {
                         $skipped++;
@@ -83,10 +87,18 @@ class BillingService
                         continue;
                     }
 
+                    $installedAt = $customer->installed_at
+                        ? CarbonImmutable::instance($customer->installed_at)->startOfDay()
+                        : null;
+
                     foreach ($periods as $period) {
                         $dueDate = $this->resolveDueDate((int) $customer->due_day, $period);
 
-                        if ($dueDate->lt($today) || $dueDate->gt($targetEnd)) {
+                        if ($dueDate->lt($lookbackStart) || $dueDate->gt($targetEnd)) {
+                            continue;
+                        }
+
+                        if ($installedAt !== null && $dueDate->lt($installedAt)) {
                             continue;
                         }
 
@@ -117,7 +129,7 @@ class BillingService
         return [
             'created' => $created,
             'skipped' => $skipped,
-            'period_window' => "{$today->toDateString()} s/d {$targetEnd->toDateString()}",
+            'period_window' => "{$lookbackStart->toDateString()} s/d {$targetEnd->toDateString()}",
         ];
     }
 

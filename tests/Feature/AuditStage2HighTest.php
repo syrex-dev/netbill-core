@@ -148,3 +148,55 @@ test('T2: simulation mode logs simulated command without marking customer isolat
         ->and($customer->fresh()->status)->toBe(CustomerStatus::Active)
         ->and(Message::query()->where('customer_id', $customer->id)->where('type', MessageType::Isolated->value)->exists())->toBeFalse();
 });
+
+test('T4: generateMonthlyInvoices catches up missed due dates when scheduler was down past due date', function () {
+    $pkg = Package::factory()->create(['price' => 175000]);
+
+    // Pelanggan dipasang sejak Oktober, jatuh tempo tgl 5
+    $customer = Customer::factory()->create([
+        'package_id' => $pkg->id,
+        'due_day' => 5,
+        'installed_at' => '2026-10-01',
+        'status' => CustomerStatus::Active,
+    ]);
+
+    // Scheduler baru hidup tgl 8 Desember (lewat jatuh tempo 5 Desember)
+    $billing = app(BillingService::class);
+    $res = $billing->generateMonthlyInvoices(CarbonImmutable::parse('2026-12-08'));
+
+    expect($res['created'])->toBeGreaterThanOrEqual(1)
+        ->and(\App\Models\Invoice::query()
+            ->where('customer_id', $customer->id)
+            ->where('period', '2026-12')
+            ->exists())->toBeTrue();
+
+    // Kasus lintas bulan: pelanggan dipasang Oktober, JT tgl 30, scheduler hidup 2 Desember
+    $crossMonthCustomer = Customer::factory()->create([
+        'package_id' => $pkg->id,
+        'due_day' => 30,
+        'installed_at' => '2026-10-01',
+        'status' => CustomerStatus::Active,
+    ]);
+
+    $billing->generateMonthlyInvoices(CarbonImmutable::parse('2026-12-02'));
+
+    expect(\App\Models\Invoice::query()
+        ->where('customer_id', $crossMonthCustomer->id)
+        ->where('period', '2026-11')
+        ->exists())->toBeTrue();
+
+    // Pelanggan baru dipasang 2026-12-06 tidak boleh ditagih retroaktif untuk tgl 5 Desember
+    $newCustomer = Customer::factory()->create([
+        'package_id' => $pkg->id,
+        'due_day' => 5,
+        'installed_at' => '2026-12-06',
+        'status' => CustomerStatus::Active,
+    ]);
+
+    $billing->generateMonthlyInvoices(CarbonImmutable::parse('2026-12-08'));
+
+    expect(\App\Models\Invoice::query()
+        ->where('customer_id', $newCustomer->id)
+        ->where('period', '2026-12')
+        ->exists())->toBeFalse();
+});
