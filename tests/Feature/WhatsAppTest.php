@@ -22,6 +22,7 @@ use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\SettingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
@@ -198,4 +199,28 @@ test('whatsapp pages enforce role permissions', function () {
     $this->actingAs($collector)->get('/admin/messages')->assertSuccessful();
 
     $this->actingAs($tech)->get('/admin/messages')->assertForbidden();
+});
+
+test('whatsapp connection page supports QR scan flow, Baileys NOWEB label, presets, and test send', function () {
+    $owner = waUser(UserRole::Owner);
+
+    Livewire::actingAs($owner)
+        ->test(\App\Filament\Pages\WhatsAppConnection::class)
+        ->assertSee('Terhubung')
+        ->assertSee('+62 811-0000-0000')
+        ->assertSee('NOWEB (Baileys)')
+        ->assertSee('Scan Perangkat Tertaut')
+        ->call('disconnect')
+        ->assertSee('Menunggu Scan QR')
+        ->assertSee('Tautkan Perangkat')
+        ->assertSee('Memantau otomatis tiap 8 detik')
+        ->call('connect')
+        ->assertSee('Terhubung')
+        ->call('applyPreset', 'tagihan')
+        ->assertSee('Pengingat tagihan WiFi TantriCell')
+        ->set('testPhone', '081234567890')
+        ->call('sendTestMessage');
+
+    expect($this->fakeGateway->sentMessages)->toHaveCount(1)
+        ->and($this->fakeGateway->sentMessages[0]['phone'])->toBe('6281234567890');
 });

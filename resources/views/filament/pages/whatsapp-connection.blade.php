@@ -1,105 +1,255 @@
 <x-filament-panels::page>
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {{-- Status & Kontrol Sesi --}}
-        <x-filament::section>
-            <x-slot name="heading">
-                Status Koneksi WhatsApp
-            </x-slot>
-            <x-slot name="description">
-                Driver aktif: <strong>{{ strtoupper(config('services.waha.driver', 'waha')) }}</strong> · Session: <code>{{ config('services.waha.session', 'default') }}</code>
-            </x-slot>
+    @php
+        $meta = $this->statusMeta;
+        $driver = strtolower((string) config('services.waha.driver', 'waha'));
+        $isFake = $driver === 'fake';
+        $engine = strtoupper((string) config('services.waha.engine', 'NOWEB'));
+        $session = (string) config('services.waha.session', 'default');
+        $webhookConfigured = trim((string) config('services.waha.webhook_url', '')) !== ''
+            && trim((string) config('services.waha.webhook_secret', '')) !== '';
+        $shouldPoll = ! $connection['connected'] && in_array(strtoupper((string) $connection['status']), ['SCAN_QR_CODE', 'STARTING'], true);
+        $accountName = $connection['name'] ?: 'WhatsApp Bisnis';
+        $initials = collect(explode(' ', trim($accountName)))
+            ->filter()
+            ->take(2)
+            ->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))
+            ->implode('') ?: 'WA';
+    @endphp
 
-            <div class="space-y-4">
-                <div class="flex items-center justify-between rounded-lg border border-gray-200 p-4 dark:border-gray-700">
-                    <div>
-                        <div class="text-xs uppercase tracking-wide text-gray-500">Status Sesi</div>
-                        <div class="mt-1 text-lg font-bold text-gray-900 dark:text-gray-100">
-                            {{ $connection['status'] }}
+    <div class="tc-wa-page" @if ($shouldPoll) wire:poll.8s="refreshStatus" @endif>
+        <div class="tc-wa-grid">
+            {{-- Kolom Kiri: Status, Aksi & Scan QR Perangkat Tertaut --}}
+            <div class="tc-wa-col">
+                <section class="tc-wa-card">
+                    <div class="tc-wa-card-head">
+                        <div>
+                            <h2 class="tc-wa-title">Status Koneksi</h2>
+                            <p class="tc-wa-subtitle">{{ $meta['summary'] }}</p>
                         </div>
-                        @if ($connection['connected'] && $connection['phone'])
-                            <div class="text-sm text-gray-600 dark:text-gray-300">
-                                {{ $connection['name'] ?? 'WhatsApp' }} · {{ $connection['phone'] }}
+                        <span class="tc-wa-pill tc-wa-pill--{{ $meta['tone'] }}">
+                            <span class="tc-wa-dot tc-wa-dot--{{ $meta['tone'] }}"></span>
+                            {{ $meta['label'] }}
+                        </span>
+                    </div>
+
+                    <div class="tc-wa-account">
+                        <div class="tc-wa-avatar {{ $connection['connected'] ? 'is-online' : '' }}">
+                            {{ $connection['connected'] ? $initials : 'WA' }}
+                        </div>
+                        <div class="tc-wa-account-info">
+                            <div class="tc-wa-account-name">
+                                {{ $connection['connected'] ? $accountName : 'Belum ada perangkat tertaut' }}
                             </div>
+                            <div class="tc-wa-account-sub">
+                                @if ($connection['connected'] && $this->formattedPhone)
+                                    <span class="tc-wa-mono">{{ $this->formattedPhone }}</span>
+                                    <span class="tc-wa-sep">·</span>
+                                @endif
+                                <span>Kode sesi: <span class="tc-wa-mono">{{ $connection['status'] }}</span></span>
+                            </div>
+                        </div>
+                        <span class="tc-wa-engine-chip">
+                            {{ $this->engineLabel }}
+                        </span>
+                    </div>
+
+                    @if ($connection['error'])
+                        <div class="tc-wa-alert tc-wa-alert--danger">
+                            <div class="tc-wa-alert-title">Layanan WhatsApp (WAHA) belum terjangkau</div>
+                            <p class="tc-wa-alert-text">
+                                Pastikan container WAHA berjalan (<code>docker compose -f docker-compose.waha.yml up -d</code>) atau aktifkan mode simulasi (<code>WAHA_DRIVER=fake</code>) di <code>.env</code> untuk pengujian offline.
+                            </p>
+                            <details class="tc-wa-details">
+                                <summary>Lihat detail teknis</summary>
+                                <pre>{{ $connection['error'] }}</pre>
+                            </details>
+                        </div>
+                    @endif
+
+                    <div class="tc-wa-actions">
+                        @if ($connection['connected'])
+                            <button type="button" wire:click="connect" wire:loading.attr="disabled" class="tc-wa-btn tc-wa-btn--primary">
+                                <x-filament::icon icon="heroicon-o-arrow-path" class="tc-wa-icon" />
+                                <span>Mulai Ulang Sesi</span>
+                            </button>
+                            <button type="button" wire:click="refreshStatus" wire:loading.attr="disabled" class="tc-wa-btn tc-wa-btn--secondary">
+                                <x-filament::icon icon="heroicon-o-signal" class="tc-wa-icon" />
+                                <span>Cek Status</span>
+                            </button>
+                            <button
+                                type="button"
+                                wire:click="disconnect"
+                                wire:loading.attr="disabled"
+                                wire:confirm="Putuskan sesi WhatsApp ini? Setelah diputuskan, Anda perlu memindai QR Code kembali melalui menu Perangkat Tertaut."
+                                class="tc-wa-btn tc-wa-btn--danger"
+                            >
+                                <x-filament::icon icon="heroicon-o-power" class="tc-wa-icon" />
+                                <span>{{ $isFake ? 'Putuskan (Tes QR)' : 'Putuskan Sesi' }}</span>
+                            </button>
+                        @else
+                            <button type="button" wire:click="connect" wire:loading.attr="disabled" class="tc-wa-btn tc-wa-btn--primary">
+                                <x-filament::icon icon="heroicon-o-qr-code" class="tc-wa-icon" />
+                                <span>{{ $isFake ? 'Sambungkan Simulasi' : 'Mulai Sesi & Buat QR' }}</span>
+                            </button>
+                            <button type="button" wire:click="refreshStatus" wire:loading.attr="disabled" class="tc-wa-btn tc-wa-btn--secondary">
+                                <x-filament::icon icon="heroicon-o-arrow-path" class="tc-wa-icon" />
+                                <span>Perbarui QR</span>
+                            </button>
                         @endif
                     </div>
-                    <x-filament::badge :color="$connection['connected'] ? 'success' : 'warning'">
-                        {{ $connection['connected'] ? 'Terhubung' : 'Belum Terhubung' }}
-                    </x-filament::badge>
-                </div>
 
-                @if ($connection['error'])
-                    <div class="rounded-lg border border-danger-200 bg-danger-50 p-3 text-sm text-danger-700">
-                        <div class="font-semibold">Layanan WhatsApp (WAHA) belum terjangkau</div>
-                        <div class="mt-1 text-xs">Pastikan container WAHA aktif di WSL Ubuntu, atau aktifkan mode simulasi (<code>WAHA_DRIVER=fake</code>) di <code>.env</code> untuk pengujian offline.</div>
-                        <details class="mt-2 text-xs">
-                            <summary class="cursor-pointer font-medium">Lihat detail teknis</summary>
-                            <div class="mt-1 font-mono">{{ $connection['error'] }}</div>
-                        </details>
+                    <div class="tc-wa-foot-note">
+                        <span>Terakhir dicek: <strong class="tc-wa-mono">{{ $lastCheckedAt ?: now()->format('H:i:s') }}</strong> WIB</span>
+                        @if ($shouldPoll)
+                            <span class="tc-wa-live">Memantau otomatis tiap 8 detik</span>
+                        @endif
                     </div>
-                @endif
+                </section>
 
-                <div class="flex flex-wrap gap-2">
-                    <x-filament::button wire:click="refreshStatus" color="gray" icon="heroicon-o-arrow-path">
-                        Perbarui Status
-                    </x-filament::button>
-                    <x-filament::button wire:click="connect" color="primary" icon="heroicon-o-link">
-                        Sambungkan / Mulai Ulang
-                    </x-filament::button>
-                    <x-filament::button wire:click="disconnect" color="danger" icon="heroicon-o-power">
-                        Putuskan Sesi
-                    </x-filament::button>
-                </div>
+                {{-- Area Scan QR / Panduan Perangkat Tertaut --}}
+                <section class="tc-wa-card">
+                    <div class="tc-wa-card-head">
+                        <div>
+                            <h2 class="tc-wa-title">Scan Perangkat Tertaut (QR Code)</h2>
+                            <p class="tc-wa-subtitle">
+                                Menggunakan gateway WAHA dengan engine <strong>{{ $isFake ? 'NOWEB (Baileys) — Mode Simulasi' : ($engine === 'NOWEB' ? 'NOWEB (Baileys)' : $engine) }}</strong>
+                            </p>
+                        </div>
+                    </div>
 
-                @if ($qrDataUri)
-                    <div class="rounded-lg border border-dashed border-gray-300 bg-white p-4 text-center dark:border-gray-600">
-                        <p class="mb-3 text-sm font-medium text-gray-700">
-                            Scan QR ini menggunakan aplikasi WhatsApp → Perangkat Tertaut
-                        </p>
-                        <img src="{{ $qrDataUri }}" alt="QR Code WhatsApp" class="mx-auto h-52 w-52 rounded border" />
-                    </div>
-                @elseif (! $connection['connected'])
-                    <div class="rounded-lg bg-gray-50 p-4 text-sm text-gray-600 dark:bg-gray-800/60 dark:text-gray-300">
-                        QR code belum tersedia. Pastikan container WAHA berjalan di WSL Ubuntu (<code>docker compose -f docker-compose.waha.yml up -d</code>) lalu klik <strong>Sambungkan / Mulai Ulang</strong>.
-                    </div>
-                @endif
+                    @if ($qrDataUri)
+                        <div class="tc-wa-qr-wrap">
+                            <div class="tc-wa-qr-frame">
+                                <img src="{{ $qrDataUri }}" alt="QR Code WhatsApp" class="tc-wa-qr-img" />
+                            </div>
+                            <div class="tc-wa-steps">
+                                <div class="tc-wa-steps-title">Cara menautkan WhatsApp:</div>
+                                <ol>
+                                    <li>Buka aplikasi <strong>WhatsApp</strong> di ponsel Anda.</li>
+                                    <li>Pilih menu <strong>⋮ / Pengaturan</strong> → <strong>Perangkat Tertaut</strong>.</li>
+                                    <li>Ketuk <strong>Tautkan Perangkat</strong> lalu arahkan kamera ke QR ini.</li>
+                                    <li>Tunggu beberapa detik hingga status berubah menjadi <strong>Terhubung</strong>.</li>
+                                </ol>
+                                @if ($isFake)
+                                    <p class="tc-wa-hint">
+                                        Anda sedang berada di <strong>Mode Simulasi</strong>. QR di atas hanya contoh tampilan. Klik <strong>Sambungkan Simulasi</strong> untuk kembali ke status terhubung.
+                                    </p>
+                                @endif
+                            </div>
+                        </div>
+                    @elseif ($connection['connected'])
+                        <div class="tc-wa-connected-box">
+                            <div class="tc-wa-connected-icon">
+                                <x-filament::icon icon="heroicon-o-check-circle" class="tc-wa-icon-lg" />
+                            </div>
+                            <div>
+                                <div class="tc-wa-connected-title">Perangkat sudah tertaut</div>
+                                <p class="tc-wa-connected-text">
+                                    QR Code tidak diperlukan selama sesi aktif. Jika ingin mengganti nomor atau mencoba alur scan ulang, klik <strong>{{ $isFake ? 'Putuskan (Tes QR)' : 'Putuskan Sesi' }}</strong> di atas.
+                                </p>
+                            </div>
+                        </div>
+                    @else
+                        <div class="tc-wa-empty-qr">
+                            <x-filament::icon icon="heroicon-o-qr-code" class="tc-wa-empty-icon" />
+                            <div class="tc-wa-empty-title">QR Code belum tersedia</div>
+                            <p class="tc-wa-empty-text">
+                                Klik <strong>Mulai Sesi &amp; Buat QR</strong> lalu tunggu beberapa detik. Pastikan container WAHA berjalan dengan engine <code>NOWEB</code> (Baileys) agar hemat memori di VPS.
+                            </p>
+                        </div>
+                    @endif
+                </section>
             </div>
-        </x-filament::section>
 
-        {{-- Pesan Uji --}}
-        <x-filament::section>
-            <x-slot name="heading">
-                Kirim Pesan Uji
-            </x-slot>
-            <x-slot name="description">
-                Pastikan koneksi bekerja sebelum mengaktifkan pengiriman otomatis atau massal.
-            </x-slot>
+            {{-- Kolom Kanan: Kirim Pesan Uji --}}
+            <div class="tc-wa-col">
+                <section class="tc-wa-card">
+                    <div class="tc-wa-card-head">
+                        <div>
+                            <h2 class="tc-wa-title">Kirim Pesan Uji</h2>
+                            <p class="tc-wa-subtitle">Pastikan format pesan dan koneksi bekerja sebelum mengaktifkan pengingat otomatis.</p>
+                        </div>
+                    </div>
 
-            <form wire:submit="sendTestMessage" class="space-y-4">
-                <div>
-                    <label class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">
-                        Nomor WhatsApp Tujuan
-                    </label>
-                    <input
-                        type="text"
-                        wire:model="testPhone"
-                        placeholder="081234567890"
-                        class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
-                    />
-                </div>
-                <div>
-                    <label class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">
-                        Isi Pesan Uji
-                    </label>
-                    <textarea
-                        wire:model="testBody"
-                        rows="4"
-                        class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
-                    ></textarea>
-                </div>
-                <x-filament::button type="submit" icon="heroicon-o-paper-airplane">
-                    Kirim Pesan Uji
-                </x-filament::button>
-            </form>
-        </x-filament::section>
+                    <div class="tc-wa-presets" role="tablist" aria-label="Contoh isi pesan">
+                        <button type="button" wire:click="applyPreset('koneksi')" class="tc-wa-chip {{ $activePreset === 'koneksi' ? 'is-active' : '' }}">
+                            Tes Koneksi
+                        </button>
+                        <button type="button" wire:click="applyPreset('tagihan')" class="tc-wa-chip {{ $activePreset === 'tagihan' ? 'is-active' : '' }}">
+                            Pengingat Tagihan
+                        </button>
+                        <button type="button" wire:click="applyPreset('gangguan')" class="tc-wa-chip {{ $activePreset === 'gangguan' ? 'is-active' : '' }}">
+                            Info Gangguan
+                        </button>
+                    </div>
+
+                    <form wire:submit="sendTestMessage" class="tc-wa-form">
+                        <div class="tc-wa-field">
+                            <label for="wa-test-phone" class="tc-wa-label">Nomor WhatsApp Tujuan</label>
+                            <input
+                                id="wa-test-phone"
+                                type="tel"
+                                wire:model="testPhone"
+                                placeholder="081234567890 atau 6281234567890"
+                                class="tc-wa-input tc-wa-mono"
+                                autocomplete="tel"
+                            />
+                            <span class="tc-wa-help">Otomatis dinormalisasi ke format internasional <code>628...</code></span>
+                        </div>
+
+                        <div class="tc-wa-field">
+                            <div class="tc-wa-label-row">
+                                <label for="wa-test-body" class="tc-wa-label">Isi Pesan Uji</label>
+                                <span class="tc-wa-counter">{{ mb_strlen($testBody) }} karakter</span>
+                            </div>
+                            <textarea
+                                id="wa-test-body"
+                                wire:model.live="testBody"
+                                rows="5"
+                                class="tc-wa-input tc-wa-textarea"
+                                placeholder="Tulis pesan pengujian di sini..."
+                            ></textarea>
+                        </div>
+
+                        {{-- Pratinjau tampilan di layar pelanggan --}}
+                        <div class="tc-wa-preview">
+                            <div class="tc-wa-preview-label">Pratinjau Pesan</div>
+                            <div class="tc-wa-bubble">
+                                <div class="tc-wa-bubble-text">{{ trim($testBody) !== '' ? $testBody : 'Isi pesan akan tampil di sini...' }}</div>
+                                <div class="tc-wa-bubble-meta">{{ now()->format('H:i') }} ✓✓</div>
+                            </div>
+                        </div>
+
+                        <button type="submit" wire:loading.attr="disabled" wire:target="sendTestMessage" class="tc-wa-btn tc-wa-btn--primary tc-wa-btn--block">
+                            <x-filament::icon icon="heroicon-o-paper-airplane" class="tc-wa-icon" />
+                            <span wire:loading.remove wire:target="sendTestMessage">Kirim Pesan Uji</span>
+                            <span wire:loading wire:target="sendTestMessage">Mengirim...</span>
+                        </button>
+                    </form>
+                </section>
+            </div>
+        </div>
+
+        {{-- Ringkasan Teknis Ringkas --}}
+        <section class="tc-wa-meta-grid" aria-label="Informasi Teknis WhatsApp">
+            <div class="tc-wa-meta-item">
+                <span class="tc-wa-meta-label">Driver Aktif</span>
+                <span class="tc-wa-meta-val">{{ strtoupper($driver) }}</span>
+            </div>
+            <div class="tc-wa-meta-item">
+                <span class="tc-wa-meta-label">Engine Gateway</span>
+                <span class="tc-wa-meta-val">{{ $engine === 'NOWEB' ? 'NOWEB (Baileys)' : $engine }}</span>
+            </div>
+            <div class="tc-wa-meta-item">
+                <span class="tc-wa-meta-label">Nama Sesi</span>
+                <span class="tc-wa-meta-val tc-wa-mono">{{ $session }}</span>
+            </div>
+            <div class="tc-wa-meta-item">
+                <span class="tc-wa-meta-label">Webhook Status Pesan</span>
+                <span class="tc-wa-meta-val {{ $webhookConfigured ? 'is-ok' : 'is-warn' }}">
+                    {{ $webhookConfigured ? 'Terkonfigurasi' : 'Belum Diatur' }}
+                </span>
+            </div>
+        </section>
     </div>
 </x-filament-panels::page>

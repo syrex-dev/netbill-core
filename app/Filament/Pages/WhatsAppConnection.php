@@ -8,6 +8,7 @@ use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
 class WhatsAppConnection extends Page
@@ -20,7 +21,7 @@ class WhatsAppConnection extends Page
 
     protected static ?string $navigationLabel = 'Koneksi WhatsApp';
 
-    protected static ?string $title = 'Koneksi WhatsApp (WAHA)';
+    protected static ?string $title = 'Koneksi WhatsApp';
 
     protected static ?string $slug = 'whatsapp-connection';
 
@@ -41,9 +42,13 @@ class WhatsAppConnection extends Page
 
     public string $testBody = 'Pesan uji koneksi dari TantriCell RT RW Net.';
 
+    public string $lastCheckedAt = '';
+
+    public string $activePreset = 'koneksi';
+
     public static function canAccess(): bool
     {
-        return auth()->user()?->can('whatsapp.manage') ?? false;
+        return Auth::user()?->can('whatsapp.manage') ?? false;
     }
 
     public function mount(WhatsAppGateway $gateway): void
@@ -55,6 +60,7 @@ class WhatsAppConnection extends Page
     {
         $this->connection = $gateway->getStatus();
         $this->qrDataUri = $this->connection['connected'] ? null : $gateway->getQrCodeDataUri();
+        $this->lastCheckedAt = now()->format('H:i:s');
     }
 
     public function connect(WhatsAppGateway $gateway): void
@@ -81,6 +87,17 @@ class WhatsAppConnection extends Page
             ->send();
     }
 
+    public function applyPreset(string $preset): void
+    {
+        $this->activePreset = $preset;
+
+        $this->testBody = match ($preset) {
+            'tagihan' => "Halo Bapak/Ibu,\n\nPengingat tagihan WiFi TantriCell bulan ini sudah terbit. Pembayaran dapat dilakukan melalui kolektor lapangan atau transfer manual.\n\nTerima kasih.",
+            'gangguan' => "Info Layanan TantriCell:\n\nSaat ini sedang dilakukan pengecekan jaringan di area Anda. Tim teknisi sedang menindaklanjuti agar koneksi segera normal kembali.",
+            default => 'Pesan uji koneksi dari TantriCell RT RW Net.',
+        };
+    }
+
     public function sendTestMessage(WhatsAppGateway $gateway): void
     {
         $normalized = PhoneNormalizer::normalize($this->testPhone);
@@ -103,5 +120,78 @@ class WhatsAppConnection extends Page
                 : ($result['error'] ?? 'Terjadi kesalahan.'))
             ->{$result['success'] ? 'success' : 'danger'}()
             ->send();
+    }
+
+    /**
+     * @return array{label: string, tone: string, summary: string}
+     */
+    public function getStatusMetaProperty(): array
+    {
+        if ($this->connection['connected']) {
+            return [
+                'label' => 'Terhubung',
+                'tone' => 'success',
+                'summary' => 'Perangkat tertaut aktif dan siap mengirim pengingat tagihan serta notifikasi.',
+            ];
+        }
+
+        return match (strtoupper((string) ($this->connection['status'] ?? 'UNKNOWN'))) {
+            'SCAN_QR_CODE' => [
+                'label' => 'Menunggu Scan QR',
+                'tone' => 'warning',
+                'summary' => 'Scan QR Code melalui menu Perangkat Tertaut di aplikasi WhatsApp Anda.',
+            ],
+            'STARTING' => [
+                'label' => 'Memulai Sesi',
+                'tone' => 'info',
+                'summary' => 'Engine WhatsApp sedang menyiapkan sesi dan QR Code. Halaman diperbarui otomatis.',
+            ],
+            'STOPPED' => [
+                'label' => 'Terhenti',
+                'tone' => 'neutral',
+                'summary' => 'Sesi belum berjalan. Klik Sambungkan untuk memulai dan memunculkan QR Code.',
+            ],
+            'UNREACHABLE', 'ERROR', 'FAILED' => [
+                'label' => 'Tidak Terjangkau',
+                'tone' => 'danger',
+                'summary' => 'Server gateway WhatsApp belum merespons. Periksa container atau gunakan mode simulasi.',
+            ],
+            default => [
+                'label' => 'Belum Terhubung',
+                'tone' => 'warning',
+                'summary' => 'Perlu menautkan ulang perangkat WhatsApp sebelum pengiriman berjalan.',
+            ],
+        };
+    }
+
+    public function getFormattedPhoneProperty(): ?string
+    {
+        $raw = preg_replace('/\D+/', '', (string) ($this->connection['phone'] ?? ''));
+        if ($raw === '') {
+            return null;
+        }
+
+        if (str_starts_with($raw, '62')) {
+            $rest = substr($raw, 2);
+            if (strlen($rest) >= 10) {
+                return '+62 '.substr($rest, 0, 3).'-'.substr($rest, 3, 4).'-'.substr($rest, 7);
+            }
+
+            return '+62 '.$rest;
+        }
+
+        return $raw;
+    }
+
+    public function getEngineLabelProperty(): string
+    {
+        $driver = strtolower((string) config('services.waha.driver', 'waha'));
+        if ($driver === 'fake') {
+            return 'Simulasi (Offline)';
+        }
+
+        $engine = strtoupper((string) config('services.waha.engine', 'NOWEB'));
+
+        return $engine === 'NOWEB' ? 'NOWEB (Baileys)' : $engine;
     }
 }
