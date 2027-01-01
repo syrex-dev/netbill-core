@@ -40,6 +40,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use UnitEnum;
 
 class CustomerResource extends Resource
@@ -167,7 +168,7 @@ class CustomerResource extends Resource
                         ->native(false)
                         ->dehydrated(false)
                         ->live()
-                        ->visible(fn (): bool => Auth::user()?->can('routers.manage') ?? false)
+                        ->visible(fn (): bool => Gate::allows('routers.manage'))
                         ->helperText('Menampilkan nama, profil, komentar, status online, dan terakhir putus. Password tidak pernah dibaca. Hanya menyimpan di web (router tidak diubah).')
                         ->options(function ($get, ?Customer $record): array {
                             $routerId = $get('router_id');
@@ -548,12 +549,12 @@ class CustomerResource extends Resource
 
                             return implode("\n", $lines);
                         })
-                        ->authorize(fn (Customer $record): bool => Auth::user()?->can('update', $record) ?? false)
+                        ->authorize(fn (Customer $record): bool => Gate::allows('update', $record))
                         ->visible(fn (Customer $record): bool => $record->status === CustomerStatus::Active
                             && ! $record->isolation_exempt
-                            && (Auth::user()?->can('customers.update') ?? false))
+                            && Gate::allows('customers.update'))
                         ->action(function (Customer $record): void {
-                            abort_unless(Auth::user()?->can('update', $record) ?? false, 403);
+                            abort_unless(Gate::allows('update', $record), 403);
                             $res = app(\App\Services\MikroTik\IsolationService::class)->isolateCustomer($record, Auth::user());
                             Notification::make()
                                 ->title($res['success'] ? "Pelanggan {$record->name} diisolir" : 'Gagal isolir')
@@ -566,11 +567,11 @@ class CustomerResource extends Resource
                         ->icon(Heroicon::OutlinedCheckCircle)
                         ->color('success')
                         ->requiresConfirmation()
-                        ->authorize(fn (Customer $record): bool => Auth::user()?->can('update', $record) ?? false)
+                        ->authorize(fn (Customer $record): bool => Gate::allows('update', $record))
                         ->visible(fn (Customer $record): bool => $record->status === CustomerStatus::Isolated
-                            && (Auth::user()?->can('customers.update') ?? false))
+                            && Gate::allows('customers.update'))
                         ->action(function (Customer $record): void {
-                            abort_unless(Auth::user()?->can('update', $record) ?? false, 403);
+                            abort_unless(Gate::allows('update', $record), 403);
                             $res = app(\App\Services\MikroTik\IsolationService::class)->unisolateCustomer($record, Auth::user());
                             Notification::make()
                                 ->title($res['success'] ? "Isolir {$record->name} dibuka" : 'Gagal buka isolir')
@@ -582,9 +583,9 @@ class CustomerResource extends Resource
                         ->label('Sinkron Router')
                         ->icon(Heroicon::OutlinedArrowsRightLeft)
                         ->color('info')
-                        ->authorize(fn (): bool => Auth::user()?->can('routers.manage') ?? false)
+                        ->authorize(fn (): bool => Gate::allows('routers.manage'))
                         ->visible(fn (Customer $record): bool => filled($record->pppoe_username)
-                            && (Auth::user()?->can('routers.manage') ?? false))
+                            && Gate::allows('routers.manage'))
                         ->form([
                             Select::make('sync_action')
                                 ->label('Aksi ke Router MikroTik')
@@ -599,7 +600,7 @@ class CustomerResource extends Resource
                         ])
                         ->requiresConfirmation()
                         ->action(function (Customer $record, array $data): void {
-                            abort_unless(Auth::user()?->can('routers.manage') ?? false, 403);
+                            abort_unless(Gate::allows('routers.manage'), 403);
                             \App\Jobs\SyncCustomerToRouterJob::dispatch($record->id, $data['sync_action'], Auth::id());
                             Notification::make()
                                 ->title("Sinkronisasi router untuk {$record->name} diantrekan")
@@ -614,8 +615,8 @@ class CustomerResource extends Resource
                     BulkAction::make('change_status')
                         ->label('Ubah Status')
                         ->icon(Heroicon::OutlinedArrowPath)
-                        ->authorize(fn (): bool => Auth::user()?->can('customers.update') ?? false)
-                        ->visible(fn (): bool => Auth::user()?->can('customers.update') ?? false)
+                        ->authorize(fn (): bool => Gate::allows('customers.update'))
+                        ->visible(fn (): bool => Gate::allows('customers.update'))
                         ->form([
                             Select::make('status')
                                 ->label('Status Baru')
@@ -628,12 +629,12 @@ class CustomerResource extends Resource
                                 ->label('Antrekan sinkronisasi status ke router MikroTik')
                                 ->helperText('Secret pelanggan berhenti hanya dinonaktifkan, tidak dihapus. Hanya secret berpenanda TantriCell yang diproses.')
                                 ->default(false)
-                                ->visible(fn (): bool => Auth::user()?->can('routers.manage') ?? false),
+                                ->visible(fn (): bool => Gate::allows('routers.manage')),
                         ])
                         ->action(function (Collection $records, array $data): void {
-                            abort_unless(Auth::user()?->can('customers.update') ?? false, 403);
+                            abort_unless(Gate::allows('customers.update'), 403);
                             $status = CustomerStatus::from($data['status']);
-                            $shouldSync = (bool) ($data['sync_to_router'] ?? false) && (Auth::user()?->can('routers.manage') ?? false);
+                            $shouldSync = (bool) ($data['sync_to_router'] ?? false) && Gate::allows('routers.manage');
                             $synced = 0;
 
                             $records->each(function (Customer $customer) use ($status, $data, $shouldSync, &$synced): void {
@@ -662,8 +663,8 @@ class CustomerResource extends Resource
                     BulkAction::make('change_area')
                         ->label('Pindah Wilayah')
                         ->icon(Heroicon::OutlinedMapPin)
-                        ->authorize(fn (): bool => Auth::user()?->can('customers.update') ?? false)
-                        ->visible(fn (): bool => Auth::user()?->can('customers.update') ?? false)
+                        ->authorize(fn (): bool => Gate::allows('customers.update'))
+                        ->visible(fn (): bool => Gate::allows('customers.update'))
                         ->form([
                             Select::make('area_id')
                                 ->label('Wilayah Baru')
@@ -672,7 +673,7 @@ class CustomerResource extends Resource
                                 ->required(),
                         ])
                         ->action(function (Collection $records, array $data): void {
-                            abort_unless(Auth::user()?->can('customers.update') ?? false, 403);
+                            abort_unless(Gate::allows('customers.update'), 403);
                             $records->each(function (Customer $customer) use ($data): void {
                                 $customer->update(['area_id' => $data['area_id']]);
                             });
@@ -687,8 +688,8 @@ class CustomerResource extends Resource
                     BulkAction::make('assign_collector')
                         ->label('Tugaskan Kolektor')
                         ->icon(Heroicon::OutlinedUserCircle)
-                        ->authorize(fn (): bool => Auth::user()?->can('customers.update') ?? false)
-                        ->visible(fn (): bool => Auth::user()?->can('customers.update') ?? false)
+                        ->authorize(fn (): bool => Gate::allows('customers.update'))
+                        ->visible(fn (): bool => Gate::allows('customers.update'))
                         ->form([
                             Select::make('collector_id')
                                 ->label('Kolektor Penagihan')
@@ -702,7 +703,7 @@ class CustomerResource extends Resource
                                 ->placeholder('Kosongkan (kembali ikuti wilayah)'),
                         ])
                         ->action(function (Collection $records, array $data): void {
-                            abort_unless(Auth::user()?->can('customers.update') ?? false, 403);
+                            abort_unless(Gate::allows('customers.update'), 403);
                             $collectorId = ! empty($data['collector_id']) ? (int) $data['collector_id'] : null;
                             $records->each(function (Customer $customer) use ($collectorId): void {
                                 $customer->update(['collector_id' => $collectorId]);
@@ -720,8 +721,8 @@ class CustomerResource extends Resource
                     BulkAction::make('change_package')
                         ->label('Ubah Paket')
                         ->icon(Heroicon::OutlinedWifi)
-                        ->authorize(fn (): bool => Auth::user()?->can('customers.update') ?? false)
-                        ->visible(fn (): bool => Auth::user()?->can('customers.update') ?? false)
+                        ->authorize(fn (): bool => Gate::allows('customers.update'))
+                        ->visible(fn (): bool => Gate::allows('customers.update'))
                         ->form([
                             Select::make('package_id')
                                 ->label('Paket Baru')
@@ -732,11 +733,11 @@ class CustomerResource extends Resource
                                 ->label('Antrekan perubahan profil PPPoE ke router MikroTik')
                                 ->helperText('Hanya secret berpenanda TantriCell yang diubah.')
                                 ->default(false)
-                                ->visible(fn (): bool => Auth::user()?->can('routers.manage') ?? false),
+                                ->visible(fn (): bool => Gate::allows('routers.manage')),
                         ])
                         ->action(function (Collection $records, array $data): void {
-                            abort_unless(Auth::user()?->can('customers.update') ?? false, 403);
-                            $shouldSync = (bool) ($data['sync_to_router'] ?? false) && (Auth::user()?->can('routers.manage') ?? false);
+                            abort_unless(Gate::allows('customers.update'), 403);
+                            $shouldSync = (bool) ($data['sync_to_router'] ?? false) && Gate::allows('routers.manage');
                             $synced = 0;
 
                             $records->each(function (Customer $customer) use ($data, $shouldSync, &$synced): void {
