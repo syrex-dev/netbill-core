@@ -12,8 +12,14 @@ class DevQuickLoginController extends Controller
 {
     public function __invoke(Request $request): RedirectResponse
     {
-        // Hanya aktif pada environment lokal (ditolak keras di produksi/staging/testing)
-        abort_unless(app()->environment('local'), 403);
+        // Wajib: APP_ENV=local + flag DEV_QUICK_LOGIN=true + host localhost
+        $host = strtolower($request->getHost());
+        abort_unless(
+            app()->environment('local')
+            && (bool) config('app.dev_quick_login', false)
+            && in_array($host, ['localhost', '127.0.0.1', '::1'], true),
+            403
+        );
 
         $validated = $request->validate([
             'role' => ['required', 'string', 'in:'.implode(',', array_column(UserRole::cases(), 'value'))],

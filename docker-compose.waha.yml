@@ -16,7 +16,7 @@ services:
       # NOWEB menggunakan protokol Baileys (WebSocket langsung, jauh lebih hemat RAM dibanding WEBJS/Chromium)
       WHATSAPP_DEFAULT_ENGINE: ${WAHA_ENGINE:-NOWEB}
       WHATSAPP_HOOK_URL: ${WAHA_WEBHOOK_URL:-http://host.docker.internal/api/webhooks/waha}
-      WHATSAPP_HOOK_EVENTS: message.ack,session.status
+      WHATSAPP_HOOK_EVENTS: message,message.ack,session.status
       WHATSAPP_HOOK_HMAC_KEY: ${WAHA_WEBHOOK_SECRET:?Set WAHA_WEBHOOK_SECRET di file .env}
       WHATSAPP_HOOK_CUSTOM_HEADERS: X-Webhook-Secret:${WAHA_WEBHOOK_SECRET}
     volumes:

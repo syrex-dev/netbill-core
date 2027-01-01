@@ -156,4 +156,4 @@ cd /var/www/tantricell
 docker compose -f docker-compose.waha.yml up -d
 ```
 
-Set `WHATSAPP_HOOK_URL` agar mengarah ke `https://domain-anda.com/api/webhooks/waha` (atau endpoint internal reverse proxy) beserta header `X-Webhook-Secret` sesuai `.env`.
+Set `WAHA_WEBHOOK_URL=https://domain-anda.com/api/webhooks/waha` (selaras dengan `docker-compose.waha.yml` dan `.env.example`) beserta `WAHA_WEBHOOK_SECRET` sesuai `.env`.

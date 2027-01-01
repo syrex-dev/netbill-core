@@ -43,6 +43,7 @@ test('quick login is strictly forbidden and hidden outside local environment', f
 test('quick login authenticates active user per role in local environment and rejects invalid roles', function () {
     $originalEnv = app()->environment();
     app()->detectEnvironment(fn (): string => 'local');
+    config()->set('app.dev_quick_login', true);
 
     try {
         $this->withoutMiddleware(PreventRequestForgery::class);
@@ -63,7 +64,7 @@ test('quick login authenticates active user per role in local environment and re
                 ? route('field.pwa')
                 : '/admin';
 
-            $this->post(route('dev.quick-login'), ['role' => $role->value])
+            $this->post('http://localhost/dev/quick-login', ['role' => $role->value])
                 ->assertRedirect($expectedRedirect);
 
             expect(Auth::check())->toBeTrue()
@@ -75,12 +76,12 @@ test('quick login authenticates active user per role in local environment and re
         $this->flushSession();
 
         // Role tidak valid ditolak
-        $this->post(route('dev.quick-login'), ['role' => 'super_hacker'])
+        $this->post('http://localhost/dev/quick-login', ['role' => 'super_hacker'])
             ->assertSessionHasErrors('role');
         $this->assertGuest();
 
         // Tombol quick login muncul di halaman login lokal
-        $this->get('/admin/login')
+        $this->get('http://localhost/admin/login')
             ->assertSuccessful()
             ->assertSee('Quick login (dev lokal)')
             ->assertSee('Owner')

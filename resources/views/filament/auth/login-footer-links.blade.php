@@ -1,4 +1,4 @@
-@if (app()->environment('local'))
+@if (app()->environment('local') && (bool) config('app.dev_quick_login', false) && in_array(strtolower(request()->getHost()), ['localhost', '127.0.0.1', '::1'], true))
     <div class="tc-auth-dev">
         <div class="tc-auth-dev-label">Quick login (dev lokal)</div>
         <div class="tc-auth-dev-grid">

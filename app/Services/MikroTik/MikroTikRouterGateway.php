@@ -28,6 +28,31 @@ class MikroTikRouterGateway implements RouterGateway
         return (bool) preg_match('/^(?!-)[A-Za-z0-9-]{1,63}(?<!-)(\.(?!-)[A-Za-z0-9-]{1,63}(?<!-))*$/', $target);
     }
 
+    /**
+     * Pastikan balasan RouterOS API tidak mengandung error !trap.
+     *
+     * @param  array<mixed>  $response
+     */
+    public static function assertNoTrap(array $response): void
+    {
+        if (isset($response['after']['message']) && is_string($response['after']['message']) && trim($response['after']['message']) !== '') {
+            throw new \RuntimeException(trim($response['after']['message']));
+        }
+
+        foreach ($response as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            if (isset($item['after']['message']) && is_string($item['after']['message']) && trim($item['after']['message']) !== '') {
+                throw new \RuntimeException(trim($item['after']['message']));
+            }
+            if (($item[0] ?? null) === '!trap') {
+                $msg = (string) ($item['message'] ?? $item['=message'] ?? 'Perintah ditolak oleh RouterOS (!trap).');
+                throw new \RuntimeException(trim($msg));
+            }
+        }
+    }
+
     public function isSimulationMode(): bool
     {
         return (bool) Setting::getValue('mikrotik.simulation_mode', (bool) env('MIKROTIK_SIMULATION_MODE', true));
@@ -265,7 +290,8 @@ class MikroTikRouterGateway implements RouterGateway
                 ->equal('service', 'pppoe')
                 ->equal('profile', $profile)
                 ->equal('comment', $comment);
-            $client->query($query)->read();
+            $addRes = $client->query($query)->read();
+            self::assertNoTrap(is_array($addRes) ? $addRes : []);
 
             return [
                 'success' => true,
@@ -328,17 +354,19 @@ class MikroTikRouterGateway implements RouterGateway
                 ];
             }
 
-            $client->query(
+            $setRes = $client->query(
                 (new Query('/ppp/secret/set'))
                     ->equal('.id', $secrets[0]['.id'])
                     ->equal('disabled', $disabled ? 'yes' : 'no')
             )->read();
+            self::assertNoTrap(is_array($setRes) ? $setRes : []);
 
             if ($disabled) {
                 $actives = $client->query((new Query('/ppp/active/print'))->where('name', $username))->read();
                 foreach ($actives as $active) {
                     if (! empty($active['.id'])) {
-                        $client->query((new Query('/ppp/active/remove'))->equal('.id', $active['.id']))->read();
+                        $remRes = $client->query((new Query('/ppp/active/remove'))->equal('.id', $active['.id']))->read();
+                        self::assertNoTrap(is_array($remRes) ? $remRes : []);
                     }
                 }
             }
@@ -376,7 +404,8 @@ class MikroTikRouterGateway implements RouterGateway
 
         try {
             $client = $this->makeClient($router);
-            $client->query((new Query('/export'))->equal('file', $tempBase))->read();
+            $expRes = $client->query((new Query('/export'))->equal('file', $tempBase))->read();
+            self::assertNoTrap(is_array($expRes) ? $expRes : []);
 
             sleep(1);
 
@@ -463,7 +492,8 @@ class MikroTikRouterGateway implements RouterGateway
                 ->equal('profile', $profile)
                 ->equal('limit-uptime', $uptimeLimit)
                 ->equal('comment', $comment);
-            $client->query($query)->read();
+            $hsAddRes = $client->query($query)->read();
+            self::assertNoTrap(is_array($hsAddRes) ? $hsAddRes : []);
 
             return [
                 'success' => true,
@@ -509,11 +539,12 @@ class MikroTikRouterGateway implements RouterGateway
                 ];
             }
 
-            $client->query(
+            $hsSetRes = $client->query(
                 (new Query('/ip/hotspot/user/set'))
                     ->equal('.id', $users[0]['.id'])
                     ->equal('disabled', 'yes')
             )->read();
+            self::assertNoTrap(is_array($hsSetRes) ? $hsSetRes : []);
 
             return [
                 'success' => true,
@@ -806,14 +837,16 @@ class MikroTikRouterGateway implements RouterGateway
             $setQuery = (new Query('/ppp/secret/set'))
                 ->equal('.id', $secrets[0]['.id'])
                 ->equal('profile', $profile);
-            $client->query($setQuery)->read();
+            $setRes = $client->query($setQuery)->read();
+            self::assertNoTrap(is_array($setRes) ? $setRes : []);
 
             $activeQuery = (new Query('/ppp/active/print'))
                 ->where('name', $pppoeUsername);
             $actives = $client->query($activeQuery)->read();
             foreach ($actives as $active) {
                 if (! empty($active['.id'])) {
-                    $client->query((new Query('/ppp/active/remove'))->equal('.id', $active['.id']))->read();
+                    $remRes = $client->query((new Query('/ppp/active/remove'))->equal('.id', $active['.id']))->read();
+                    self::assertNoTrap(is_array($remRes) ? $remRes : []);
                 }
             }
 
@@ -831,7 +864,7 @@ class MikroTikRouterGateway implements RouterGateway
         }
     }
 
-    private function makeClient(Router $router): Client
+    protected function makeClient(Router $router): object
     {
         if (isset($this->clients[$router->id])) {
             return $this->clients[$router->id];

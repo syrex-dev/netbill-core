@@ -90,7 +90,7 @@ test('AUD-02: collector cannot record payment for customer outside assigned area
         ->toThrow(InvalidArgumentException::class);
 });
 
-test('AUD-04: credit_applied_amount reconciles paid_amount and chained void cannot create negative balance', function () {
+test('AUD-04: credit_applied_amount reconciles paid_amount and K4 chained void reverses credit atomically without negative balance', function () {
     $owner = audUser(UserRole::Owner);
     $pkg = Package::factory()->create(['price' => 200000]);
     $customer = Customer::factory()->create(['package_id' => $pkg->id, 'due_day' => 10]);
@@ -109,12 +109,13 @@ test('AUD-04: credit_applied_amount reconciles paid_amount and chained void cann
         ->and($invNov->paid_amount)->toBe($allocSum + $invNov->credit_applied_amount)
         ->and($customer->fresh()->credit_balance)->toBe(0);
 
-    // Void pembayaran asal wajib ditolak agar saldo tidak menjadi negatif
-    expect(fn () => $payments->voidPayment($overpayment, 'Coba void berantai', $owner))
-        ->toThrow(InvalidArgumentException::class);
+    // K4: void pembayaran asal membalik potongan saldo di tagihan berikutnya secara atomik
+    $payments->voidPayment($overpayment, 'Coba void berantai', $owner);
 
     expect($customer->fresh()->credit_balance)->toBe(0)
-        ->and($overpayment->fresh()->isVoided())->toBeFalse();
+        ->and($overpayment->fresh()->isVoided())->toBeTrue()
+        ->and($invNov->fresh()->credit_applied_amount)->toBe(0)
+        ->and($invNov->fresh()->paid_amount)->toBe(0);
 });
 
 test('AUD-08: invoice rejects discount exceeding subtotal', function () {

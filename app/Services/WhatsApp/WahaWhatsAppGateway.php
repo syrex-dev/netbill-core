@@ -127,7 +127,7 @@ class WahaWhatsAppGateway implements WhatsAppGateway
                         'webhooks' => [
                             [
                                 'url' => $webhookUrl,
-                                'events' => ['message.ack', 'session.status'],
+                                'events' => ['message', 'message.ack', 'session.status'],
                                 'hmac' => ['key' => $webhookSecret],
                                 'customHeaders' => [
                                     ['name' => 'X-Webhook-Secret', 'value' => $webhookSecret],

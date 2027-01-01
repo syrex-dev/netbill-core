@@ -40,13 +40,17 @@ class PaymentService
             throw new InvalidArgumentException('Nominal pembayaran harus lebih besar dari Rp 0.');
         }
 
-        if ($receiver->isCollectorOnly()) {
+        if (! $receiver->can('payments.record')) {
+            if (! $receiver->can('payments.record_cash')) {
+                throw new InvalidArgumentException('Anda tidak memiliki izin untuk mencatat pembayaran.');
+            }
+
             if ($method !== PaymentMethod::Cash) {
-                throw new InvalidArgumentException('Kolektor hanya diperbolehkan mencatat pembayaran tunai.');
+                throw new InvalidArgumentException('Izin pembayaran tunai lapangan hanya memperbolehkan metode tunai.');
             }
 
             if (! $customer->isAssignedToCollector($receiver)) {
-                throw new InvalidArgumentException('Kolektor hanya diperbolehkan mencatat pembayaran untuk pelanggan yang ditugaskan kepadanya.');
+                throw new InvalidArgumentException('Anda hanya diperbolehkan mencatat pembayaran untuk pelanggan yang ditugaskan kepada Anda atau berada di wilayah tugas Anda.');
             }
         }
 
@@ -213,12 +217,66 @@ class PaymentService
                 ]);
             }
 
-            // AUD-04: cegah saldo menjadi negatif jika kelebihan bayar sudah terpakai memotong tagihan lain
+            // K4: bila kelebihan bayar sudah dipakai memotong tagihan lain, balik potongan tersebut
+            // secara otomatis di dalam transaksi yang sama agar void tidak macet & saldo tidak negatif.
             if ((int) $lockedPayment->unallocated_amount > 0) {
                 $reversal = (int) $lockedPayment->unallocated_amount;
+                $deficit = $reversal - (int) $lockedCustomer->credit_balance;
+
+                if ($deficit > 0) {
+                    $creditedInvoices = Invoice::query()
+                        ->where('customer_id', $lockedCustomer->id)
+                        ->where('status', '!=', InvoiceStatus::Cancelled->value)
+                        ->where('credit_applied_amount', '>', 0)
+                        ->orderByDesc('due_date')
+                        ->orderByDesc('id')
+                        ->lockForUpdate()
+                        ->get();
+
+                    foreach ($creditedInvoices as $creditedInv) {
+                        if ($deficit <= 0) {
+                            break;
+                        }
+
+                        $pull = min($deficit, (int) $creditedInv->credit_applied_amount);
+                        if ($pull <= 0) {
+                            continue;
+                        }
+
+                        $newInvPaid = max(0, (int) $creditedInv->paid_amount - $pull);
+                        $newInvCredit = max(0, (int) $creditedInv->credit_applied_amount - $pull);
+                        $creditedInv->update([
+                            'paid_amount' => $newInvPaid,
+                            'credit_applied_amount' => $newInvCredit,
+                            'status' => match (true) {
+                                $newInvPaid >= (int) $creditedInv->total => InvoiceStatus::Paid,
+                                $newInvPaid > 0 => InvoiceStatus::Partial,
+                                default => InvoiceStatus::Unpaid,
+                            },
+                        ]);
+
+                        $restoredBalance = (int) $lockedCustomer->credit_balance + $pull;
+                        $lockedCustomer->update(['credit_balance' => $restoredBalance]);
+
+                        CustomerBalanceTransaction::query()->create([
+                            'customer_id' => $lockedCustomer->id,
+                            'payment_id' => $lockedPayment->id,
+                            'invoice_id' => $creditedInv->id,
+                            'type' => BalanceTransactionType::VoidReversal,
+                            'amount' => $pull,
+                            'balance_after' => $restoredBalance,
+                            'note' => "Pengembalian potongan saldo {$creditedInv->number} akibat pembatalan kwitansi {$lockedPayment->receipt_number}",
+                            'created_by' => $actor->id,
+                            'created_at' => now(),
+                        ]);
+
+                        $deficit -= $pull;
+                    }
+                }
+
                 if ($reversal > (int) $lockedCustomer->credit_balance) {
                     throw new InvalidArgumentException(
-                        'Kelebihan pembayaran dari kwitansi ini sudah terpakai untuk memotong tagihan lain. Batalkan atau sesuaikan tagihan terkait terlebih dahulu agar saldo pelanggan tidak menjadi negatif.'
+                        'Saldo pelanggan tidak mencukupi untuk membalik kelebihan pembayaran ini. Silakan periksa mutasi saldo secara manual.'
                     );
                 }
 

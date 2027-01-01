@@ -43,6 +43,15 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Developer Quick Login (Strict Opt-In)
+    |--------------------------------------------------------------------------
+    | Default selalu mati. Hanya boleh aktif jika APP_ENV=local,
+    | DEV_QUICK_LOGIN=true, dan diakses melalui localhost/127.0.0.1.
+    */
+    'dev_quick_login' => (bool) env('DEV_QUICK_LOGIN', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application URL
     |--------------------------------------------------------------------------
     |

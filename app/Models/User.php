@@ -63,6 +63,10 @@ class User extends Authenticatable implements FilamentUser
     {
         $type = (string) ($this->commission_type ?: 'fixed_per_tx');
 
+        if ($type === 'fixed_per_tx' && (int) $this->commission_fixed_amount === 0 && (int) $this->commission_percent > 0) {
+            $type = 'percent';
+        }
+
         if ($type === 'fixed_per_tx') {
             return max(0, (int) $this->commission_fixed_amount) * max(0, $txCount);
         }
@@ -79,6 +83,10 @@ class User extends Authenticatable implements FilamentUser
     public function commissionRateLabel(): string
     {
         $type = (string) ($this->commission_type ?: 'fixed_per_tx');
+
+        if ($type === 'fixed_per_tx' && (int) $this->commission_fixed_amount === 0 && (int) $this->commission_percent > 0) {
+            $type = 'percent';
+        }
 
         return match ($type) {
             'fixed_per_tx' => \App\Support\Money::formatRupiah((int) $this->commission_fixed_amount).' / transaksi',
