@@ -2084,6 +2084,110 @@
 .tc-report-tabs::-webkit-scrollbar { display: none; }
 .tc-report-tabs > * { flex-shrink: 0; white-space: nowrap; }
 
+/* ==========================================================================
+   Global Page Header Card & Refined Button Contrast (Desktop & Mobile)
+   Eliminates bare floating titles and harsh neon-cyan/black-text buttons.
+   ========================================================================== */
+.fi-page .fi-header {
+    background-color: var(--tc-bg);
+    border: 1px solid var(--tc-border);
+    border-radius: 14px;
+    padding: 0.95rem 1.25rem;
+    box-shadow: var(--tc-shadow-sm);
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 0.65rem 1rem !important;
+}
+
+.fi-page .fi-header-heading {
+    font-size: 1.32rem !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.025em !important;
+    color: var(--tc-text) !important;
+    line-height: 1.2 !important;
+    margin: 0 !important;
+}
+
+.fi-page .fi-breadcrumbs {
+    margin-bottom: 0.15rem !important;
+}
+
+.fi-page .fi-breadcrumbs-item-label {
+    font-size: 0.72rem !important;
+    font-weight: 600 !important;
+    color: var(--tc-text-soft) !important;
+}
+
+.fi-page .fi-header-subheading {
+    font-size: 0.8rem !important;
+    color: var(--tc-text-soft) !important;
+    margin-top: 0.15rem !important;
+}
+
+.fi-page .fi-header-actions-ctn {
+    margin: 0 !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
+}
+
+/* Crisp, WCAG-accessible primary & warning button contrast (no neon cyan + black text) */
+.fi-btn.fi-color-primary:not(.fi-outlined):not(.fi-btn-text) {
+    background-color: #0369a1 !important;
+    color: #ffffff !important;
+    border-color: #0369a1 !important;
+    box-shadow: 0 1px 2px rgba(3, 105, 161, 0.22) !important;
+}
+.fi-btn.fi-color-primary:not(.fi-outlined):not(.fi-btn-text):hover {
+    background-color: #075985 !important;
+    border-color: #075985 !important;
+}
+.dark .fi-btn.fi-color-primary:not(.fi-outlined):not(.fi-btn-text) {
+    background-color: #0284c7 !important;
+    border-color: #0284c7 !important;
+    color: #ffffff !important;
+}
+.dark .fi-btn.fi-color-primary:not(.fi-outlined):not(.fi-btn-text):hover {
+    background-color: #0369a1 !important;
+    border-color: #0369a1 !important;
+}
+.fi-btn.fi-color-warning:not(.fi-outlined):not(.fi-btn-text) {
+    background-color: #d97706 !important;
+    color: #ffffff !important;
+    border-color: #d97706 !important;
+}
+.fi-btn.fi-color-warning:not(.fi-outlined):not(.fi-btn-text):hover {
+    background-color: #b45309 !important;
+    border-color: #b45309 !important;
+}
+.fi-btn.fi-color-primary:not(.fi-outlined):not(.fi-btn-text) .fi-btn-label,
+.fi-btn.fi-color-primary:not(.fi-outlined):not(.fi-btn-text) svg,
+.fi-btn.fi-color-warning:not(.fi-outlined):not(.fi-btn-text) .fi-btn-label,
+.fi-btn.fi-color-warning:not(.fi-outlined):not(.fi-btn-text) svg {
+    color: #ffffff !important;
+}
+
+@media (max-width: 767px) {
+    .fi-page .fi-header {
+        padding: 0.78rem 0.9rem !important;
+        border-radius: 12px !important;
+        gap: 0.55rem 0.75rem !important;
+    }
+    .fi-page .fi-header-heading {
+        font-size: 1.15rem !important;
+    }
+    .fi-page .fi-header-actions-ctn .fi-btn {
+        min-height: 34px !important;
+        padding: 0.36rem 0.72rem !important;
+        font-size: 0.78rem !important;
+        border-radius: 9px !important;
+    }
+}
+
 /* ---------- Mobile-only Bottom Bar for Owner/Admin (sits BELOW open sidebar drawer) ---------- */
 .tc-mobile-admin-bar {
     display: none;
