@@ -1495,7 +1495,8 @@
     transform: scale(0.93);
 }
 .tc-hub-icon svg { width: 22px; height: 22px; }
-.tc-hub-subicon svg { width: 18px; height: 18px; }
+.tc-hub-subsvg { display: inline-flex; align-items: center; justify-content: center; }
+.tc-hub-subsvg svg { width: 21px; height: 21px; }
 
 .tc-hub-icon.tone-blue, .tc-hub-subicon.tone-blue { background: #eff6ff; color: #1d4ed8; border-color: #dbeafe; }
 .tc-hub-icon.tone-teal, .tc-hub-subicon.tone-teal { background: #f0fdfa; color: #0f766e; border-color: #ccfbf1; }

@@ -178,6 +178,8 @@ class OwnerExecutiveSummaryWidget extends Widget
             'Pengaturan' => 'rose',
         ];
 
+        $subTones = ['blue', 'teal', 'amber', 'indigo', 'green', 'sky', 'rose', 'slate'];
+
         $groups = [];
         foreach ($panel->getNavigation() as $group) {
             $groupLabel = trim((string) ($group->getLabel() ?? ''));
@@ -185,18 +187,38 @@ class OwnerExecutiveSummaryWidget extends Widget
                 continue;
             }
 
+            $groupIcon = $group->getIcon();
+            $groupIconHtml = $groupIcon ? (\Filament\Support\generate_icon_html($groupIcon)?->toHtml() ?? '') : '';
+
             $items = [];
+            $itemIdx = 0;
             foreach ($group->getItems() as $item) {
                 $url = $item->getUrl();
                 if (! $url) {
                     continue;
                 }
                 $itemBadge = $item->getBadge();
+                $itemIcon = $item->getIcon() ?? $groupIcon;
+                $itemIconHtml = '';
+                if ($itemIcon) {
+                    try {
+                        $itemIconHtml = \Filament\Support\generate_icon_html($itemIcon)?->toHtml() ?? '';
+                    } catch (\Throwable) {
+                        $itemIconHtml = '';
+                    }
+                }
+                if ($itemIconHtml === '') {
+                    $itemIconHtml = $groupIconHtml;
+                }
+
                 $items[] = [
                     'label' => (string) $item->getLabel(),
                     'url' => (string) $url,
                     'badge' => $itemBadge !== null && $itemBadge !== '' ? (string) $itemBadge : null,
+                    'icon_html' => $itemIconHtml,
+                    'tone' => $subTones[$itemIdx % count($subTones)],
                 ];
+                $itemIdx++;
             }
 
             if ($items === []) {
@@ -215,6 +237,7 @@ class OwnerExecutiveSummaryWidget extends Widget
                 'label' => $groupLabel,
                 'short_label' => $shortLabels[$groupLabel] ?? $groupLabel,
                 'tone' => $toneMap[$groupLabel] ?? 'slate',
+                'icon_html' => $groupIconHtml,
                 'badge' => $groupBadge,
                 'items' => $items,
             ];

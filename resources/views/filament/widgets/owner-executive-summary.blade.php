@@ -111,8 +111,8 @@
                     <div class="tc-hub-subgrid">
                         <template x-for="sub in (activeGroup ? activeGroup.items : [])" :key="sub.url + sub.label">
                             <a :href="sub.url" class="tc-hub-subtile">
-                                <span class="tc-hub-subicon" :class="'tone-' + (activeGroup ? activeGroup.tone : 'slate')">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                                <span class="tc-hub-subicon" :class="'tone-' + (sub.tone || (activeGroup ? activeGroup.tone : 'slate'))">
+                                    <span class="tc-hub-subsvg" x-html="sub.icon_html"></span>
                                     <span class="tc-hub-badge" x-show="sub.badge" x-text="sub.badge"></span>
                                 </span>
                                 <span class="tc-hub-sublbl" x-text="sub.label"></span>
