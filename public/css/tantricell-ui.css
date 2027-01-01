@@ -534,6 +534,13 @@
     min-width: 3.75rem;
 }
 
+/* Reserve exact footprint of the three-dot ActionGroup on desktop rows where it is hidden */
+@media (min-width: 768px) {
+    .fi-ta-table:has(.fi-ta-actions > .fi-dropdown) .fi-ta-actions:not(:has(> .fi-dropdown)) {
+        padding-inline-end: calc(var(--spacing, 0.25rem) * 8) !important;
+    }
+}
+
 /* Make filter badge comfortably positioned inside the button corner */
 .fi-ta-filters-trigger-action-ctn .fi-badge,
 .fi-icon-btn .fi-icon-btn-badge-ctn {
