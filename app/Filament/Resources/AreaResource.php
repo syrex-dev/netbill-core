@@ -7,10 +7,12 @@ use App\Models\Area;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -37,41 +39,60 @@ class AreaResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Informasi Wilayah')
-                ->columns(2)
+            Grid::make(['default' => 1, 'lg' => 3])
+                ->columnSpanFull()
                 ->components([
-                    TextInput::make('name')
-                        ->label('Nama Wilayah')
-                        ->required()
-                        ->maxLength(100)
-                        ->columnSpanFull(),
-                    TextInput::make('rt')
-                        ->label('RT')
-                        ->maxLength(10)
-                        ->placeholder('01'),
-                    TextInput::make('rw')
-                        ->label('RW')
-                        ->maxLength(10)
-                        ->placeholder('02'),
-                    TextInput::make('odp')
-                        ->label('Kode / Lokasi ODP')
-                        ->maxLength(100)
-                        ->placeholder('ODP-01'),
-                    Select::make('collectors')
-                        ->label('Kolektor Wilayah')
-                        ->relationship(
-                            name: 'collectors',
-                            titleAttribute: 'name',
-                            modifyQueryUsing: fn ($query) => $query->role('kolektor'),
-                        )
-                        ->multiple()
-                        ->preload()
-                        ->searchable()
-                        ->helperText('Kolektor hanya dapat melihat pelanggan dan tagihan di wilayah yang ditugaskan.'),
-                    Textarea::make('description')
-                        ->label('Keterangan')
-                        ->rows(3)
-                        ->columnSpanFull(),
+                    Section::make('Informasi Wilayah')
+                        ->description('Atur nama wilayah, RT/RW, kode ODP utama, dan penugasan kolektor untuk pembagian area tagihan.')
+                        ->columnSpan(['default' => 1, 'lg' => 2])
+                        ->columns(['default' => 1, 'md' => 2])
+                        ->components([
+                            TextInput::make('name')
+                                ->label('Nama Wilayah')
+                                ->required()
+                                ->maxLength(100)
+                                ->placeholder('Contoh: Cluster Melati / Perumahan Griya Asri')
+                                ->columnSpanFull(),
+                            TextInput::make('rt')
+                                ->label('RT')
+                                ->maxLength(10)
+                                ->placeholder('01'),
+                            TextInput::make('rw')
+                                ->label('RW')
+                                ->maxLength(10)
+                                ->placeholder('02'),
+                            TextInput::make('odp')
+                                ->label('Kode / Lokasi ODP')
+                                ->maxLength(100)
+                                ->placeholder('ODP-CM-01'),
+                            Select::make('collectors')
+                                ->label('Kolektor Wilayah')
+                                ->relationship(
+                                    name: 'collectors',
+                                    titleAttribute: 'name',
+                                    modifyQueryUsing: fn ($query) => $query->role('kolektor'),
+                                )
+                                ->multiple()
+                                ->preload()
+                                ->searchable()
+                                ->placeholder('Pilih kolektor yang ditugaskan...')
+                                ->helperText('Kolektor hanya dapat melihat pelanggan dan tagihan di wilayah yang ditugaskan.'),
+                            Textarea::make('description')
+                                ->label('Keterangan')
+                                ->placeholder('Catatan patokan lokasi, tiang distribusi, atau jadwal kunjungan...')
+                                ->rows(4)
+                                ->columnSpanFull(),
+                        ]),
+
+                    Section::make('Ringkasan Wilayah')
+                        ->columnSpan(['default' => 1, 'lg' => 1])
+                        ->components([
+                            Placeholder::make('area_live_summary')
+                                ->hiddenLabel()
+                                ->content(fn (?Area $record) => view('filament.resources.area.area-summary', [
+                                    'record' => $record,
+                                ])),
+                        ]),
                 ]),
         ]);
     }
