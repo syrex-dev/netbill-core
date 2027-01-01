@@ -1691,6 +1691,22 @@
 }
 
 @media (max-width: 1023px) {
+    /* Mobile uses Icon-Tile Hub + Bottom Bar instead of sidebar drawer */
+    .fi-topbar-open-sidebar-btn,
+    .fi-topbar-close-sidebar-btn,
+    .fi-sidebar,
+    .fi-sidebar-close-overlay {
+        display: none !important;
+    }
+    .fi-topbar-start::before {
+        content: "TantriCell";
+        font-size: 1.05rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: var(--tc-text);
+        padding-left: 0.25rem;
+    }
+
     /* Mobile Owner Dashboard focuses strictly on urgent status & quick actions */
     .tc-exec-actions {
         display: none !important;
