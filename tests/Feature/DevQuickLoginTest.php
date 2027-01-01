@@ -67,9 +67,12 @@ test('quick login authenticates active user per role in local environment and re
             $this->post('http://localhost/dev/quick-login', ['role' => $role->value])
                 ->assertRedirect($expectedRedirect);
 
+            /** @var User|null $authed */
+            $authed = Auth::user();
+
             expect(Auth::check())->toBeTrue()
                 ->and(Auth::id())->toBe($expectedFirstUser->id)
-                ->and(Auth::user()->hasRole($role->value))->toBeTrue();
+                ->and($authed?->hasRole($role->value))->toBeTrue();
         }
 
         Auth::logout();
