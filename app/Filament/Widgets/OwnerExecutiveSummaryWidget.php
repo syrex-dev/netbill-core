@@ -198,6 +198,23 @@ class OwnerExecutiveSummaryWidget extends Widget
                     continue;
                 }
                 $itemBadge = $item->getBadge();
+                $badgeText = $itemBadge !== null && $itemBadge !== '' ? (string) $itemBadge : null;
+
+                // Pastikan badge submenu selalu sinkron dengan angka real pada tile grup
+                if ($badgeText === null) {
+                    $path = (string) (parse_url((string) $url, PHP_URL_PATH) ?? '');
+                    $liveBadge = match (true) {
+                        str_ends_with($path, '/tickets') => $activeTickets,
+                        str_ends_with($path, '/payment-confirmations') => $pendingTransfers,
+                        str_ends_with($path, '/installation-leads') => $newLeads,
+                        str_ends_with($path, '/package-change-requests') => $pendingPackageChanges,
+                        default => 0,
+                    };
+                    if ($liveBadge > 0) {
+                        $badgeText = $liveBadge > 99 ? '99+' : (string) $liveBadge;
+                    }
+                }
+
                 $itemIcon = $item->getIcon() ?? $groupIcon;
                 $itemIconHtml = '';
                 if ($itemIcon) {
@@ -214,7 +231,7 @@ class OwnerExecutiveSummaryWidget extends Widget
                 $items[] = [
                     'label' => (string) $item->getLabel(),
                     'url' => (string) $url,
-                    'badge' => $itemBadge !== null && $itemBadge !== '' ? (string) $itemBadge : null,
+                    'badge' => $badgeText,
                     'icon_html' => $itemIconHtml,
                     'tone' => $subTones[$itemIdx % count($subTones)],
                 ];
