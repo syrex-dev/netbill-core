@@ -312,7 +312,7 @@ class CustomerResource extends Resource
                         ->label(new \Illuminate\Support\HtmlString(
                             '<span style="display:inline-flex;align-items:center;gap:0.35rem;">'
                             .'<span>Kelebihan Bayar</span>'
-                            .'<span x-data x-tooltip.raw="Otomatis memotong tagihan berikutnya jika ada pembayaran berlebih." title="Otomatis memotong tagihan berikutnya jika ada pembayaran berlebih." style="display:inline-flex;align-items:center;color:var(--tc-text-soft,#64748b);cursor:help;">'
+                            .'<span x-data x-tooltip.raw="Otomatis memotong tagihan berikutnya jika ada pembayaran berlebih." aria-label="Otomatis memotong tagihan berikutnya jika ada pembayaran berlebih." style="display:inline-flex;align-items:center;color:var(--tc-text-soft,#64748b);cursor:help;">'
                             .'<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" style="width:0.95rem;height:0.95rem;" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"/></svg>'
                             .'</span>'
                             .'</span>'
