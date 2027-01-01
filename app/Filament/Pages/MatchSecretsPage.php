@@ -37,6 +37,8 @@ class MatchSecretsPage extends Page
 
     public string $searchSecret = '';
 
+    public string $secretFilter = 'all';
+
     public string $searchCustomer = '';
 
     /** @var array<string, mixed>|null */
@@ -56,7 +58,7 @@ class MatchSecretsPage extends Page
 
     public static function canAccess(): bool
     {
-        return auth()->user()?->can('routers.manage') ?? false;
+        return \Illuminate\Support\Facades\Auth::user()?->can('routers.manage') ?? false;
     }
 
     public function mount(): void
@@ -295,9 +297,20 @@ class MatchSecretsPage extends Page
     public function filteredSecrets(): array
     {
         $rows = $this->overview['unlinked_secrets'] ?? [];
+
+        if ($this->secretFilter === 'suggested') {
+            $rows = array_filter($rows, fn (array $row): bool => ! empty($row['suggestions']));
+        } elseif ($this->secretFilter === 'online') {
+            $rows = array_filter($rows, fn (array $row): bool => (bool) ($row['is_online'] ?? false));
+        } elseif ($this->secretFilter === 'offline') {
+            $rows = array_filter($rows, fn (array $row): bool => ! ($row['is_online'] ?? false));
+        } elseif ($this->secretFilter === 'manual') {
+            $rows = array_filter($rows, fn (array $row): bool => ! ($row['is_managed'] ?? false));
+        }
+
         $q = mb_strtolower(trim($this->searchSecret));
         if ($q === '') {
-            return $rows;
+            return array_values($rows);
         }
 
         return array_values(array_filter($rows, function (array $row) use ($q): bool {

@@ -1,17 +1,11 @@
 <x-filament-panels::page>
-    <div class="space-y-6">
-        {{-- Header Pemilih Router & Keamanan --}}
-        <x-filament::section>
-            <div class="flex flex-wrap items-end justify-between gap-4">
-                <div class="w-full max-w-sm space-y-1">
-                    <label for="matchRouterSelect" class="text-sm font-medium text-gray-700 dark:text-gray-200">
-                        Pilih Router MikroTik
-                    </label>
-                    <select
-                        id="matchRouterSelect"
-                        wire:model.live="routerId"
-                        class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-                    >
+    <div class="tc-ms-page" x-on:keydown.escape.window="@if ($pendingLink !== null) $wire.cancelPendingLink() @elseif ($newCustomerForm !== null) $wire.cancelNewCustomerModal() @endif">
+        {{-- Toolbar Pemilihan Router --}}
+        <section class="tc-ms-card">
+            <div class="tc-ms-toolbar">
+                <div class="tc-ms-router-pick">
+                    <label for="matchRouterSelect" class="tc-ms-label">Router MikroTik</label>
+                    <select id="matchRouterSelect" wire:model.live="routerId" class="tc-ms-select">
                         <option value="">-- Pilih router --</option>
                         @foreach ($this->routers as $router)
                             <option value="{{ $router->id }}">
@@ -21,298 +15,244 @@
                     </select>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
-                    <x-filament::badge :color="$this->isSimulationMode ? 'info' : 'success'">
-                        {{ $this->isSimulationMode ? 'Mode Simulasi' : 'Router Asli' }}
-                    </x-filament::badge>
-                    @if ($this->currentRouter)
-                        <x-filament::badge :color="$this->currentRouter->read_only ? 'warning' : 'danger'">
-                            {{ $this->currentRouter->read_only ? 'Baca Saja (Aman)' : 'Baca + Tulis' }}
-                        </x-filament::badge>
-                    @endif
-                    <x-filament::button
+                <div class="tc-ms-toolbar-right">
+                    <div class="tc-ms-badges">
+                        <span class="tc-ms-pill {{ $this->isSimulationMode ? 'tc-ms-pill--info' : 'tc-ms-pill--success' }}">
+                            {{ $this->isSimulationMode ? 'Mode Simulasi' : 'Router Asli' }}
+                        </span>
+                        @if ($this->currentRouter)
+                            <span class="tc-ms-pill {{ $this->currentRouter->read_only ? 'tc-ms-pill--warn' : 'tc-ms-pill--danger' }}">
+                                {{ $this->currentRouter->read_only ? 'Baca Saja' : 'Baca + Tulis' }}
+                            </span>
+                        @endif
+                    </div>
+
+                    <button
                         type="button"
-                        icon="heroicon-o-arrow-path"
+                        class="tc-ms-btn tc-ms-btn--primary"
                         wire:click="loadOverview"
                         wire:loading.attr="disabled"
-                        :disabled="! $this->currentRouter"
+                        wire:target="loadOverview"
+                        @disabled(! $this->currentRouter)
                     >
-                        Muat Ulang Daftar
-                    </x-filament::button>
+                        <x-filament::icon icon="heroicon-o-arrow-path" class="tc-ms-icon" />
+                        <span wire:loading.remove wire:target="loadOverview">Muat Ulang Daftar</span>
+                        <span wire:loading wire:target="loadOverview">Memuat...</span>
+                    </button>
                 </div>
             </div>
 
-            <div class="mt-4 rounded-lg border border-info-200 bg-info-50 p-3 text-sm text-info-900 dark:border-info-800 dark:bg-info-950/30 dark:text-info-200">
-                <strong>Mode Aman (Hanya Web):</strong> Menghubungkan secret hanya menyimpan data di web dan <strong>tidak mengubah router MikroTik</strong>. Password secret <strong>tidak pernah dibaca atau disimpan</strong>. Tidak ada pencocokan otomatis — semua pasangan wajib Anda konfirmasi.
+            <div class="tc-ms-safe-strip">
+                <x-filament::icon icon="heroicon-o-shield-check" class="tc-ms-icon tc-ms-safe-icon" />
+                <span>
+                    <strong>Mode Aman (Hanya Web):</strong> Menghubungkan secret tidak mengubah router MikroTik. Password secret tidak pernah dibaca atau disimpan — semua pasangan wajib Anda konfirmasi.
+                </span>
             </div>
-        </x-filament::section>
+        </section>
 
         @if (! $this->currentRouter)
-            <x-filament::section>
-                <div class="py-8 text-center text-sm text-gray-500">
-                    Pilih router MikroTik terlebih dahulu untuk mencocokkan PPPoE secret dengan pelanggan.
-                </div>
-            </x-filament::section>
+            <section class="tc-ms-card tc-ms-empty">
+                <x-filament::icon icon="heroicon-o-server" class="tc-ms-empty-icon" />
+                <div class="tc-ms-empty-title">Belum ada router dipilih</div>
+                <p class="tc-ms-empty-text">Pilih router MikroTik di atas untuk mulai mencocokkan secret PPPoE dengan pelanggan.</p>
+            </section>
         @elseif ($overview === null)
-            <x-filament::section>
-                <div class="py-8 text-center text-sm text-gray-500">
-                    Memuat daftar secret dan pelanggan...
-                </div>
-            </x-filament::section>
+            <section class="tc-ms-card tc-ms-empty">
+                <div class="tc-ms-empty-title">Memuat daftar secret &amp; pelanggan...</div>
+            </section>
         @elseif (! $overview['success'])
-            <div class="rounded-lg border border-danger-300 bg-danger-50 p-4 text-sm text-danger-800 dark:border-danger-800 dark:bg-danger-950/40 dark:text-danger-200">
+            <div class="tc-ms-error-box">
                 <strong>Gagal membaca router:</strong> {{ $overview['message'] }}
             </div>
         @else
-            {{-- KPI Ringkas --}}
-            <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
-                <div class="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-                    <div class="text-xs text-gray-500">Sudah Terhubung</div>
-                    <div class="mt-1 text-2xl font-bold text-success-600">{{ $overview['linked_count'] }}</div>
+            {{-- KPI Ringkas (dapat diklik untuk lompat tab / filter) --}}
+            <div class="tc-ms-kpis">
+                <div class="tc-ms-kpi">
+                    <span class="tc-ms-kpi-label">Sudah Terhubung</span>
+                    <span class="tc-ms-kpi-val is-ok">{{ $overview['linked_count'] }}</span>
+                    <span class="tc-ms-kpi-hint">Sinkron di web</span>
                 </div>
-                <div class="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-                    <div class="text-xs text-gray-500">Secret Belum Terhubung</div>
-                    <div class="mt-1 text-2xl font-bold text-info-600">{{ count($overview['unlinked_secrets']) }}</div>
-                </div>
-                <div class="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-                    <div class="text-xs text-gray-500">Pelanggan Tanpa Secret</div>
-                    <div class="mt-1 text-2xl font-bold text-warning-600">{{ count($overview['unlinked_customers']) }}</div>
-                </div>
-                <div class="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-                    <div class="text-xs text-gray-500">Secret Punya Saran</div>
-                    <div class="mt-1 text-2xl font-bold text-primary-600">{{ $this->suggestionCount }}</div>
-                </div>
+                <button type="button" wire:click="$set('activeTab', 'secrets'); $set('secretFilter', 'all')" class="tc-ms-kpi tc-ms-kpi--btn {{ $activeTab === 'secrets' && $secretFilter === 'all' ? 'is-selected' : '' }}">
+                    <span class="tc-ms-kpi-label">Secret Belum Terhubung</span>
+                    <span class="tc-ms-kpi-val is-info">{{ count($overview['unlinked_secrets']) }}</span>
+                    <span class="tc-ms-kpi-hint">Lihat daftar</span>
+                </button>
+                <button type="button" wire:click="$set('activeTab', 'customers')" class="tc-ms-kpi tc-ms-kpi--btn {{ $activeTab === 'customers' ? 'is-selected' : '' }}">
+                    <span class="tc-ms-kpi-label">Pelanggan Tanpa Secret</span>
+                    <span class="tc-ms-kpi-val is-warn">{{ count($overview['unlinked_customers']) }}</span>
+                    <span class="tc-ms-kpi-hint">Lihat daftar</span>
+                </button>
+                <button type="button" wire:click="$set('activeTab', 'secrets'); $set('secretFilter', 'suggested')" class="tc-ms-kpi tc-ms-kpi--btn {{ $activeTab === 'secrets' && $secretFilter === 'suggested' ? 'is-selected' : '' }}">
+                    <span class="tc-ms-kpi-label">Secret Punya Saran</span>
+                    <span class="tc-ms-kpi-val is-teal">{{ $this->suggestionCount }}</span>
+                    <span class="tc-ms-kpi-hint">Filter saran</span>
+                </button>
             </div>
 
-            {{-- Konfirmasi Manual Hubungkan Secret --}}
-            @if ($pendingLink !== null)
-                <div
-                    wire:key="pending-link-{{ $pendingLink['customer_id'] }}-{{ md5($pendingLink['secret_name']) }}"
-                    x-data
-                    x-init="$el.scrollIntoView({ behavior: 'smooth', block: 'center' })"
-                    class="rounded-xl border-2 border-primary-500 bg-primary-50 p-4 dark:bg-primary-950/30"
-                >
-                    <div class="flex flex-wrap items-start justify-between gap-4">
-                        <div class="space-y-1 text-sm">
-                            <div class="font-bold text-primary-900 dark:text-primary-100">
-                                Konfirmasi Hubungkan Secret (Hanya Data Web)
-                            </div>
-                            <div class="text-primary-800 dark:text-primary-200">
-                                Pelanggan: <strong>{{ $pendingLink['customer_name'] }}</strong> ({{ $pendingLink['customer_code'] }})
-                                &rarr; Secret: <strong>{{ $pendingLink['secret_name'] }}</strong>
-                                · Profil: <code>{{ $pendingLink['secret_profile'] }}</code>
-                                · Status: <strong>{{ $pendingLink['is_online'] ? 'Online' : 'Offline' }}</strong>
-                                @if ($pendingLink['last_logged_out'] !== '')
-                                    · Terakhir putus: {{ $pendingLink['last_logged_out'] }}
-                                @endif
-                            </div>
-                            @if (! $pendingLink['is_managed'])
-                                <div class="text-xs font-medium text-warning-700 dark:text-warning-300">
-                                    Catatan: Secret ini tidak memiliki penanda TantriCell (kemungkinan buatan Winbox). Menghubungkan tetap aman (tidak mengubah router). Saat isolir manual nanti, sistem akan meminta konfirmasi ulang beserta nama pelanggan dan nama secret.
-                                </div>
-                            @endif
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-2">
-                            <x-filament::button type="button" color="gray" wire:click="cancelPendingLink">
-                                Batal
-                            </x-filament::button>
-                            <x-filament::button type="button" color="primary" icon="heroicon-o-check" wire:click="confirmLink">
-                                Ya, Hubungkan Sekarang
-                            </x-filament::button>
-                        </div>
-                    </div>
-                </div>
-            @endif
-
-            {{-- Modal/Panel Inline: Jadikan Secret sebagai Pelanggan Baru --}}
-            @if ($newCustomerForm !== null)
-                <div
-                    wire:key="new-cust-{{ md5($newCustomerForm['username']) }}"
-                    x-data
-                    x-init="$el.scrollIntoView({ behavior: 'smooth', block: 'center' })"
-                >
-                <x-filament::section>
-                    <x-slot name="heading">
-                        Jadikan Secret '{{ $newCustomerForm['username'] }}' Pelanggan Baru
-                    </x-slot>
-                    <x-slot name="description">
-                        Menggunakan ulang alur impor Fase 10. Router tidak diubah.
-                    </x-slot>
-
-                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        <div class="space-y-1">
-                            <label class="text-xs font-medium text-gray-600 dark:text-gray-300">Nama Pelanggan</label>
-                            <input type="text" wire:model="newCustomerForm.name" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" />
-                        </div>
-                        <div class="space-y-1">
-                            <label class="text-xs font-medium text-gray-600 dark:text-gray-300">Nomor WhatsApp</label>
-                            <input type="text" wire:model="newCustomerForm.phone" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" />
-                        </div>
-                        <div class="space-y-1">
-                            <label class="text-xs font-medium text-gray-600 dark:text-gray-300">Paket Internet</label>
-                            <select wire:model="newCustomerForm.package_id" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100">
-                                @foreach ($this->packages as $pkg)
-                                    <option value="{{ $pkg->id }}">{{ $pkg->name }} ({{ $pkg->speed_mbps }} Mbps · {{ $pkg->pppoe_profile }})</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="space-y-1">
-                            <label class="text-xs font-medium text-gray-600 dark:text-gray-300">Tanggal Jatuh Tempo (1–31)</label>
-                            <input type="number" min="1" max="31" wire:model="newCustomerForm.due_day" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" />
-                        </div>
-                        <div class="space-y-1 md:col-span-2">
-                            <label class="text-xs font-medium text-gray-600 dark:text-gray-300">Alamat Pemasangan</label>
-                            <input type="text" wire:model="newCustomerForm.address" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" />
-                        </div>
+            {{-- Panel Utama: Tab + Filter + Tabel (Desktop) / Kartu (Mobile) --}}
+            <section class="tc-ms-card">
+                <div class="tc-ms-card-top">
+                    <div class="tc-ms-tabs" role="tablist">
+                        <button
+                            type="button"
+                            role="tab"
+                            wire:click="$set('activeTab', 'secrets')"
+                            class="tc-ms-tab {{ $activeTab === 'secrets' ? 'is-active' : '' }}"
+                        >
+                            Secret Belum Terhubung
+                            <span class="tc-ms-tab-count">{{ count($overview['unlinked_secrets']) }}</span>
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            wire:click="$set('activeTab', 'customers')"
+                            class="tc-ms-tab {{ $activeTab === 'customers' ? 'is-active' : '' }}"
+                        >
+                            Pelanggan Tanpa Secret
+                            <span class="tc-ms-tab-count">{{ count($overview['unlinked_customers']) }}</span>
+                        </button>
                     </div>
 
-                    <div class="mt-4 flex flex-wrap justify-end gap-2">
-                        <x-filament::button type="button" color="gray" wire:click="cancelNewCustomerModal">
-                            Batal
-                        </x-filament::button>
-                        <x-filament::button type="button" color="success" icon="heroicon-o-user-plus" wire:click="confirmCreateCustomerFromSecret">
-                            Buat Pelanggan Baru
-                        </x-filament::button>
-                    </div>
-                </x-filament::section>
-                </div>
-            @endif
-
-            {{-- Tab Switcher --}}
-            <div class="flex flex-wrap gap-2">
-                <x-filament::button
-                    type="button"
-                    size="sm"
-                    :color="$activeTab === 'secrets' ? 'primary' : 'gray'"
-                    wire:click="$set('activeTab', 'secrets')"
-                >
-                    Secret Belum Terhubung ({{ count($overview['unlinked_secrets']) }})
-                </x-filament::button>
-                <x-filament::button
-                    type="button"
-                    size="sm"
-                    :color="$activeTab === 'customers' ? 'primary' : 'gray'"
-                    wire:click="$set('activeTab', 'customers')"
-                >
-                    Pelanggan Tanpa Secret ({{ count($overview['unlinked_customers']) }})
-                </x-filament::button>
-            </div>
-
-            {{-- TAB 1: Secret Belum Terhubung --}}
-            @if ($activeTab === 'secrets')
-                <x-filament::section>
-                    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-                        <div class="text-sm font-semibold text-gray-800 dark:text-gray-100">
-                            Daftar Secret Belum Terhubung di {{ $this->currentRouter->name }}
-                        </div>
+                    @if ($activeTab === 'secrets')
                         <input
                             type="search"
                             wire:model.live.debounce.250ms="searchSecret"
-                            placeholder="Cari nama secret, profil, komentar..."
-                            class="w-full max-w-xs rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+                            placeholder="Cari secret, profil, komentar..."
+                            class="tc-ms-search"
                         />
+                    @else
+                        <input
+                            type="search"
+                            wire:model.live.debounce.250ms="searchCustomer"
+                            placeholder="Cari nama, kode, wilayah..."
+                            class="tc-ms-search"
+                        />
+                    @endif
+                </div>
+
+                @if ($activeTab === 'secrets')
+                    {{-- Filter Cepat Secret --}}
+                    <div class="tc-ms-filters">
+                        @foreach ([
+                            'all' => 'Semua',
+                            'suggested' => 'Punya Saran',
+                            'online' => 'Online',
+                            'offline' => 'Offline',
+                            'manual' => 'Manual Winbox',
+                        ] as $fKey => $fLabel)
+                            <button
+                                type="button"
+                                wire:click="$set('secretFilter', '{{ $fKey }}')"
+                                class="tc-ms-chip {{ $secretFilter === $fKey ? 'is-active' : '' }}"
+                            >
+                                {{ $fLabel }}
+                            </button>
+                        @endforeach
                     </div>
 
                     @if (empty($this->filteredSecrets))
-                        <div class="py-8 text-center text-sm text-gray-500">
-                            Tidak ada secret yang belum terhubung pada router ini.
+                        <div class="tc-ms-empty">
+                            <x-filament::icon icon="heroicon-o-check-circle" class="tc-ms-empty-icon" />
+                            <div class="tc-ms-empty-title">Tidak ada secret yang cocok</div>
+                            <p class="tc-ms-empty-text">Coba ubah filter atau kata kunci pencarian.</p>
                         </div>
                     @else
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left text-sm">
+                        {{-- DESKTOP: Tabel terstruktur --}}
+                        <div class="tc-desktop-only tc-ms-table-wrap">
+                            <table class="tc-ms-table">
                                 <thead>
-                                    <tr class="border-b border-gray-200 text-xs uppercase text-gray-500 dark:border-gray-700">
-                                        <th class="px-3 py-2">Secret &amp; Info</th>
-                                        <th class="px-3 py-2">Status</th>
-                                        <th class="px-3 py-2">Saran Kecocokan (Konfirmasi Manual)</th>
-                                        <th class="px-3 py-2">Aksi</th>
+                                    <tr>
+                                        <th>Secret &amp; Info</th>
+                                        <th>Status</th>
+                                        <th>Saran Kecocokan</th>
+                                        <th>Hubungkan Manual / Aksi</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                                <tbody>
                                     @foreach ($this->filteredSecrets as $secret)
-                                        <tr wire:key="sec-row-{{ md5($secret['name']) }}" class="align-top">
-                                            <td class="px-3 py-3">
-                                                <div class="font-semibold text-gray-900 dark:text-white">{{ $secret['name'] }}</div>
-                                                <div class="mt-0.5 text-xs text-gray-500">
-                                                    Profil: <code>{{ $secret['profile'] }}</code>
+                                        <tr wire:key="sec-row-{{ md5($secret['name']) }}">
+                                            <td>
+                                                <div class="tc-ms-name">{{ $secret['name'] }}</div>
+                                                <div class="tc-ms-meta-row">
+                                                    <code class="tc-ms-code">{{ $secret['profile'] }}</code>
                                                     @if (! $secret['is_managed'])
-                                                        <span class="ml-1 rounded bg-warning-100 px-1.5 py-0.5 text-warning-800 dark:bg-warning-900/40 dark:text-warning-200">Manual Winbox</span>
+                                                        <span class="tc-ms-origin is-manual">Manual Winbox</span>
                                                     @else
-                                                        <span class="ml-1 rounded bg-success-100 px-1.5 py-0.5 text-success-800 dark:bg-success-900/40 dark:text-success-200">TantriCell</span>
+                                                        <span class="tc-ms-origin is-managed">TantriCell</span>
                                                     @endif
                                                 </div>
                                                 @if ($secret['comment'] !== '')
-                                                    <div class="mt-0.5 text-xs text-gray-600 dark:text-gray-300">Komentar: {{ $secret['comment'] }}</div>
+                                                    <div class="tc-ms-comment">{{ $secret['comment'] }}</div>
                                                 @endif
                                                 @if ($secret['last_logged_out'] !== '')
-                                                    <div class="mt-0.5 text-xs text-gray-400">Terakhir putus: {{ $secret['last_logged_out'] }}</div>
+                                                    <div class="tc-ms-logout">Terakhir putus: {{ $secret['last_logged_out'] }}</div>
                                                 @endif
                                             </td>
-                                            <td class="px-3 py-3">
-                                                <x-filament::badge :color="$secret['is_online'] ? 'success' : 'gray'">
+                                            <td>
+                                                <span class="tc-ms-status {{ $secret['is_online'] ? 'is-online' : 'is-offline' }}">
+                                                    <span class="tc-ms-dot"></span>
                                                     {{ $secret['is_online'] ? 'Online' : 'Offline' }}
-                                                </x-filament::badge>
+                                                </span>
                                                 @if ($secret['is_online'] && $secret['active_address'] !== '')
-                                                    <div class="mt-1 text-xs text-gray-500">{{ $secret['active_address'] }}</div>
+                                                    <div class="tc-ms-ip">{{ $secret['active_address'] }}</div>
                                                 @endif
                                             </td>
-                                            <td class="px-3 py-3">
+                                            <td>
                                                 @if (! empty($secret['suggestions']))
-                                                    <div class="space-y-1.5">
+                                                    <div class="tc-ms-sug-list">
                                                         @foreach ($secret['suggestions'] as $sug)
-                                                            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary-200 bg-primary-50/70 px-2.5 py-1.5 text-xs dark:border-primary-800 dark:bg-primary-950/30">
-                                                                <div>
-                                                                    <strong>{{ $sug['name'] }}</strong> ({{ $sug['code'] }}) · <span class="text-primary-700 dark:text-primary-300">{{ $sug['score'] }}%</span>
-                                                                    <div class="text-gray-500">{{ $sug['reason'] }}</div>
+                                                            <div class="tc-ms-sug">
+                                                                <div class="tc-ms-sug-info">
+                                                                    <div class="tc-ms-sug-head">
+                                                                        <strong>{{ $sug['name'] }}</strong>
+                                                                        <span class="tc-ms-score">{{ $sug['score'] }}%</span>
+                                                                    </div>
+                                                                    <div class="tc-ms-sug-sub">{{ $sug['code'] }} · {{ $sug['reason'] }}</div>
                                                                 </div>
-                                                                <x-filament::button
+                                                                <button
                                                                     type="button"
-                                                                    size="xs"
-                                                                    color="primary"
+                                                                    class="tc-ms-btn tc-ms-btn--primary tc-ms-btn--sm"
                                                                     wire:click="requestLink({{ $sug['customer_id'] }}, '{{ addslashes($secret['name']) }}')"
                                                                 >
-                                                                    Konfirmasi Hubungkan
-                                                                </x-filament::button>
+                                                                    Konfirmasi
+                                                                </button>
                                                             </div>
                                                         @endforeach
                                                     </div>
                                                 @else
-                                                    <span class="text-xs text-gray-400">Tidak ada saran otomatis</span>
+                                                    <span class="tc-ms-muted">Tidak ada saran</span>
                                                 @endif
                                             </td>
-                                            <td class="px-3 py-3">
-                                                <div class="flex min-w-[220px] flex-col gap-2">
+                                            <td>
+                                                <div class="tc-ms-action-col">
                                                     @if (! empty($overview['unlinked_customers']))
-                                                        <div class="flex gap-1.5">
+                                                        <div class="tc-ms-pick-row">
                                                             <select
                                                                 wire:model="selectedCustomerForSecret.{{ $secret['name'] }}"
-                                                                class="block w-full rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+                                                                class="tc-ms-select tc-ms-select--sm"
                                                             >
                                                                 <option value="">-- Pilih pelanggan --</option>
                                                                 @foreach ($overview['unlinked_customers'] as $cust)
                                                                     <option value="{{ $cust['customer_id'] }}">{{ $cust['name'] }} ({{ $cust['code'] }})</option>
                                                                 @endforeach
                                                             </select>
-                                                            <x-filament::button
+                                                            <button
                                                                 type="button"
-                                                                size="xs"
-                                                                color="gray"
+                                                                class="tc-ms-btn tc-ms-btn--secondary tc-ms-btn--sm"
                                                                 wire:click="requestManualLinkFromSecret('{{ addslashes($secret['name']) }}')"
                                                             >
                                                                 Pilih
-                                                            </x-filament::button>
+                                                            </button>
                                                         </div>
                                                     @endif
-                                                    <x-filament::button
+                                                    <button
                                                         type="button"
-                                                        size="xs"
-                                                        color="success"
-                                                        icon="heroicon-o-user-plus"
+                                                        class="tc-ms-btn tc-ms-btn--outline-ok tc-ms-btn--sm"
                                                         wire:click="openNewCustomerModal('{{ addslashes($secret['name']) }}')"
                                                     >
-                                                        Jadikan Pelanggan Baru
-                                                    </x-filament::button>
+                                                        <x-filament::icon icon="heroicon-o-user-plus" class="tc-ms-icon-sm" />
+                                                        <span>Jadikan Pelanggan Baru</span>
+                                                    </button>
                                                 </div>
                                             </td>
                                         </tr>
@@ -320,97 +260,183 @@
                                 </tbody>
                             </table>
                         </div>
-                    @endif
-                </x-filament::section>
-            @endif
 
-            {{-- TAB 2: Pelanggan Tanpa Secret --}}
-            @if ($activeTab === 'customers')
-                <x-filament::section>
-                    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-                        <div class="text-sm font-semibold text-gray-800 dark:text-gray-100">
-                            Daftar Pelanggan Tanpa Secret PPPoE
+                        {{-- MOBILE: Kartu tanpa geser samping --}}
+                        <div class="tc-mobile-only tc-ms-cards">
+                            @foreach ($this->filteredSecrets as $secret)
+                                <article wire:key="sec-card-{{ md5($secret['name']) }}" class="tc-ms-item-card">
+                                    <div class="tc-ms-item-head">
+                                        <div class="tc-ms-item-title-wrap">
+                                            <div class="tc-ms-name">{{ $secret['name'] }}</div>
+                                            <div class="tc-ms-meta-row">
+                                                <code class="tc-ms-code">{{ $secret['profile'] }}</code>
+                                                @if (! $secret['is_managed'])
+                                                    <span class="tc-ms-origin is-manual">Manual Winbox</span>
+                                                @else
+                                                    <span class="tc-ms-origin is-managed">TantriCell</span>
+                                                @endif
+                                            </div>
+                                        </div>
+                                        <div class="tc-ms-item-status-wrap">
+                                            <span class="tc-ms-status {{ $secret['is_online'] ? 'is-online' : 'is-offline' }}">
+                                                <span class="tc-ms-dot"></span>
+                                                {{ $secret['is_online'] ? 'Online' : 'Offline' }}
+                                            </span>
+                                            @if ($secret['is_online'] && $secret['active_address'] !== '')
+                                                <div class="tc-ms-ip">{{ $secret['active_address'] }}</div>
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    @if ($secret['comment'] !== '' || $secret['last_logged_out'] !== '')
+                                        <div class="tc-ms-item-notes">
+                                            @if ($secret['comment'] !== '')
+                                                <div class="tc-ms-comment">{{ $secret['comment'] }}</div>
+                                            @endif
+                                            @if ($secret['last_logged_out'] !== '')
+                                                <div class="tc-ms-logout">Terakhir putus: {{ $secret['last_logged_out'] }}</div>
+                                            @endif
+                                        </div>
+                                    @endif
+
+                                    @if (! empty($secret['suggestions']))
+                                        <div class="tc-ms-sug-list">
+                                            <div class="tc-ms-sub-lbl">Saran Kecocokan</div>
+                                            @foreach ($secret['suggestions'] as $sug)
+                                                <div class="tc-ms-sug tc-ms-sug--stack">
+                                                    <div class="tc-ms-sug-info">
+                                                        <div class="tc-ms-sug-head">
+                                                            <strong>{{ $sug['name'] }}</strong>
+                                                            <span class="tc-ms-score">{{ $sug['score'] }}%</span>
+                                                        </div>
+                                                        <div class="tc-ms-sug-sub">{{ $sug['code'] }} · {{ $sug['reason'] }}</div>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        class="tc-ms-btn tc-ms-btn--primary tc-ms-btn--sm tc-ms-btn--block"
+                                                        wire:click="requestLink({{ $sug['customer_id'] }}, '{{ addslashes($secret['name']) }}')"
+                                                    >
+                                                        Konfirmasi Hubungkan
+                                                    </button>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @endif
+
+                                    <div class="tc-ms-action-col">
+                                        @if (! empty($overview['unlinked_customers']))
+                                            <div class="tc-ms-sub-lbl">Pilih Pelanggan Manual</div>
+                                            <div class="tc-ms-pick-row">
+                                                <select
+                                                    wire:model="selectedCustomerForSecret.{{ $secret['name'] }}"
+                                                    class="tc-ms-select tc-ms-select--sm"
+                                                >
+                                                    <option value="">-- Pilih pelanggan --</option>
+                                                    @foreach ($overview['unlinked_customers'] as $cust)
+                                                        <option value="{{ $cust['customer_id'] }}">{{ $cust['name'] }} ({{ $cust['code'] }})</option>
+                                                    @endforeach
+                                                </select>
+                                                <button
+                                                    type="button"
+                                                    class="tc-ms-btn tc-ms-btn--secondary tc-ms-btn--sm"
+                                                    wire:click="requestManualLinkFromSecret('{{ addslashes($secret['name']) }}')"
+                                                >
+                                                    Pilih
+                                                </button>
+                                            </div>
+                                        @endif
+                                        <button
+                                            type="button"
+                                            class="tc-ms-btn tc-ms-btn--outline-ok tc-ms-btn--sm tc-ms-btn--block"
+                                            wire:click="openNewCustomerModal('{{ addslashes($secret['name']) }}')"
+                                        >
+                                            <x-filament::icon icon="heroicon-o-user-plus" class="tc-ms-icon-sm" />
+                                            <span>Jadikan Pelanggan Baru</span>
+                                        </button>
+                                    </div>
+                                </article>
+                            @endforeach
                         </div>
-                        <input
-                            type="search"
-                            wire:model.live.debounce.250ms="searchCustomer"
-                            placeholder="Cari nama, kode, atau wilayah..."
-                            class="w-full max-w-xs rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-                        />
-                    </div>
-
+                    @endif
+                @else
+                    {{-- TAB 2: Pelanggan Tanpa Secret --}}
                     @if (empty($this->filteredCustomers))
-                        <div class="py-8 text-center text-sm text-gray-500">
-                            Semua pelanggan sudah memiliki secret PPPoE.
+                        <div class="tc-ms-empty">
+                            <x-filament::icon icon="heroicon-o-check-circle" class="tc-ms-empty-icon" />
+                            <div class="tc-ms-empty-title">Semua pelanggan sudah terhubung</div>
+                            <p class="tc-ms-empty-text">Tidak ada pelanggan tanpa secret PPPoE yang cocok dengan pencarian.</p>
                         </div>
                     @else
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left text-sm">
+                        {{-- DESKTOP: Tabel pelanggan --}}
+                        <div class="tc-desktop-only tc-ms-table-wrap">
+                            <table class="tc-ms-table">
                                 <thead>
-                                    <tr class="border-b border-gray-200 text-xs uppercase text-gray-500 dark:border-gray-700">
-                                        <th class="px-3 py-2">Pelanggan</th>
-                                        <th class="px-3 py-2">Saran Secret (Konfirmasi Manual)</th>
-                                        <th class="px-3 py-2">Pilih Manual</th>
+                                    <tr>
+                                        <th>Pelanggan</th>
+                                        <th>Saran Secret</th>
+                                        <th>Pilih Secret Manual</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                                <tbody>
                                     @foreach ($this->filteredCustomers as $cust)
-                                        <tr wire:key="cust-row-{{ $cust['customer_id'] }}" class="align-top">
-                                            <td class="px-3 py-3">
-                                                <div class="font-semibold text-gray-900 dark:text-white">{{ $cust['name'] }}</div>
-                                                <div class="mt-0.5 text-xs text-gray-500">{{ $cust['code'] }} · {{ $cust['area'] }} · {{ $cust['package'] }}</div>
+                                        <tr wire:key="cust-row-{{ $cust['customer_id'] }}">
+                                            <td>
+                                                <div class="tc-ms-name">{{ $cust['name'] }}</div>
+                                                <div class="tc-ms-comment">{{ $cust['code'] }} · {{ $cust['area'] }} · {{ $cust['package'] }}</div>
                                             </td>
-                                            <td class="px-3 py-3">
+                                            <td>
                                                 @if (! empty($cust['suggestions']))
-                                                    <div class="space-y-1.5">
+                                                    <div class="tc-ms-sug-list">
                                                         @foreach ($cust['suggestions'] as $sug)
-                                                            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary-200 bg-primary-50/70 px-2.5 py-1.5 text-xs dark:border-primary-800 dark:bg-primary-950/30">
-                                                                <div>
-                                                                    <strong>{{ $sug['name'] }}</strong> · <code>{{ $sug['profile'] }}</code> · <span class="text-primary-700 dark:text-primary-300">{{ $sug['score'] }}%</span>
-                                                                    <div class="text-gray-500">
+                                                            <div class="tc-ms-sug">
+                                                                <div class="tc-ms-sug-info">
+                                                                    <div class="tc-ms-sug-head">
+                                                                        <strong>{{ $sug['name'] }}</strong>
+                                                                        <code class="tc-ms-code">{{ $sug['profile'] }}</code>
+                                                                        <span class="tc-ms-score">{{ $sug['score'] }}%</span>
+                                                                    </div>
+                                                                    <div class="tc-ms-sug-sub">
                                                                         {{ $sug['is_online'] ? 'Online' : 'Offline' }}
                                                                         @if ($sug['last_logged_out'] !== '') · Putus: {{ $sug['last_logged_out'] }} @endif
                                                                         · {{ $sug['reason'] }}
                                                                     </div>
                                                                 </div>
-                                                                <x-filament::button
+                                                                <button
                                                                     type="button"
-                                                                    size="xs"
-                                                                    color="primary"
+                                                                    class="tc-ms-btn tc-ms-btn--primary tc-ms-btn--sm"
                                                                     wire:click="requestLink({{ $cust['customer_id'] }}, '{{ addslashes($sug['name']) }}')"
                                                                 >
-                                                                    Konfirmasi Hubungkan
-                                                                </x-filament::button>
+                                                                    Konfirmasi
+                                                                </button>
                                                             </div>
                                                         @endforeach
                                                     </div>
                                                 @else
-                                                    <span class="text-xs text-gray-400">Tidak ada saran otomatis</span>
+                                                    <span class="tc-ms-muted">Tidak ada saran</span>
                                                 @endif
                                             </td>
-                                            <td class="px-3 py-3">
+                                            <td>
                                                 @if (! empty($overview['unlinked_secrets']))
-                                                    <div class="flex min-w-[220px] gap-1.5">
+                                                    <div class="tc-ms-pick-row">
                                                         <select
                                                             wire:model="selectedSecretForCustomer.{{ $cust['customer_id'] }}"
-                                                            class="block w-full rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+                                                            class="tc-ms-select tc-ms-select--sm"
                                                         >
                                                             <option value="">-- Pilih secret --</option>
                                                             @foreach ($overview['unlinked_secrets'] as $sec)
                                                                 <option value="{{ $sec['name'] }}">{{ $sec['name'] }} ({{ $sec['profile'] }})</option>
                                                             @endforeach
                                                         </select>
-                                                        <x-filament::button
+                                                        <button
                                                             type="button"
-                                                            size="xs"
-                                                            color="gray"
+                                                            class="tc-ms-btn tc-ms-btn--secondary tc-ms-btn--sm"
                                                             wire:click="requestManualLinkFromCustomer({{ $cust['customer_id'] }})"
                                                         >
                                                             Pilih
-                                                        </x-filament::button>
+                                                        </button>
                                                     </div>
                                                 @else
-                                                    <span class="text-xs text-gray-400">Tidak ada secret kosong</span>
+                                                    <span class="tc-ms-muted">Tidak ada secret kosong</span>
                                                 @endif
                                             </td>
                                         </tr>
@@ -418,9 +444,179 @@
                                 </tbody>
                             </table>
                         </div>
+
+                        {{-- MOBILE: Kartu pelanggan tanpa geser samping --}}
+                        <div class="tc-mobile-only tc-ms-cards">
+                            @foreach ($this->filteredCustomers as $cust)
+                                <article wire:key="cust-card-{{ $cust['customer_id'] }}" class="tc-ms-item-card">
+                                    <div>
+                                        <div class="tc-ms-name">{{ $cust['name'] }}</div>
+                                        <div class="tc-ms-comment">{{ $cust['code'] }} · {{ $cust['area'] }} · {{ $cust['package'] }}</div>
+                                    </div>
+
+                                    @if (! empty($cust['suggestions']))
+                                        <div class="tc-ms-sug-list">
+                                            <div class="tc-ms-sub-lbl">Saran Secret</div>
+                                            @foreach ($cust['suggestions'] as $sug)
+                                                <div class="tc-ms-sug tc-ms-sug--stack">
+                                                    <div class="tc-ms-sug-info">
+                                                        <div class="tc-ms-sug-head">
+                                                            <strong>{{ $sug['name'] }}</strong>
+                                                            <code class="tc-ms-code">{{ $sug['profile'] }}</code>
+                                                            <span class="tc-ms-score">{{ $sug['score'] }}%</span>
+                                                        </div>
+                                                        <div class="tc-ms-sug-sub">
+                                                            {{ $sug['is_online'] ? 'Online' : 'Offline' }}
+                                                            @if ($sug['last_logged_out'] !== '') · Putus: {{ $sug['last_logged_out'] }} @endif
+                                                            · {{ $sug['reason'] }}
+                                                        </div>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        class="tc-ms-btn tc-ms-btn--primary tc-ms-btn--sm tc-ms-btn--block"
+                                                        wire:click="requestLink({{ $cust['customer_id'] }}, '{{ addslashes($sug['name']) }}')"
+                                                    >
+                                                        Konfirmasi Hubungkan
+                                                    </button>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @endif
+
+                                    @if (! empty($overview['unlinked_secrets']))
+                                        <div class="tc-ms-action-col">
+                                            <div class="tc-ms-sub-lbl">Pilih Secret Manual</div>
+                                            <div class="tc-ms-pick-row">
+                                                <select
+                                                    wire:model="selectedSecretForCustomer.{{ $cust['customer_id'] }}"
+                                                    class="tc-ms-select tc-ms-select--sm"
+                                                >
+                                                    <option value="">-- Pilih secret --</option>
+                                                    @foreach ($overview['unlinked_secrets'] as $sec)
+                                                        <option value="{{ $sec['name'] }}">{{ $sec['name'] }} ({{ $sec['profile'] }})</option>
+                                                    @endforeach
+                                                </select>
+                                                <button
+                                                    type="button"
+                                                    class="tc-ms-btn tc-ms-btn--secondary tc-ms-btn--sm"
+                                                    wire:click="requestManualLinkFromCustomer({{ $cust['customer_id'] }})"
+                                                >
+                                                    Pilih
+                                                </button>
+                                            </div>
+                                        </div>
+                                    @endif
+                                </article>
+                            @endforeach
+                        </div>
                     @endif
-                </x-filament::section>
-            @endif
+                @endif
+            </section>
+        @endif
+
+        {{-- MODAL KONFIRMASI HUBUNGKAN (Centered Desktop / Bottom Sheet Mobile) --}}
+        @if ($pendingLink !== null)
+            <div class="tc-ms-backdrop" wire:click.self="cancelPendingLink" role="dialog" aria-modal="true" aria-label="Konfirmasi Hubungkan Secret">
+                <div class="tc-ms-modal">
+                    <div class="tc-ms-modal-head">
+                        <div>
+                            <h3 class="tc-ms-modal-title">Konfirmasi Hubungkan Secret</h3>
+                            <p class="tc-ms-modal-sub">Hanya menyimpan data di web — router MikroTik tidak diubah.</p>
+                        </div>
+                        <button type="button" class="tc-ms-close" wire:click="cancelPendingLink" aria-label="Tutup">×</button>
+                    </div>
+
+                    <div class="tc-ms-pair-box">
+                        <div class="tc-ms-pair-side">
+                            <span class="tc-ms-pair-lbl">Pelanggan</span>
+                            <div class="tc-ms-pair-main">{{ $pendingLink['customer_name'] }}</div>
+                            <div class="tc-ms-pair-sub">{{ $pendingLink['customer_code'] }}</div>
+                        </div>
+                        <div class="tc-ms-pair-arrow" aria-hidden="true">→</div>
+                        <div class="tc-ms-pair-side">
+                            <span class="tc-ms-pair-lbl">Secret PPPoE</span>
+                            <div class="tc-ms-pair-main tc-ms-mono">{{ $pendingLink['secret_name'] }}</div>
+                            <div class="tc-ms-pair-sub">
+                                Profil: <code>{{ $pendingLink['secret_profile'] }}</code> · {{ $pendingLink['is_online'] ? 'Online' : 'Offline' }}
+                            </div>
+                        </div>
+                    </div>
+
+                    @if ($pendingLink['last_logged_out'] !== '')
+                        <div class="tc-ms-modal-meta">Terakhir putus: <strong>{{ $pendingLink['last_logged_out'] }}</strong></div>
+                    @endif
+
+                    @if (! $pendingLink['is_managed'])
+                        <div class="tc-ms-warn-box">
+                            Secret ini tidak memiliki penanda <strong>TantriCell</strong> (kemungkinan buatan Winbox). Menghubungkan tetap aman. Saat isolir manual nanti, sistem akan meminta konfirmasi ulang beserta nama pelanggan dan nama secret.
+                        </div>
+                    @endif
+
+                    <div class="tc-ms-modal-actions">
+                        <button type="button" class="tc-ms-btn tc-ms-btn--secondary" wire:click="cancelPendingLink">
+                            Batal
+                        </button>
+                        <button type="button" class="tc-ms-btn tc-ms-btn--primary" wire:click="confirmLink" wire:loading.attr="disabled">
+                            <x-filament::icon icon="heroicon-o-check" class="tc-ms-icon" />
+                            <span wire:loading.remove wire:target="confirmLink">Ya, Hubungkan Sekarang</span>
+                            <span wire:loading wire:target="confirmLink">Menyimpan...</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        @endif
+
+        {{-- MODAL JADIKAN SECRET SEBAGAI PELANGGAN BARU --}}
+        @if ($newCustomerForm !== null)
+            <div class="tc-ms-backdrop" wire:click.self="cancelNewCustomerModal" role="dialog" aria-modal="true" aria-label="Buat Pelanggan Baru">
+                <div class="tc-ms-modal tc-ms-modal--lg">
+                    <div class="tc-ms-modal-head">
+                        <div>
+                            <h3 class="tc-ms-modal-title">Jadikan '{{ $newCustomerForm['username'] }}' Pelanggan Baru</h3>
+                            <p class="tc-ms-modal-sub">Menggunakan ulang alur impor Fase 10. Router tidak diubah.</p>
+                        </div>
+                        <button type="button" class="tc-ms-close" wire:click="cancelNewCustomerModal" aria-label="Tutup">×</button>
+                    </div>
+
+                    <div class="tc-ms-form-grid">
+                        <div class="tc-ms-field">
+                            <label class="tc-ms-label">Nama Pelanggan</label>
+                            <input type="text" wire:model="newCustomerForm.name" class="tc-ms-input" />
+                        </div>
+                        <div class="tc-ms-field">
+                            <label class="tc-ms-label">Nomor WhatsApp</label>
+                            <input type="tel" wire:model="newCustomerForm.phone" class="tc-ms-input tc-ms-mono" />
+                        </div>
+                        <div class="tc-ms-field">
+                            <label class="tc-ms-label">Paket Internet</label>
+                            <select wire:model="newCustomerForm.package_id" class="tc-ms-select">
+                                @foreach ($this->packages as $pkg)
+                                    <option value="{{ $pkg->id }}">{{ $pkg->name }} ({{ $pkg->speed_mbps }} Mbps · {{ $pkg->pppoe_profile }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="tc-ms-field">
+                            <label class="tc-ms-label">Tanggal Jatuh Tempo (1–31)</label>
+                            <input type="number" min="1" max="31" wire:model="newCustomerForm.due_day" class="tc-ms-input" />
+                        </div>
+                        <div class="tc-ms-field tc-ms-span-2">
+                            <label class="tc-ms-label">Alamat Pemasangan</label>
+                            <input type="text" wire:model="newCustomerForm.address" class="tc-ms-input" />
+                        </div>
+                    </div>
+
+                    <div class="tc-ms-modal-actions">
+                        <button type="button" class="tc-ms-btn tc-ms-btn--secondary" wire:click="cancelNewCustomerModal">
+                            Batal
+                        </button>
+                        <button type="button" class="tc-ms-btn tc-ms-btn--ok" wire:click="confirmCreateCustomerFromSecret" wire:loading.attr="disabled">
+                            <x-filament::icon icon="heroicon-o-user-plus" class="tc-ms-icon" />
+                            <span wire:loading.remove wire:target="confirmCreateCustomerFromSecret">Buat Pelanggan Baru</span>
+                            <span wire:loading wire:target="confirmCreateCustomerFromSecret">Membuat...</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
         @endif
     </div>
 </x-filament-panels::page>
