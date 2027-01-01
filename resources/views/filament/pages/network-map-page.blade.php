@@ -333,6 +333,41 @@
             height: 100%;
             border-radius: 999px;
         }
+        #tc-network-map.tc-nm-picking {
+            cursor: crosshair !important;
+        }
+        .tc-nm-picker-bar {
+            margin-top: 0.7rem;
+            padding: 0.65rem 0.85rem;
+            border-radius: 0.75rem;
+            border: 1px solid rgba(2, 132, 199, 0.35);
+            background: rgba(2, 132, 199, 0.06);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.55rem 0.85rem;
+            font-size: 0.82rem;
+        }
+        .dark .tc-nm-picker-bar {
+            background: rgba(2, 132, 199, 0.12);
+            border-color: rgba(56, 189, 248, 0.3);
+        }
+        .tc-nm-picker-coords {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.83rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .dark .tc-nm-picker-coords { color: #f1f5f9; }
+        .tc-nm-picker-pin {
+            width: 18px;
+            height: 18px;
+            border-radius: 999px 999px 999px 0;
+            background: #e11d48;
+            border: 2px solid #fff;
+            transform: rotate(-45deg);
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.4);
+        }
     </style>
 
     <div class="space-y-5">
@@ -389,6 +424,7 @@
                     </select>
                     <button type="button" id="nmToggleLines" class="tc-nm-btn is-on" aria-pressed="true">Jalur ODP</button>
                     <button type="button" id="nmToggleSatellite" class="tc-nm-btn" aria-pressed="false">Satelit</button>
+                    <button type="button" id="nmPickCoord" class="tc-nm-btn" aria-pressed="false">Ambil Koordinat</button>
                     <button type="button" id="nmResetZoom" class="tc-nm-btn">Reset Zoom</button>
                 </div>
 
@@ -404,6 +440,19 @@
 
                 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
                 <div id="tc-network-map" wire:ignore></div>
+
+                <div id="nmPickerBar" class="tc-nm-picker-bar" hidden>
+                    <span id="nmPickerStatus" style="color:#0369a1;font-weight:600;">Mode Ambil Koordinat aktif: klik titik mana saja di peta.</span>
+                    <span id="nmPickerValue" class="tc-nm-picker-coords" hidden></span>
+                    <span id="nmPickerHover" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.75rem;color:#64748b;margin-left:auto;"></span>
+                    <div id="nmPickerActions" style="display:none;gap:0.4rem;flex-wrap:wrap;margin-left:auto;">
+                        <button type="button" id="nmCopyBoth" class="tc-nm-btn is-on">Salin Lat, Lng</button>
+                        <button type="button" id="nmCopyLat" class="tc-nm-btn">Salin Lat</button>
+                        <button type="button" id="nmCopyLng" class="tc-nm-btn">Salin Lng</button>
+                        <a id="nmOpenGmaps" class="tc-nm-btn" href="#" target="_blank" rel="noopener">Google Maps</a>
+                        <button type="button" id="nmClearPin" class="tc-nm-btn">Hapus Pin</button>
+                    </div>
+                </div>
 
                 <div class="tc-nm-legend">
                     <span class="tc-nm-legend-item"><span class="tc-nm-dot-sq" style="background:#0284c7;"></span> ODP Tersedia</span>
@@ -668,6 +717,175 @@
                             }
                             document.getElementById('tc-network-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                         };
+
+                        // Mode Ambil Koordinat (klik peta untuk mendapatkan Lat, Lng)
+                        const mapEl = document.getElementById('tc-network-map');
+                        const pickBtn = document.getElementById('nmPickCoord');
+                        const pickerBar = document.getElementById('nmPickerBar');
+                        const pickerStatus = document.getElementById('nmPickerStatus');
+                        const pickerValue = document.getElementById('nmPickerValue');
+                        const pickerHover = document.getElementById('nmPickerHover');
+                        const pickerActions = document.getElementById('nmPickerActions');
+                        const copyBothBtn = document.getElementById('nmCopyBoth');
+                        const copyLatBtn = document.getElementById('nmCopyLat');
+                        const copyLngBtn = document.getElementById('nmCopyLng');
+                        const openGmapsLink = document.getElementById('nmOpenGmaps');
+                        const clearPinBtn = document.getElementById('nmClearPin');
+
+                        let pickMode = false;
+                        let pickMarker = null;
+                        let pickedLat = null;
+                        let pickedLng = null;
+
+                        function copyWithFallback(text, btn, doneLabel) {
+                            const orig = btn ? btn.textContent : '';
+                            const markDone = () => {
+                                if (!btn) return;
+                                btn.textContent = doneLabel;
+                                setTimeout(() => { btn.textContent = orig; }, 1600);
+                            };
+                            if (navigator.clipboard && window.isSecureContext) {
+                                navigator.clipboard.writeText(text).then(markDone).catch(() => fallbackCopy(text, markDone));
+                            } else {
+                                fallbackCopy(text, markDone);
+                            }
+                        }
+
+                        function fallbackCopy(text, cb) {
+                            const ta = document.createElement('textarea');
+                            ta.value = text;
+                            ta.setAttribute('readonly', '');
+                            ta.style.position = 'fixed';
+                            ta.style.opacity = '0';
+                            document.body.appendChild(ta);
+                            ta.select();
+                            try { document.execCommand('copy'); } catch (e) {}
+                            document.body.removeChild(ta);
+                            if (cb) cb();
+                        }
+
+                        function setPickedCoord(lat, lng) {
+                            pickedLat = Number(lat).toFixed(6);
+                            pickedLng = Number(lng).toFixed(6);
+                            const pair = `${pickedLat}, ${pickedLng}`;
+
+                            const pinIcon = L.divIcon({
+                                className: '',
+                                html: '<div class="tc-nm-picker-pin"></div>',
+                                iconSize: [18, 18],
+                                iconAnchor: [9, 18],
+                                popupAnchor: [0, -18],
+                            });
+
+                            if (pickMarker) {
+                                pickMarker.setLatLng([lat, lng]);
+                            } else {
+                                pickMarker = L.marker([lat, lng], { icon: pinIcon, draggable: true }).addTo(map);
+                                pickMarker.on('dragend', () => {
+                                    const pos = pickMarker.getLatLng();
+                                    setPickedCoord(pos.lat, pos.lng);
+                                });
+                            }
+
+                            pickMarker.bindPopup(
+                                `<div class="tc-nm-pop">`
+                                + `<div class="tc-nm-pop-title">Titik Koordinat Dipilih</div>`
+                                + `<div class="tc-nm-pop-meta" style="font-family:monospace;font-weight:700;color:#0f172a;">${pair}</div>`
+                                + `<div class="tc-nm-pop-row"><span>Latitude</span><span style="font-family:monospace;">${pickedLat}</span></div>`
+                                + `<div class="tc-nm-pop-row"><span>Longitude</span><span style="font-family:monospace;">${pickedLng}</span></div>`
+                                + `<div style="font-size:11px;color:#64748b;margin-top:4px;">Pin bisa digeser untuk akurasi lebih tepat.</div>`
+                                + `<div class="tc-nm-pop-actions">`
+                                + `<button type="button" class="tc-nm-pop-link is-primary" onclick="window.tcCopyPickedPair?.(this)">Salin Koordinat</button>`
+                                + `<a class="tc-nm-pop-link" href="https://maps.google.com/?q=${pickedLat},${pickedLng}" target="_blank" rel="noopener">Google Maps</a>`
+                                + `</div></div>`
+                            ).openPopup();
+
+                            if (pickerBar) pickerBar.hidden = false;
+                            if (pickerStatus) pickerStatus.textContent = 'Koordinat dipilih:';
+                            if (pickerValue) {
+                                pickerValue.textContent = pair;
+                                pickerValue.hidden = false;
+                            }
+                            if (pickerHover) pickerHover.textContent = '';
+                            if (pickerActions) pickerActions.style.display = 'flex';
+                            if (openGmapsLink) openGmapsLink.href = `https://maps.google.com/?q=${pickedLat},${pickedLng}`;
+                        }
+
+                        window.tcCopyPickedPair = function (btn) {
+                            if (pickedLat === null || pickedLng === null) return;
+                            copyWithFallback(`${pickedLat}, ${pickedLng}`, btn, 'Tersalin!');
+                        };
+
+                        if (pickBtn) {
+                            pickBtn.addEventListener('click', () => {
+                                pickMode = !pickMode;
+                                pickBtn.classList.toggle('is-on', pickMode);
+                                pickBtn.setAttribute('aria-pressed', String(pickMode));
+                                if (mapEl) mapEl.classList.toggle('tc-nm-picking', pickMode);
+                                if (pickMode) {
+                                    if (pickerBar) pickerBar.hidden = false;
+                                    if (pickedLat === null && pickerStatus) {
+                                        pickerStatus.textContent = 'Mode Ambil Koordinat aktif: klik titik mana saja di peta (atau klik kanan).';
+                                    }
+                                } else if (pickedLat === null && pickerBar) {
+                                    pickerBar.hidden = true;
+                                }
+                                if (!pickMode && pickerHover) pickerHover.textContent = '';
+                            });
+                        }
+
+                        map.on('click', (e) => {
+                            if (!pickMode) return;
+                            setPickedCoord(e.latlng.lat, e.latlng.lng);
+                        });
+
+                        // Klik kanan kapan saja juga langsung mengambil koordinat titik tersebut
+                        map.on('contextmenu', (e) => {
+                            setPickedCoord(e.latlng.lat, e.latlng.lng);
+                        });
+
+                        map.on('mousemove', (e) => {
+                            if (!pickMode || !pickerHover) return;
+                            pickerHover.textContent = `Kursor: ${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
+                        });
+
+                        if (copyBothBtn) {
+                            copyBothBtn.addEventListener('click', () => {
+                                if (pickedLat === null) return;
+                                copyWithFallback(`${pickedLat}, ${pickedLng}`, copyBothBtn, 'Tersalin!');
+                            });
+                        }
+                        if (copyLatBtn) {
+                            copyLatBtn.addEventListener('click', () => {
+                                if (pickedLat === null) return;
+                                copyWithFallback(pickedLat, copyLatBtn, 'Lat Tersalin!');
+                            });
+                        }
+                        if (copyLngBtn) {
+                            copyLngBtn.addEventListener('click', () => {
+                                if (pickedLng === null) return;
+                                copyWithFallback(pickedLng, copyLngBtn, 'Lng Tersalin!');
+                            });
+                        }
+                        if (clearPinBtn) {
+                            clearPinBtn.addEventListener('click', () => {
+                                if (pickMarker) {
+                                    map.removeLayer(pickMarker);
+                                    pickMarker = null;
+                                }
+                                pickedLat = null;
+                                pickedLng = null;
+                                if (pickerValue) {
+                                    pickerValue.textContent = '';
+                                    pickerValue.hidden = true;
+                                }
+                                if (pickerActions) pickerActions.style.display = 'none';
+                                if (pickerStatus) {
+                                    pickerStatus.textContent = 'Mode Ambil Koordinat aktif: klik titik mana saja di peta (atau klik kanan).';
+                                }
+                                if (!pickMode && pickerBar) pickerBar.hidden = true;
+                            });
+                        }
                     })();
                 </script>
             @endif
