@@ -244,3 +244,44 @@ test('S9: panel uses local inline SVG avatar provider instead of external ui-ava
     $panelProviderSource = file_get_contents(app_path('Providers/Filament/AdminPanelProvider.php'));
     expect($panelProviderSource)->toContain('LocalAvatarProvider');
 });
+
+test('T3: owner can choose postpaid or prepaid mode, prorata toggle, and installation fee in SettingsPage', function () {
+    $owner = aud3User(UserRole::Owner);
+
+    \Livewire\Livewire::actingAs($owner)
+        ->test(\App\Filament\Pages\SettingsPage::class)
+        ->set('billingMode', 'prepaid')
+        ->set('billingProrataEnabled', false)
+        ->set('billingInstallationFee', 175000)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(Setting::getValue('billing.mode'))->toBe('prepaid')
+        ->and((bool) Setting::getValue('billing.prorata_enabled'))->toBeFalse()
+        ->and((int) Setting::getValue('billing.installation_fee'))->toBe(175000);
+
+    $pkg = Package::factory()->create(['name' => 'Paket 20M', 'price' => 200000]);
+    $cust = Customer::factory()->create([
+        'package_id' => $pkg->id,
+        'due_day' => 10,
+        'installed_at' => '2027-01-28',
+        'status' => CustomerStatus::Active,
+    ]);
+
+    // Saat prorata dimatikan: tarif penuh + biaya pasang baru sekali
+    $invPrepaidFull = app(BillingService::class)->createMonthlyInvoiceForPeriod($cust, '2027-01', CarbonImmutable::parse('2027-01-28'));
+    expect($invPrepaidFull->total)->toBe(375000);
+
+    // Ubah ke prabayar + prorata aktif
+    Setting::setValue('billing.prorata_enabled', true, 'billing');
+    $cust2 = Customer::factory()->create([
+        'package_id' => $pkg->id,
+        'due_day' => 10,
+        'installed_at' => '2027-01-28',
+        'status' => CustomerStatus::Active,
+    ]);
+    $invPrepaidProrata = app(BillingService::class)->createMonthlyInvoiceForPeriod($cust2, '2027-01', CarbonImmutable::parse('2027-01-28'));
+    $expectedProrata = app(BillingService::class)->calculateProrata(200000, CarbonImmutable::parse('2027-01-28'));
+    expect($invPrepaidProrata->total)->toBe($expectedProrata + 175000)
+        ->and($invPrepaidProrata->items->first()->description)->toContain('Prabayar');
+});

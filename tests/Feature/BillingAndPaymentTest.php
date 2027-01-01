@@ -62,6 +62,7 @@ test('running monthly invoice generation twice does not create duplicates and sk
     $active = Customer::factory()->create([
         'package_id' => $package->id,
         'due_day' => 15,
+        'installed_at' => '2026-01-01',
         'status' => CustomerStatus::Active,
     ]);
     $stopped = Customer::factory()->create([

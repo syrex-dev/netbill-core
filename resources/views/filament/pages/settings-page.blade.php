@@ -15,6 +15,22 @@
                     <label class="mb-1 block text-sm font-medium">Batas Hari Tunggakan Isolir Otomatis</label>
                     <input type="number" wire:model="isolationGraceDays" min="1" max="60" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
                 </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium">Sistem Penagihan</label>
+                    <select wire:model="billingMode" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100">
+                        <option value="postpaid" @selected($billingMode === 'postpaid')>Pascabayar (pakai dulu, bayar bulan berikutnya)</option>
+                        <option value="prepaid" @selected($billingMode === 'prepaid')>Prabayar (bayar di muka untuk bulan berjalan)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium">Biaya Pemasangan Baru (Rp)</label>
+                    <input type="number" wire:model="billingInstallationFee" min="0" step="1000" placeholder="0" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                    <p class="mt-1 text-xs text-gray-500">Ditagihkan sekali pada tagihan pertama (isi 0 jika gratis).</p>
+                </div>
+                <div class="flex items-center gap-3 pt-1 md:pt-6">
+                    <input type="checkbox" wire:model="billingProrataEnabled" id="billing-prorata" class="h-4 w-4 rounded border-gray-300 text-sky-600" />
+                    <label for="billing-prorata" class="text-sm font-medium">Hitung prorata otomatis untuk pemasangan tengah bulan</label>
+                </div>
                 <div class="md:col-span-2">
                     <label class="mb-1 block text-sm font-medium">Info Rekening Transfer Manual (Opsional, tanpa Payment Gateway)</label>
                     <textarea wire:model="billingBankAccounts" rows="2" placeholder="Contoh: BCA 1234567890 a.n. TantriCell" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"></textarea>

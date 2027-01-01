@@ -32,7 +32,13 @@ class SettingSeeder extends Seeder
                 'key' => 'billing.mode',
                 'value' => 'postpaid',
                 'group' => 'billing',
-                'description' => 'Sistem penagihan: postpaid (pascabayar, pakai dulu bayar bulan berikutnya).',
+                'description' => 'Sistem penagihan: postpaid (pascabayar) atau prepaid (prabayar), dapat dipilih oleh Owner.',
+            ],
+            [
+                'key' => 'billing.prorata_enabled',
+                'value' => true,
+                'group' => 'billing',
+                'description' => 'Hitung prorata otomatis pada tagihan pertama pelanggan yang dipasang di tengah bulan.',
             ],
             [
                 'key' => 'billing.installation_fee',

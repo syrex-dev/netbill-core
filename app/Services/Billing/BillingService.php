@@ -161,14 +161,17 @@ class BillingService
             : null;
 
         $items = [];
+        $billingMode = Setting::getValue('billing.mode', 'postpaid') === 'prepaid' ? 'prepaid' : 'postpaid';
+        $prorataEnabled = (bool) Setting::getValue('billing.prorata_enabled', true);
         $isInstallMonth = $installedAt !== null && $installedAt->format('Y-m') === $period;
 
-        if ($isInstallMonth && $installedAt->day > 1) {
+        if ($isInstallMonth && $installedAt->day > 1 && $prorataEnabled) {
             $activeDays = ($installedAt->daysInMonth - $installedAt->day) + 1;
             $prorataAmount = $this->calculateProrata($packagePrice, $installedAt, $activeDays);
+            $modeLabel = $billingMode === 'prepaid' ? 'Prabayar' : 'Pascabayar';
             $items[] = [
                 'item_type' => InvoiceItemType::Prorata->value,
-                'description' => "Prorata Paket {$customer->package->name} ({$activeDays} hari aktif, {$installedAt->format('d M')}-{$installedAt->endOfMonth()->format('d M Y')})",
+                'description' => "Prorata {$modeLabel} Paket {$customer->package->name} ({$activeDays} hari aktif, {$installedAt->format('d M')}-{$installedAt->endOfMonth()->format('d M Y')})",
                 'qty' => 1,
                 'unit_price' => $prorataAmount,
             ];
@@ -181,7 +184,7 @@ class BillingService
             ];
         }
 
-        // Pascabayar: tambahkan biaya pemasangan baru sekali saja pada tagihan bulan pemasangan
+        // Tambahkan biaya pemasangan baru sekali saja pada tagihan pertama (berlaku untuk pascabayar & prabayar)
         $resolvedInstallFee = $installationFee ?? (int) Setting::getValue('billing.installation_fee', 0);
         if ($isInstallMonth && $resolvedInstallFee > 0) {
             $alreadyCharged = Invoice::query()

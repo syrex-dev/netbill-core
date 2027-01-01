@@ -40,6 +40,12 @@ class SettingsPage extends Page
 
     public int $isolationGraceDays = 7;
 
+    public string $billingMode = 'postpaid';
+
+    public bool $billingProrataEnabled = true;
+
+    public int $billingInstallationFee = 0;
+
     public string $billingBankAccounts = '';
 
     public string $billingDoorToDoorNote = '';
@@ -149,6 +155,11 @@ class SettingsPage extends Page
         $this->businessName = (string) Setting::getValue('business.name', 'TantriCell');
         $this->issueDaysBeforeDue = (int) Setting::getValue('billing.issue_days_before_due', 7);
         $this->isolationGraceDays = (int) Setting::getValue('billing.isolation_grace_days', 7);
+        $this->billingMode = in_array(Setting::getValue('billing.mode', 'postpaid'), ['postpaid', 'prepaid'], true)
+            ? (string) Setting::getValue('billing.mode', 'postpaid')
+            : 'postpaid';
+        $this->billingProrataEnabled = (bool) Setting::getValue('billing.prorata_enabled', true);
+        $this->billingInstallationFee = (int) Setting::getValue('billing.installation_fee', 0);
         $this->billingBankAccounts = (string) Setting::getValue('billing.bank_accounts', '');
         $this->billingDoorToDoorNote = (string) Setting::getValue(
             'billing.door_to_door_note',
@@ -313,6 +324,8 @@ class SettingsPage extends Page
             'businessName' => ['required', 'string', 'max:100'],
             'issueDaysBeforeDue' => ['required', 'integer', 'min:1', 'max:28'],
             'isolationGraceDays' => ['required', 'integer', 'min:1', 'max:60'],
+            'billingMode' => ['required', 'in:postpaid,prepaid'],
+            'billingInstallationFee' => ['required', 'integer', 'min:0', 'max:100000000'],
             'billingBankAccounts' => ['nullable', 'string', 'max:1000'],
             'billingDoorToDoorNote' => ['nullable', 'string', 'max:500'],
             'paymentChannels' => ['array', 'max:20'],
@@ -423,6 +436,9 @@ class SettingsPage extends Page
         Setting::setValue('business.name', trim($this->businessName), 'business');
         Setting::setValue('billing.issue_days_before_due', (int) $this->issueDaysBeforeDue, 'billing');
         Setting::setValue('billing.isolation_grace_days', (int) $this->isolationGraceDays, 'billing');
+        Setting::setValue('billing.mode', $this->billingMode === 'prepaid' ? 'prepaid' : 'postpaid', 'billing');
+        Setting::setValue('billing.prorata_enabled', (bool) $this->billingProrataEnabled, 'billing');
+        Setting::setValue('billing.installation_fee', max(0, (int) $this->billingInstallationFee), 'billing');
         Setting::setValue('billing.bank_accounts', $syncedBankText, 'billing');
         Setting::setValue('billing.door_to_door_note', trim($this->billingDoorToDoorNote), 'billing');
         Setting::setValue('whatsapp.send_start_hour', trim($this->waStartHour), 'whatsapp');
