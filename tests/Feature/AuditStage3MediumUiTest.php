@@ -125,3 +125,48 @@ test('S2: auto reply ignores raw @lid identifiers and rate limits repeated reque
         ->and($actions[5])->toBe('rate_limited')
         ->and($actions[6])->toBe('rate_limited');
 });
+
+test('S3: portal allows switching between multiple customers sharing the same phone number and blocks other phones', function () {
+    $pkg = Package::factory()->create();
+    $custA = Customer::factory()->create([
+        'name' => 'Rumah Utama Pak Budi',
+        'phone' => '081234000999',
+        'package_id' => $pkg->id,
+        'status' => CustomerStatus::Active,
+    ]);
+    $custB = Customer::factory()->create([
+        'name' => 'Toko Cabang Pak Budi',
+        'phone' => '081234000999',
+        'package_id' => $pkg->id,
+        'status' => CustomerStatus::Active,
+    ]);
+    $otherCust = Customer::factory()->create([
+        'name' => 'Orang Lain',
+        'phone' => '081299990000',
+        'package_id' => $pkg->id,
+        'status' => CustomerStatus::Active,
+    ]);
+
+    // Login sebagai custA
+    $this->withSession(['portal_customer_id' => $custA->id])
+        ->get('/portal')
+        ->assertSuccessful()
+        ->assertSee('Rumah Utama Pak Budi')
+        ->assertSee('Toko Cabang Pak Budi')
+        ->assertSee('Ganti Akun Layanan');
+
+    // Berpindah ke custB (nomor WA sama) -> berhasil
+    $this->withSession(['portal_customer_id' => $custA->id])
+        ->post('/portal/switch-account', ['customer_id' => $custB->id])
+        ->assertRedirect('/portal');
+
+    $this->withSession(['portal_customer_id' => $custB->id])
+        ->get('/portal')
+        ->assertSuccessful()
+        ->assertSee('Toko Cabang Pak Budi');
+
+    // Mencoba pindah ke pelanggan dengan nomor WA berbeda -> wajib ditolak (403)
+    $this->withSession(['portal_customer_id' => $custA->id])
+        ->post('/portal/switch-account', ['customer_id' => $otherCust->id])
+        ->assertForbidden();
+});

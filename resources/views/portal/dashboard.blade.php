@@ -342,6 +342,32 @@
             <span class="code">{{ $customer->code }} · {{ $customer->phone }}</span>
         </div>
 
+        @if (isset($linkedCustomers) && $linkedCustomers->count() > 1)
+            <section class="card" style="margin-bottom: 16px; padding: 12px 14px;" aria-label="Ganti akun layanan">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+                    <strong style="font-size:13px;">Ganti Akun Layanan ({{ $linkedCustomers->count() }} akun terhubung)</strong>
+                    <span style="font-size:12px;color:var(--p-muted);">Nomor WA: {{ $customer->phone }}</span>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    @foreach ($linkedCustomers as $linked)
+                        @if ($linked->id === $customer->id)
+                            <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;background:var(--p-primary);color:#fff;font-size:12.5px;font-weight:600;">
+                                {{ $linked->name }} ({{ $linked->code }})
+                            </span>
+                        @else
+                            <form method="POST" action="{{ route('portal.switch-account') }}" style="margin:0;">
+                                @csrf
+                                <input type="hidden" name="customer_id" value="{{ $linked->id }}">
+                                <button type="submit" class="btn-outline" style="font-size:12.5px;padding:6px 12px;">
+                                    {{ $linked->name }} ({{ $linked->code }})
+                                </button>
+                            </form>
+                        @endif
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
         {{-- Ringkasan 4 KPI --}}
         <section class="kpi-grid" aria-label="Ringkasan layanan">
             <div class="kpi">

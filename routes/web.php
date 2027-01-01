@@ -72,6 +72,9 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
     Route::post('/logout', [CustomerPortalController::class, 'logout'])->name('logout');
 
     Route::get('/', [CustomerPortalController::class, 'dashboard'])->name('dashboard');
+    Route::post('/switch-account', [CustomerPortalController::class, 'switchAccount'])
+        ->middleware('throttle:20,1')
+        ->name('switch-account');
     Route::post('/confirm-transfer', [CustomerPortalController::class, 'confirmTransfer'])
         ->middleware('throttle:10,1')
         ->name('confirm-transfer');

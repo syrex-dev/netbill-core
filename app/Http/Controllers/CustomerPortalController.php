@@ -150,6 +150,13 @@ class CustomerPortalController extends Controller
 
         $packages = Package::query()->where('is_active', true)->orderBy('speed_mbps')->get();
 
+        $linkedCustomers = Customer::query()
+            ->with('area')
+            ->where('phone', $customer->phone)
+            ->whereIn('status', [\App\Enums\CustomerStatus::Active->value, \App\Enums\CustomerStatus::Isolated->value])
+            ->orderBy('id')
+            ->get();
+
         return view('portal.dashboard', [
             'businessName' => (string) Setting::getValue('business.name', 'TantriCell'),
             'bankAccounts' => (string) Setting::getValue('billing.bank_accounts', ''),
@@ -158,6 +165,7 @@ class CustomerPortalController extends Controller
                 'Pembayaran dapat dilakukan melalui tim penagihan (kolektor) langsung ke rumah atau transfer manual ke rekening resmi usaha.'
             ),
             'customer' => $customer,
+            'linkedCustomers' => $linkedCustomers,
             'openInvoices' => $openInvoices,
             'allInvoices' => $allInvoices,
             'payments' => $payments,
@@ -166,6 +174,30 @@ class CustomerPortalController extends Controller
             'packageRequests' => $packageRequests,
             'packages' => $packages,
         ]);
+    }
+
+    public function switchAccount(Request $request): RedirectResponse
+    {
+        $customer = $this->portalCustomer($request);
+        if (! $customer) {
+            return redirect()->route('portal.login');
+        }
+
+        $validated = $request->validate([
+            'customer_id' => ['required', 'integer'],
+        ]);
+
+        $target = Customer::query()
+            ->whereKey((int) $validated['customer_id'])
+            ->where('phone', $customer->phone)
+            ->whereIn('status', [\App\Enums\CustomerStatus::Active->value, \App\Enums\CustomerStatus::Isolated->value])
+            ->first();
+
+        abort_unless($target !== null, 403, 'Akun layanan tidak terhubung dengan nomor WhatsApp Anda.');
+
+        $request->session()->put(self::SESSION_KEY, $target->id);
+
+        return redirect()->route('portal.dashboard')->with('status', "Berhasil beralih ke akun {$target->name} ({$target->code}).");
     }
 
     public function confirmTransfer(Request $request): RedirectResponse
