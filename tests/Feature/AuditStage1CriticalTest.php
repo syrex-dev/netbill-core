@@ -191,7 +191,7 @@ test('K4: voiding an overpaid payment automatically reverses credit deducted fro
     $owner = User::factory()->create(['is_active' => true]);
     $owner->assignRole(UserRole::Owner->value);
     $pkg = Package::factory()->create(['price' => 150000]);
-    $customer = Customer::factory()->create(['package_id' => $pkg->id, 'status' => CustomerStatus::Active]);
+    $customer = Customer::factory()->create(['package_id' => $pkg->id, 'status' => CustomerStatus::Active, 'installed_at' => '2026-01-01']);
 
     $billing = app(BillingService::class);
     $payments = app(PaymentService::class);

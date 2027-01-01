@@ -93,7 +93,7 @@ test('AUD-02: collector cannot record payment for customer outside assigned area
 test('AUD-04: credit_applied_amount reconciles paid_amount and K4 chained void reverses credit atomically without negative balance', function () {
     $owner = audUser(UserRole::Owner);
     $pkg = Package::factory()->create(['price' => 200000]);
-    $customer = Customer::factory()->create(['package_id' => $pkg->id, 'due_day' => 10]);
+    $customer = Customer::factory()->create(['package_id' => $pkg->id, 'due_day' => 10, 'installed_at' => '2026-01-01']);
 
     $billing = app(BillingService::class);
     $payments = app(PaymentService::class);

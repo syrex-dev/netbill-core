@@ -218,6 +218,7 @@ test('T5: /lapangan computes exact totals across all customers and uses server-s
             'area_id' => $area->id,
             'package_id' => $pkg->id,
             'due_day' => 10,
+            'installed_at' => '2026-01-01',
             'status' => CustomerStatus::Active,
         ]);
 
