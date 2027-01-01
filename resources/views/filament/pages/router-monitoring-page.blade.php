@@ -12,9 +12,9 @@
                     <div>
                         <label for="monitorRouterSelect">Router MikroTik</label>
                         <select id="monitorRouterSelect" wire:model.live="routerId">
-                            <option value="">-- Pilih router --</option>
+                            <option value="" @selected($this->routerId === '')>-- Pilih router --</option>
                             @foreach ($this->routers as $router)
-                                <option value="{{ $router->id }}">
+                                <option value="{{ $router->id }}" @selected((string) $this->routerId === (string) $router->id)>
                                     {{ $router->name }} ({{ $router->host }}) · {{ $router->formatted_status }}
                                 </option>
                             @endforeach
@@ -23,10 +23,10 @@
                     <div>
                         <label for="pollIntervalSelect">Auto-Refresh (hanya saat tab aktif)</label>
                         <select id="pollIntervalSelect" wire:model.live="pollInterval">
-                            <option value="0">Dijeda (Manual)</option>
-                            <option value="5">Tiap 5 detik</option>
-                            <option value="10">Tiap 10 detik (Disarankan)</option>
-                            <option value="30">Tiap 30 detik</option>
+                            <option value="0" @selected((int) $this->pollInterval === 0)>Dijeda (Manual)</option>
+                            <option value="5" @selected((int) $this->pollInterval === 5)>Tiap 5 detik</option>
+                            <option value="10" @selected((int) $this->pollInterval === 10)>Tiap 10 detik (Disarankan)</option>
+                            <option value="30" @selected((int) $this->pollInterval === 30)>Tiap 30 detik</option>
                         </select>
                     </div>
                 </div>

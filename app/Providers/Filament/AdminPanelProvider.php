@@ -35,6 +35,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandName(config('app.name', 'TantriCell'))
             ->login()
             ->profile(\App\Filament\Pages\Auth\EditProfile::class, isSimple: false)
+            ->defaultAvatarProvider(\App\Filament\AvatarProviders\LocalAvatarProvider::class)
             ->darkMode(true)
             ->maxContentWidth(Width::Full)
             ->sidebarWidth('16.5rem')
@@ -43,7 +44,7 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): HtmlString => new HtmlString(
-                    '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=39" />'
+                    '<link rel="stylesheet" href="'.asset('css/tantricell-ui.css').'?v=40" />'
                     .'<link rel="stylesheet" href="'.asset('css/tantricell-select.css').'?v=3" />'
                     .'<link rel="stylesheet" href="'.asset('css/tantricell-auth.css').'?v=3" />'
                 ),

@@ -170,3 +170,77 @@ test('S3: portal allows switching between multiple customers sharing the same ph
         ->post('/portal/switch-account', ['customer_id' => $otherCust->id])
         ->assertForbidden();
 });
+
+test('S4: ListCustomers shows disabled auto_isolation count and allows bulk activation with preview', function () {
+    $owner = aud3User(UserRole::Owner);
+    $pkg = Package::factory()->create();
+
+    $c1 = Customer::factory()->create(['name' => 'Pelanggan Mati 1', 'package_id' => $pkg->id, 'auto_isolation_enabled' => false, 'status' => CustomerStatus::Active]);
+    $c2 = Customer::factory()->create(['name' => 'Pelanggan Mati 2', 'package_id' => $pkg->id, 'auto_isolation_enabled' => false, 'status' => CustomerStatus::Active]);
+    $exempt = Customer::factory()->create(['name' => 'Pelanggan VIP', 'package_id' => $pkg->id, 'auto_isolation_enabled' => false, 'isolation_exempt' => true, 'status' => CustomerStatus::Active]);
+
+    $this->actingAs($owner)
+        ->get('/admin/customers')
+        ->assertSuccessful()
+        ->assertSee('Isolir Otomatis')
+        ->assertSee('2');
+
+    \Livewire\Livewire::actingAs($owner)
+        ->test(\App\Filament\Resources\CustomerResource\Pages\ListCustomers::class)
+        ->callAction('bulk_enable_auto_isolation')
+        ->assertNotified();
+
+    expect($c1->fresh()->auto_isolation_enabled)->toBeTrue()
+        ->and($c2->fresh()->auto_isolation_enabled)->toBeTrue()
+        ->and($exempt->fresh()->auto_isolation_enabled)->toBeFalse();
+});
+
+test('S5: mobile executive hero profit value allows wrapping instead of clipping with ellipsis', function () {
+    $css = file_get_contents(public_path('css/tantricell-ui.css'));
+    expect($css)->toContain('clamp(')
+        ->and($css)->not->toMatch('/\.tc-mh-val\s*\{[^}]*text-overflow:\s*ellipsis/s');
+});
+
+test('S6: monitoring blade renders explicit selected attributes matching livewire state', function () {
+    $owner = aud3User(UserRole::Owner);
+    $router = \App\Models\Router::query()->create([
+        'name' => 'RB5009 S6',
+        'host' => '10.77.0.1',
+        'port' => 8729,
+        'use_ssl' => true,
+        'verify_ssl' => true,
+        'username' => 'api',
+        'password' => 'secret',
+        'is_active' => true,
+    ]);
+
+    $html = $this->actingAs($owner)
+        ->get('/admin/router-monitoring')
+        ->assertSuccessful()
+        ->getContent();
+
+    expect($html)->toMatch('/<option[^>]*value="'.$router->id.'"[^>]*selected/i')
+        ->and($html)->toMatch('/<option[^>]*value="10"[^>]*selected/i');
+});
+
+test('S8: DEPLOY.md includes php8.5-snmp extension', function () {
+    $deployDoc = file_get_contents(base_path('docs/DEPLOY.md'));
+    expect($deployDoc)->toContain('php8.5-snmp');
+});
+
+test('S9: panel uses local inline SVG avatar provider instead of external ui-avatars service', function () {
+    $user = aud3User(UserRole::Owner);
+    $user->update(['name' => 'Budi Santoso']);
+
+    $provider = new \App\Filament\AvatarProviders\LocalAvatarProvider;
+    $url = $provider->get($user);
+
+    expect($url)->toStartWith('data:image/svg+xml;base64,')
+        ->and($url)->not->toContain('ui-avatars.com');
+
+    $svg = base64_decode(substr($url, strlen('data:image/svg+xml;base64,')));
+    expect($svg)->toContain('BS');
+
+    $panelProviderSource = file_get_contents(app_path('Providers/Filament/AdminPanelProvider.php'));
+    expect($panelProviderSource)->toContain('LocalAvatarProvider');
+});

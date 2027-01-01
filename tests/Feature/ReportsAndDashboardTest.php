@@ -100,11 +100,11 @@ test('finance, expense, and report export permissions match PRD role matrix', fu
     $collector = reportUser(UserRole::Collector);
     $tech = reportUser(UserRole::Technician);
 
-    // Dashboard dapat diakses semua peran aktif
+    // Dashboard admin untuk Owner & Admin; staf lapangan (Kolektor & Teknisi) diarahkan ke /lapangan (S7)
     $this->actingAs($owner)->get('/admin')->assertSuccessful();
     $this->actingAs($admin)->get('/admin')->assertSuccessful();
-    $this->actingAs($collector)->get('/admin')->assertSuccessful();
-    $this->actingAs($tech)->get('/admin')->assertSuccessful();
+    $this->actingAs($collector)->get('/admin')->assertRedirect('/lapangan');
+    $this->actingAs($tech)->get('/admin')->assertRedirect('/lapangan');
 
     // Pengeluaran khusus Owner
     $this->actingAs($owner)->get('/admin/expenses')->assertSuccessful();

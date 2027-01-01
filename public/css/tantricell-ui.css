@@ -1942,7 +1942,7 @@
     .tc-mh-stats {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
+        gap: 10px;
     }
     .tc-mh-stat {
         display: grid;
@@ -1951,19 +1951,19 @@
         min-width: 0;
     }
     .tc-mh-stat + .tc-mh-stat {
-        padding-left: 12px;
+        padding-left: 10px;
         border-left: 1px solid rgba(255, 255, 255, 0.14);
     }
     .tc-mh-lbl { font-size: 11.5px; color: #94a3b8; font-weight: 500; }
     .tc-mh-val {
-        font-size: 20px;
+        font-size: clamp(14.5px, 4.4vw, 18.5px);
+        line-height: 1.2;
         font-weight: 800;
         letter-spacing: -0.02em;
         color: #ffffff;
         font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        white-space: normal;
+        word-break: break-word;
     }
     .tc-mh-val.is-neg { color: #fca5a5; }
     .tc-mh-progress { display: grid; gap: 5px; }

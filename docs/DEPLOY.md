@@ -13,7 +13,7 @@ Pasang PHP 8.5 (via PPA `ondrej/php`) beserta ekstensi wajib:
 
 ```bash
 sudo apt install -y php8.5-fpm php8.5-cli php8.5-pgsql php8.5-mbstring php8.5-xml \
-  php8.5-curl php8.5-zip php8.5-gd php8.5-intl php8.5-bcmath php8.5-sockets php8.5-exif
+  php8.5-curl php8.5-zip php8.5-gd php8.5-intl php8.5-bcmath php8.5-sockets php8.5-exif php8.5-snmp
 ```
 
 ## 2. Deploy Kode & Konfigurasi `.env`
