@@ -2112,34 +2112,35 @@
 .tc-report-tabs > * { flex-shrink: 0; white-space: nowrap; }
 
 /* ==========================================================================
-   Global Page Header Card & Refined Button Contrast (Desktop & Mobile)
-   Eliminates bare floating titles and harsh neon-cyan/black-text buttons.
+   Global Page Header — Clean Canvas Layout & Restrained Button Hierarchy
+   No bulky white box around page titles; calm primary + neutral secondary.
    ========================================================================== */
 .fi-page .fi-header {
-    background-color: var(--tc-bg);
-    border: 1px solid var(--tc-border);
-    border-radius: 14px;
-    padding: 0.95rem 1.25rem;
-    box-shadow: var(--tc-shadow-sm);
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--tc-border) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0.15rem 0.1rem 0.85rem !important;
     display: flex !important;
     flex-direction: row !important;
     flex-wrap: wrap !important;
-    align-items: center !important;
+    align-items: flex-end !important;
     justify-content: space-between !important;
     gap: 0.65rem 1rem !important;
 }
 
 .fi-page .fi-header-heading {
-    font-size: 1.32rem !important;
+    font-size: 1.4rem !important;
     font-weight: 800 !important;
     letter-spacing: -0.025em !important;
     color: var(--tc-text) !important;
-    line-height: 1.2 !important;
+    line-height: 1.15 !important;
     margin: 0 !important;
 }
 
 .fi-page .fi-breadcrumbs {
-    margin-bottom: 0.15rem !important;
+    margin-bottom: 0.2rem !important;
 }
 
 .fi-page .fi-breadcrumbs-item-label {
@@ -2151,7 +2152,7 @@
 .fi-page .fi-header-subheading {
     font-size: 0.8rem !important;
     color: var(--tc-text-soft) !important;
-    margin-top: 0.15rem !important;
+    margin-top: 0.2rem !important;
 }
 
 .fi-page .fi-header-actions-ctn {
@@ -2162,16 +2163,23 @@
     gap: 0.5rem !important;
 }
 
-/* Crisp, WCAG-accessible primary & warning button contrast (no neon cyan + black text) */
+.fi-page .fi-header-actions-ctn .fi-ac {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 0.45rem !important;
+}
+
+/* Primary action: refined dark slate (light) / crisp sky (dark) with white text */
 .fi-btn.fi-color-primary:not(.fi-outlined):not(.fi-btn-text) {
-    background-color: #0369a1 !important;
+    background-color: #0f172a !important;
     color: #ffffff !important;
-    border-color: #0369a1 !important;
-    box-shadow: 0 1px 2px rgba(3, 105, 161, 0.22) !important;
+    border: 1px solid #0f172a !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14) !important;
 }
 .fi-btn.fi-color-primary:not(.fi-outlined):not(.fi-btn-text):hover {
-    background-color: #075985 !important;
-    border-color: #075985 !important;
+    background-color: #1e293b !important;
+    border-color: #1e293b !important;
 }
 .dark .fi-btn.fi-color-primary:not(.fi-outlined):not(.fi-btn-text) {
     background-color: #0284c7 !important;
@@ -2182,17 +2190,38 @@
     background-color: #0369a1 !important;
     border-color: #0369a1 !important;
 }
+.fi-btn.fi-color-primary:not(.fi-outlined):not(.fi-btn-text) .fi-btn-label,
+.fi-btn.fi-color-primary:not(.fi-outlined):not(.fi-btn-text) svg {
+    color: #ffffff !important;
+}
+
+/* Header secondary/warning button: calm outlined neutral with colored icon accent */
+.fi-page .fi-header .fi-btn.fi-color-warning:not(.fi-outlined):not(.fi-btn-text) {
+    background-color: var(--tc-bg) !important;
+    border: 1px solid var(--tc-border-strong) !important;
+    color: var(--tc-text) !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+.fi-page .fi-header .fi-btn.fi-color-warning:not(.fi-outlined):not(.fi-btn-text):hover {
+    background-color: var(--tc-bg-muted) !important;
+    border-color: #d97706 !important;
+}
+.fi-page .fi-header .fi-btn.fi-color-warning:not(.fi-outlined):not(.fi-btn-text) .fi-btn-label {
+    color: var(--tc-text) !important;
+}
+.fi-page .fi-header .fi-btn.fi-color-warning:not(.fi-outlined):not(.fi-btn-text) svg {
+    color: #d97706 !important;
+}
+.dark .fi-page .fi-header .fi-btn.fi-color-warning:not(.fi-outlined):not(.fi-btn-text) svg {
+    color: #fbbf24 !important;
+}
+
+/* Standalone warning buttons inside tables/modals keep crisp readable amber */
 .fi-btn.fi-color-warning:not(.fi-outlined):not(.fi-btn-text) {
     background-color: #d97706 !important;
     color: #ffffff !important;
     border-color: #d97706 !important;
 }
-.fi-btn.fi-color-warning:not(.fi-outlined):not(.fi-btn-text):hover {
-    background-color: #b45309 !important;
-    border-color: #b45309 !important;
-}
-.fi-btn.fi-color-primary:not(.fi-outlined):not(.fi-btn-text) .fi-btn-label,
-.fi-btn.fi-color-primary:not(.fi-outlined):not(.fi-btn-text) svg,
 .fi-btn.fi-color-warning:not(.fi-outlined):not(.fi-btn-text) .fi-btn-label,
 .fi-btn.fi-color-warning:not(.fi-outlined):not(.fi-btn-text) svg {
     color: #ffffff !important;
@@ -2200,18 +2229,30 @@
 
 @media (max-width: 767px) {
     .fi-page .fi-header {
-        padding: 0.78rem 0.9rem !important;
-        border-radius: 12px !important;
-        gap: 0.55rem 0.75rem !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        padding: 0.1rem 0.05rem 0.7rem !important;
+        gap: 0.6rem !important;
     }
     .fi-page .fi-header-heading {
-        font-size: 1.15rem !important;
+        font-size: 1.3rem !important;
+    }
+    .fi-page .fi-header-actions-ctn,
+    .fi-page .fi-header-actions-ctn .fi-ac {
+        width: 100% !important;
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 0.45rem !important;
     }
     .fi-page .fi-header-actions-ctn .fi-btn {
-        min-height: 34px !important;
-        padding: 0.36rem 0.72rem !important;
+        flex: 1 1 auto !important;
+        justify-content: center !important;
+        min-height: 36px !important;
+        padding: 0.42rem 0.75rem !important;
         font-size: 0.78rem !important;
+        font-weight: 600 !important;
         border-radius: 9px !important;
+        white-space: nowrap !important;
     }
 }
 
