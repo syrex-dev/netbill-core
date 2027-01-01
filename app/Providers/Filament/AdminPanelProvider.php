@@ -34,6 +34,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->brandName(config('app.name', 'TantriCell'))
             ->login()
+            ->profile(isSimple: false)
             ->darkMode(true)
             ->maxContentWidth(Width::Full)
             ->sidebarWidth('16.5rem')

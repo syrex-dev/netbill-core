@@ -151,3 +151,12 @@ test('non-admin field staff cannot access owner dashboard widgets', function () 
     expect(OwnerExecutiveSummaryWidget::canView())->toBeFalse()
         ->and(OwnerActionCenterWidget::canView())->toBeFalse();
 });
+
+test('owner can access clickable profile page at /admin/profile', function () {
+    $owner = ownerDashUser(UserRole::Owner, 'Owner Profil');
+
+    $this->actingAs($owner)
+        ->get('/admin/profile')
+        ->assertSuccessful()
+        ->assertSee('Owner Profil');
+});
