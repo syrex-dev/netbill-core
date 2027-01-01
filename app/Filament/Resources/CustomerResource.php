@@ -308,11 +308,12 @@ class CustomerResource extends Resource
                         ->color('success'),
 
                     TextEntry::make('credit_balance')
-                        ->label('Saldo Pelanggan')
+                        ->label('Kelebihan Bayar')
                         ->formatStateUsing(fn ($state): string => Money::formatRupiah($state))
                         ->size(TextSize::Large)
                         ->weight(FontWeight::Bold)
-                        ->color('info'),
+                        ->color(fn ($state): string => (int) $state > 0 ? 'info' : 'gray')
+                        ->helperText('Otomatis memotong tagihan berikutnya jika ada pembayaran berlebih.'),
 
                     TextEntry::make('usage_summary')
                         ->label('Trafik 30 Hari')

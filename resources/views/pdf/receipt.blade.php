@@ -126,14 +126,14 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="2">Pembayaran disimpan sebagai saldo pelanggan</td>
+                    <td colspan="2">Pembayaran dicatat sebagai kelebihan bayar</td>
                     <td class="text-right">{{ \App\Support\Money::formatRupiah($payment->amount) }}</td>
                 </tr>
             @endforelse
 
             @if ($payment->allocations->isNotEmpty() && $payment->unallocated_amount > 0)
                 <tr>
-                    <td colspan="2">Kelebihan bayar (masuk saldo pelanggan)</td>
+                    <td colspan="2">Kelebihan bayar (memotong tagihan berikutnya)</td>
                     <td class="text-right">{{ \App\Support\Money::formatRupiah($payment->unallocated_amount) }}</td>
                 </tr>
             @endif

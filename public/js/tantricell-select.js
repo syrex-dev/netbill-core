@@ -55,7 +55,7 @@
         }
     }
 
-    function positionMenu(trigger, menu) {
+    function positionMenu(trigger, menu, lockedOpenUp) {
         const rect = trigger.getBoundingClientRect();
         const viewportH = window.innerHeight || document.documentElement.clientHeight;
         const viewportW = window.innerWidth || document.documentElement.clientWidth;
@@ -66,7 +66,9 @@
         const menuH = Math.min(menu.offsetHeight || 260, 320);
         const spaceBelow = viewportH - rect.bottom - 12;
         const spaceAbove = rect.top - 12;
-        const openUp = spaceBelow < Math.min(menuH, 220) && spaceAbove > spaceBelow;
+        const openUp = typeof lockedOpenUp === 'boolean'
+            ? lockedOpenUp
+            : (spaceBelow < Math.min(menuH, 220) && spaceAbove > spaceBelow);
 
         menu.classList.toggle('is-up', openUp);
 
@@ -81,6 +83,8 @@
         } else {
             menu.style.top = Math.min(viewportH - menu.offsetHeight - 12, rect.bottom + 6) + 'px';
         }
+
+        return openUp;
     }
 
     function renderOptions(state, filterText) {
@@ -198,19 +202,19 @@
         list.setAttribute('role', 'listbox');
         menu.appendChild(list);
 
-        const state = { select, wrapper, trigger, menu, list, searchInput, activeIndex: -1, items: [] };
+        const state = { select, wrapper, trigger, menu, list, searchInput, activeIndex: -1, items: [], openUp: null };
         renderOptions(state, '');
 
         if (searchInput) {
             searchInput.addEventListener('input', () => {
                 renderOptions(state, searchInput.value);
-                positionMenu(trigger, menu);
+                positionMenu(trigger, menu, state.openUp);
             });
             searchInput.addEventListener('click', (e) => e.stopPropagation());
         }
 
         document.body.appendChild(menu);
-        positionMenu(trigger, menu);
+        state.openUp = positionMenu(trigger, menu, null);
 
         wrapper.classList.add('is-open');
         trigger.setAttribute('aria-expanded', 'true');
@@ -324,7 +328,7 @@
     window.addEventListener('scroll', (e) => {
         if (!openState) return;
         if (openState.menu.contains(e.target)) return;
-        positionMenu(openState.trigger, openState.menu);
+        positionMenu(openState.trigger, openState.menu, openState.openUp);
     }, true);
 
     if (document.readyState === 'loading') {

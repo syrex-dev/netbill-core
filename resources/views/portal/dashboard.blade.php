@@ -361,7 +361,7 @@
                 <span class="kpi-sub">{{ $openInvoices->count() }} tagihan terbuka</span>
             </div>
             <div class="kpi">
-                <span class="kpi-label">Saldo Pelanggan</span>
+                <span class="kpi-label">Kelebihan Bayar</span>
                 <span class="kpi-value">{{ \App\Support\Money::formatRupiah($customer->credit_balance) }}</span>
                 <span class="kpi-sub">Otomatis memotong tagihan</span>
             </div>

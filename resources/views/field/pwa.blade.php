@@ -3296,7 +3296,7 @@
     @endif
 
     <x-tc-toast />
-    <script src="{{ asset('js/tantricell-select.js') }}?v=3" defer></script>
+    <script src="{{ asset('js/tantricell-select.js') }}?v=4" defer></script>
 
     <script>
         (function () {

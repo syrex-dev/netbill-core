@@ -115,7 +115,7 @@ class ViewCustomer extends ViewRecord
                         Notification::make()
                             ->title("Pembayaran tercatat ({$payment->receipt_number})")
                             ->body($payment->unallocated_amount > 0
-                                ? 'Kelebihan '.Money::formatRupiah($payment->unallocated_amount).' masuk ke saldo pelanggan.'
+                                ? 'Kelebihan '.Money::formatRupiah($payment->unallocated_amount).' dicatat sebagai kelebihan bayar (otomatis memotong tagihan berikutnya).'
                                 : 'Alokasi tagihan telah diperbarui.')
                             ->success()
                             ->send();
