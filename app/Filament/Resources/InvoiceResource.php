@@ -325,7 +325,6 @@ class InvoiceResource extends Resource
                     ->query(fn (Builder $query): Builder => $query->overdue()),
             ])
             ->recordActions([
-                ViewAction::make()->iconButton()->tooltip('Lihat Detail'),
                 Action::make('record_payment')
                     ->label('Bayar')
                     ->icon(Heroicon::OutlinedBanknotes)
@@ -396,7 +395,13 @@ class InvoiceResource extends Resource
                                 ->send();
                         }
                     }),
+                ViewAction::make()->iconButton()->tooltip('Lihat Detail'),
                 ActionGroup::make([
+                    Action::make('open_public_link')
+                        ->label('Buka Link Tagihan')
+                        ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                        ->color('gray')
+                        ->url(fn (Invoice $record): string => $record->public_url, shouldOpenInNewTab: true),
                     Action::make('send_wa')
                         ->label('Kirim WA')
                         ->icon(Heroicon::OutlinedChatBubbleLeftRight)
