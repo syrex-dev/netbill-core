@@ -2434,26 +2434,37 @@
 
 @media (max-width: 767px) {
     .fi-page .fi-header {
-        flex-direction: column !important;
-        align-items: stretch !important;
-        padding: 0.1rem 0.05rem 0.7rem !important;
-        gap: 0.6rem !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        padding: 0.1rem 0.05rem 0.65rem !important;
+        gap: 0.5rem 0.75rem !important;
     }
     .fi-page .fi-header-heading {
-        font-size: 1.3rem !important;
+        font-size: 1.22rem !important;
+        letter-spacing: -0.025em !important;
+        line-height: 1.2 !important;
     }
-    .fi-page .fi-header-actions-ctn,
+    .fi-page .fi-header-actions-ctn {
+        width: auto !important;
+        flex: 0 0 auto !important;
+        max-width: 100% !important;
+    }
     .fi-page .fi-header-actions-ctn .fi-ac {
-        width: 100% !important;
+        width: auto !important;
         display: flex !important;
         flex-wrap: wrap !important;
-        gap: 0.45rem !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 0.4rem !important;
     }
     .fi-page .fi-header-actions-ctn .fi-btn {
-        flex: 1 1 auto !important;
+        flex: 0 0 auto !important;
+        width: auto !important;
         justify-content: center !important;
-        min-height: 36px !important;
-        padding: 0.42rem 0.75rem !important;
+        min-height: 34px !important;
+        padding: 0.36rem 0.8rem !important;
         font-size: 0.78rem !important;
         font-weight: 600 !important;
         border-radius: 9px !important;
